@@ -5,11 +5,11 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=43';
-import { formatoNumero } from './utils.js?v=43';
-import { CLAVES_ALMACEN } from './datos.js?v=43';
-import { abrirConfiguracion } from './configuracion.js?v=43';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=43';
+} from './copia-seguridad.js?v=44';
+import { formatoNumero } from './utils.js?v=44';
+import { CLAVES_ALMACEN } from './datos.js?v=44';
+import { abrirConfiguracion } from './configuracion.js?v=44';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=44';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
@@ -177,15 +177,13 @@ export function volverAlMenuAjustes() {
     if (enPasoDeAjustes()) history.back(); // quita el paso que añadió el apartado
 }
 
-// Botón de atrás del móvil
+// Botón de atrás del móvil. Las ventanas abiertas encima las cierra historial-ventanas.js: su entrada
+// lleva también el apartado, así que mientras se siga en un paso de Ajustes no hay que hacer nada.
 window.addEventListener('popstate', () => {
-    if (apartadoAbierto === null) return;
-    // Con la app bloqueada o una ventana abierta, atrás no cambia de pantalla: cierra la ventana
-    const ventana = document.querySelector('.modal-overlay:not(.oculto)');
-    if (document.documentElement.classList.contains('bloqueada') || ventana) {
+    if (apartadoAbierto === null || enPasoDeAjustes()) return;
+    // Con la pantalla del PIN puesta, atrás no cambia de pantalla
+    if (document.documentElement.classList.contains('bloqueada')) {
         history.pushState({ [PASO_HISTORIAL]: apartadoAbierto }, '');
-        const cerrar = ventana && ventana.querySelector('.btn-cerrar');
-        if (cerrar) cerrar.click();
         return;
     }
     mostrar(null);

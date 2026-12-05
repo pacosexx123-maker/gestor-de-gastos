@@ -1,0 +1,77 @@
+// Botón / gesto de atrás del móvil con ventanas abiertas: cierra la ventana de arriba en vez de salir de la app.
+//
+// Mientras haya alguna ventana abierta hay UNA entrada en el historial. Atrás la quita: se cierra la ventana
+// de arriba y, si debajo queda otra, se vuelve a poner. Si la ventana se cierra de otra forma (X, tocar fuera,
+// deslizar hacia abajo, guardar), la entrada se quita sola cuando ya no queda ninguna ventana abierta.
+// main.js avisa desde abrirModal y cerrarModal.
+
+const pila = [];            // ventanas abiertas, la de arriba al final
+let entradaPuesta = false;  // ¿hay una entrada nuestra en el historial?
+let cerrandoPorAtras = false;
+let quitando = false;       // history.back() pedido y aún sin llegar
+let cerrar = null;          // cerrarModal de main.js
+
+function ponerEntrada() {
+    // Se conserva el estado de debajo (p. ej. el apartado de Ajustes abierto) y se marca como ventana
+    history.pushState({ ...(history.state || {}), ventana: true }, '');
+    entradaPuesta = true;
+}
+
+export function alAbrirVentana(modal) {
+    const indice = pila.indexOf(modal);
+    if (indice !== -1) pila.splice(indice, 1);
+    pila.push(modal);
+    if (!entradaPuesta && !quitando) ponerEntrada(); // si se está quitando, se pone al terminar
+}
+
+export function alCerrarVentana(modal) {
+    const indice = pila.indexOf(modal);
+    if (indice !== -1) pila.splice(indice, 1);
+    if (cerrandoPorAtras) return;
+    // Un instante después: si se cierra una ventana y se abre otra seguida, la entrada se conserva
+    setTimeout(() => {
+        if (pila.length || !entradaPuesta) return;
+        entradaPuesta = false;
+        quitando = true;
+        history.back();
+    }, 0);
+}
+
+// Cierra la ventana igual que su X (algunas hacen algo más al cerrarse)
+function cerrarVentanaDeArriba() {
+    const ventana = pila[pila.length - 1];
+    const boton = ventana.querySelector('.btn-cerrar');
+    cerrandoPorAtras = true;
+    try {
+        if (boton) boton.click(); else cerrar(ventana);
+        if (!ventana.classList.contains('oculto')) cerrar(ventana);
+    } finally {
+        cerrandoPorAtras = false;
+    }
+}
+
+window.addEventListener('popstate', () => {
+    if (quitando) {
+        // Ha terminado de quitarse la entrada; si mientras tanto se abrió otra ventana, se pone de nuevo
+        quitando = false;
+        if (pila.length) ponerEntrada();
+        return;
+    }
+    // Solo cuando atrás quita nuestra entrada
+    if (!entradaPuesta || (history.state && history.state.ventana)) return;
+    entradaPuesta = false;
+    if (!pila.length) return;
+    // Con la pantalla del PIN puesta, atrás no cierra nada por detrás
+    if (document.documentElement.classList.contains('bloqueada')) return ponerEntrada();
+    cerrarVentanaDeArriba();
+    if (pila.length && !entradaPuesta) ponerEntrada(); // queda otra debajo (o la X abrió otra)
+});
+
+export function iniciarHistorialVentanas(cerrarModal) {
+    cerrar = cerrarModal;
+    // Si la app se recarga sobre una entrada de ventana, ya no hay ventana que cerrar
+    if (history.state && history.state.ventana) {
+        const { ventana, ...resto } = history.state;
+        history.replaceState(Object.keys(resto).length ? resto : null, '');
+    }
+}
