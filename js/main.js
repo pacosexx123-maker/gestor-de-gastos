@@ -1,31 +1,31 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES } from './utils.js?v=44';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=44';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=44';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=44';
+import { formatoFechaES } from './utils.js?v=45';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=45';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=45';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=45';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor
-} from './inversiones.js?v=44';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=44';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=44';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=44';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=44';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=44';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=44';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, volverAlMenuAjustes } from './ajustes.js?v=44';
+} from './inversiones.js?v=45';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=45';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=45';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=45';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=45';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=45';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=45';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, volverAlMenuAjustes } from './ajustes.js?v=45';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=44';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=44';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=44';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=44';
-import { iniciarBloqueo } from './bloqueo.js?v=44';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=44';
+} from './gastos.js?v=45';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=45';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=45';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=45';
+import { iniciarBloqueo } from './bloqueo.js?v=45';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=45';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -58,17 +58,63 @@ window.addEventListener('almacen-lleno', () => {
 
 // --- VENTANAS ---
 
+const DURACION_CIERRE = 200; // la ventana baja y el fondo se desvanece (.modal-overlay.cerrando en el CSS)
+const cierresPendientes = new Map(); // ventana -> temporizador de la animación de cierre
+let cierreAnimado = false; // true mientras se atiende un toque del usuario o el botón de atrás
+
 function abrirModal(modal) {
+    if (cierresPendientes.has(modal)) quitarAnimacionCierre(modal); // se vuelve a abrir mientras bajaba
     modal.classList.remove('oculto');
     document.body.classList.add('body-fijo');
     alAbrirVentana(modal); // atrás del móvil cierra la ventana
 }
 
-function cerrarModal(modal) {
+function quitarAnimacionCierre(modal) {
+    clearTimeout(cierresPendientes.get(modal));
+    cierresPendientes.delete(modal);
+    modal.classList.remove('cerrando');
+    const contenido = modal.querySelector('.modal-contenido');
+    if (contenido) { contenido.style.transform = ''; contenido.style.transition = ''; }
+}
+
+function cerrarModalAlInstante(modal) {
     modal.classList.add('oculto');
     if (document.querySelectorAll('.modal-overlay:not(.oculto)').length === 0) document.body.classList.remove('body-fijo');
     alCerrarVentana(modal);
 }
+
+// Cierra bajando la ventana (como al deslizarla hacia abajo) mientras el fondo se desvanece.
+// Empieza desde donde esté la ventana, así que también sirve al soltarla tras arrastrarla.
+function cerrarModalAnimado(modal) {
+    if (modal.classList.contains('oculto') || cierresPendientes.has(modal)) return; // ya cerrada o cerrándose
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return cerrarModalAlInstante(modal);
+    modal.classList.add('cerrando');
+    cierresPendientes.set(modal, setTimeout(() => {
+        quitarAnimacionCierre(modal);
+        cerrarModalAlInstante(modal);
+    }, DURACION_CIERRE));
+}
+
+// Lo que cierran los módulos (X, tocar fuera, guardar...). Si lo ha pedido el usuario con un toque o con
+// atrás, baja animada; los cierres internos de la app (p. ej. pasar de una ventana a otra) son al instante.
+function cerrarModal(modal) {
+    if (cierreAnimado) cerrarModalAnimado(modal);
+    else if (!cierresPendientes.has(modal)) cerrarModalAlInstante(modal);
+}
+
+// Ejecuta algo que cierra una ventana, con la animación de bajada
+function conCierreAnimado(accion) {
+    const antes = cierreAnimado;
+    cierreAnimado = true;
+    try { accion(); } finally { cierreAnimado = antes; }
+}
+
+// Un toque (no un clic hecho desde el código) cierra con animación lo que cierre mientras se atiende
+window.addEventListener('click', (e) => {
+    if (!e.isTrusted && e.detail === 0) return;
+    cierreAnimado = true;
+    setTimeout(() => { cierreAnimado = false; }, 0);
+}, true);
 
 // --- NAVEGACIÓN ENTRE PESTAÑAS ---
 
@@ -145,17 +191,14 @@ document.addEventListener('touchend', () => {
     const { contenido, desplazamiento, tiempo } = arrastreVentana;
     arrastreVentana = null;
     const rapido = desplazamiento > 50 && Date.now() - tiempo < 300;
-    contenido.style.transition = 'transform 0.2s ease';
     if (desplazamiento > 110 || rapido) {
-        contenido.style.transform = 'translateY(100%)';
-        setTimeout(() => {
-            const ventana = contenido.closest('.modal-overlay');
-            const botonCerrar = ventana.querySelector('.btn-cerrar');
-            if (botonCerrar) botonCerrar.click(); else cerrarModal(ventana);
-            contenido.style.transform = '';
-            contenido.style.transition = '';
-        }, 180);
+        // Baja desde donde se soltó, igual que al cerrar con la X o con atrás
+        const ventana = contenido.closest('.modal-overlay');
+        const botonCerrar = ventana.querySelector('.btn-cerrar');
+        conCierreAnimado(() => { if (botonCerrar) botonCerrar.click(); else cerrarModal(ventana); });
+        if (!cierresPendientes.has(ventana)) { contenido.style.transform = ''; contenido.style.transition = ''; }
     } else {
+        contenido.style.transition = 'transform 0.2s ease';
         contenido.style.transform = '';
         setTimeout(() => { contenido.style.transition = ''; }, 200);
     }
@@ -416,7 +459,7 @@ function intentar(funcion, nombre) {
 
 const comunes = { abrirModal, cerrarModal, mostrarToast, formatoFechaES };
 
-iniciarHistorialVentanas(cerrarModal);
+iniciarHistorialVentanas({ cerrarModal, conCierreAnimado });
 
 intentar(() => iniciarConfiguracion({
     ...comunes,

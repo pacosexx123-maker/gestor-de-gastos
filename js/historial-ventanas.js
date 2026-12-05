@@ -7,9 +7,10 @@
 
 const pila = [];            // ventanas abiertas, la de arriba al final
 let entradaPuesta = false;  // ¿hay una entrada nuestra en el historial?
-let cerrandoPorAtras = false;
+const cerradasPorAtras = new Set(); // su entrada ya la ha quitado atrás (pueden tardar en cerrarse por la animación)
 let quitando = false;       // history.back() pedido y aún sin llegar
 let cerrar = null;          // cerrarModal de main.js
+let conCierreAnimado = accion => accion();
 
 function ponerEntrada() {
     // Se conserva el estado de debajo (p. ej. el apartado de Ajustes abierto) y se marca como ventana
@@ -18,6 +19,7 @@ function ponerEntrada() {
 }
 
 export function alAbrirVentana(modal) {
+    cerradasPorAtras.delete(modal);
     const indice = pila.indexOf(modal);
     if (indice !== -1) pila.splice(indice, 1);
     pila.push(modal);
@@ -27,7 +29,7 @@ export function alAbrirVentana(modal) {
 export function alCerrarVentana(modal) {
     const indice = pila.indexOf(modal);
     if (indice !== -1) pila.splice(indice, 1);
-    if (cerrandoPorAtras) return;
+    if (cerradasPorAtras.delete(modal)) return;
     // Un instante después: si se cierra una ventana y se abre otra seguida, la entrada se conserva
     setTimeout(() => {
         if (pila.length || !entradaPuesta) return;
@@ -37,17 +39,15 @@ export function alCerrarVentana(modal) {
     }, 0);
 }
 
-// Cierra la ventana igual que su X (algunas hacen algo más al cerrarse)
+// Cierra la ventana igual que su X (algunas hacen algo más al cerrarse), bajándola con animación
 function cerrarVentanaDeArriba() {
-    const ventana = pila[pila.length - 1];
+    const ventana = pila.pop();
+    cerradasPorAtras.add(ventana);
     const boton = ventana.querySelector('.btn-cerrar');
-    cerrandoPorAtras = true;
-    try {
+    conCierreAnimado(() => {
         if (boton) boton.click(); else cerrar(ventana);
-        if (!ventana.classList.contains('oculto')) cerrar(ventana);
-    } finally {
-        cerrandoPorAtras = false;
-    }
+        if (!ventana.classList.contains('oculto') && !ventana.classList.contains('cerrando')) cerrar(ventana);
+    });
 }
 
 window.addEventListener('popstate', () => {
@@ -67,8 +67,9 @@ window.addEventListener('popstate', () => {
     if (pila.length && !entradaPuesta) ponerEntrada(); // queda otra debajo (o la X abrió otra)
 });
 
-export function iniciarHistorialVentanas(cerrarModal) {
-    cerrar = cerrarModal;
+export function iniciarHistorialVentanas(funciones) {
+    cerrar = funciones.cerrarModal;
+    conCierreAnimado = funciones.conCierreAnimado;
     // Si la app se recarga sobre una entrada de ventana, ya no hay ventana que cerrar
     if (history.state && history.state.ventana) {
         const { ventana, ...resto } = history.state;
