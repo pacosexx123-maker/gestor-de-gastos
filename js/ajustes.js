@@ -1,13 +1,15 @@
 // Pantalla de Ajustes: tema, copia de seguridad, pantalla de inicio y datos guardados.
+// Funciona como los Ajustes del móvil: un menú con apartados, y cada apartado se abre en su propia
+// pantalla. El botón de atrás del móvil vuelve al menú (cada apartado abierto añade un paso al historial).
 
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=41';
-import { formatoNumero } from './utils.js?v=41';
-import { CLAVES_ALMACEN } from './datos.js?v=41';
-import { abrirConfiguracion } from './configuracion.js?v=41';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=41';
+} from './copia-seguridad.js?v=42';
+import { formatoNumero } from './utils.js?v=42';
+import { CLAVES_ALMACEN } from './datos.js?v=42';
+import { abrirConfiguracion } from './configuracion.js?v=42';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=42';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
@@ -58,12 +60,24 @@ function formatoTamano(bytes) {
     return bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${formatoNumero(bytes / 1024, 1)} KB` : `${formatoNumero(bytes / 1048576, 2)} MB`;
 }
 
+const NOMBRES_TEMA = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
+const NOMBRES_INICIO = { ultima: 'la última pestaña', resumen: 'Resumen', gastos: 'Gastos', inversiones: 'Inversiones' };
+
+function resumirApariencia() {
+    const inicio = leer('seccionInicio') || 'ultima';
+    document.getElementById('menu-resumen-apariencia').textContent =
+        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}`;
+}
+
 export function renderizarAjustes() {
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
+    resumirApariencia();
 
     // Copia de seguridad
-    document.getElementById('ajuste-ultima-copia').textContent = describirUltimaCopia();
+    const ultimaCopia = describirUltimaCopia();
+    document.getElementById('ajuste-ultima-copia').textContent = ultimaCopia;
+    document.getElementById('menu-resumen-copia').textContent = ultimaCopia;
     document.getElementById('ajuste-estado-contrasena').textContent = hayContrasenaGuardada()
         ? 'Guardada en este móvil: las copias se cifran sin tener que escribirla'
         : 'No guardada: se pedirá cada vez que hagas una copia';
@@ -91,6 +105,11 @@ export function renderizarAjustes() {
         contar(exportaciones.length, 'archivo', 'archivos')
     ].join(' · ');
     document.getElementById('ajuste-espacio').textContent = `Ocupan ${formatoTamano(bytes)} en este dispositivo`;
+    document.getElementById('menu-resumen-datos').textContent = [
+        contar(datos.movimientos.length, 'movimiento', 'movimientos'),
+        contar(datos.inversiones.length, 'inversión', 'inversiones'),
+        formatoTamano(bytes)
+    ].join(' · ');
     comprobarProteccion();
 }
 
@@ -113,6 +132,64 @@ async function comprobarProteccion() {
             ? 'Al estar instalada en la pantalla de inicio, el riesgo de borrado es bajo. Haz copias de seguridad de vez en cuando.'
             : 'Instala la app en la pantalla de inicio (Compartir → Añadir a pantalla de inicio) para que el navegador no borre tus datos, y haz copias de seguridad.';
 }
+
+// --- MENÚ Y APARTADOS ---
+
+const PASO_HISTORIAL = 'apartado-ajustes';
+let apartadoAbierto = null;
+
+function animarEntrada(elemento, clase) {
+    elemento.classList.remove('entrar-derecha', 'entrar-izquierda');
+    void elemento.offsetWidth;
+    elemento.classList.add(clase);
+}
+
+// Enseña el menú o un apartado (null = menú)
+function mostrar(apartado) {
+    const anterior = apartadoAbierto;
+    apartadoAbierto = apartado;
+    document.getElementById('ajustes-menu').classList.toggle('oculto', apartado !== null);
+    document.querySelectorAll('.ajustes-apartado').forEach(pantalla =>
+        pantalla.classList.toggle('oculto', pantalla.getAttribute('data-apartado') !== apartado));
+    if (anterior === apartado) return;
+    const visible = apartado === null
+        ? document.getElementById('ajustes-menu')
+        : document.querySelector(`.ajustes-apartado[data-apartado="${apartado}"]`);
+    animarEntrada(visible, apartado === null ? 'entrar-izquierda' : 'entrar-derecha');
+    window.scrollTo(0, 0);
+}
+
+function enPasoDeAjustes() {
+    return !!(history.state && history.state[PASO_HISTORIAL]);
+}
+
+function abrirApartado(apartado) {
+    renderizarAjustes();
+    mostrar(apartado);
+    // Un paso en el historial para que el botón de atrás del móvil vuelva al menú
+    if (enPasoDeAjustes()) history.replaceState({ [PASO_HISTORIAL]: apartado }, '');
+    else history.pushState({ [PASO_HISTORIAL]: apartado }, '');
+}
+
+// Vuelve al menú de Ajustes (al pulsar "‹ Ajustes", al entrar en la pestaña o al cambiar de pestaña)
+export function volverAlMenuAjustes() {
+    if (apartadoAbierto !== null) mostrar(null);
+    if (enPasoDeAjustes()) history.back(); // quita el paso que añadió el apartado
+}
+
+// Botón de atrás del móvil
+window.addEventListener('popstate', () => {
+    if (apartadoAbierto === null) return;
+    // Con la app bloqueada o una ventana abierta, atrás no cambia de pantalla: cierra la ventana
+    const ventana = document.querySelector('.modal-overlay:not(.oculto)');
+    if (document.documentElement.classList.contains('bloqueada') || ventana) {
+        history.pushState({ [PASO_HISTORIAL]: apartadoAbierto }, '');
+        const cerrar = ventana && ventana.querySelector('.btn-cerrar');
+        if (cerrar) cerrar.click();
+        return;
+    }
+    mostrar(null);
+});
 
 // --- ACCIONES ---
 
@@ -148,6 +225,7 @@ export function iniciarAjustes(funcionesAyuda) {
             escribir('tema', tema === 'sistema' ? null : tema);
             aplicarTema(tema);
             marcarOpcion('tema', tema);
+            resumirApariencia();
         });
     });
 
@@ -156,6 +234,7 @@ export function iniciarAjustes(funcionesAyuda) {
             const valor = btn.getAttribute('data-valor');
             escribir('seccionInicio', valor === 'ultima' ? null : valor);
             marcarOpcion('inicio', valor);
+            resumirApariencia();
             ayudas.mostrarToast('Se aplicará la próxima vez que abras la app');
         });
     });
@@ -173,6 +252,12 @@ export function iniciarAjustes(funcionesAyuda) {
     document.getElementById('btn-copia-ahora').addEventListener('click', () => abrirModalCopia());
     document.getElementById('btn-borrar-todo').addEventListener('click', borrarTodo);
     document.getElementById('btn-abrir-config-gastos').addEventListener('click', abrirConfiguracion);
+
+    document.querySelectorAll('.ajustes-menu-fila[data-apartado]').forEach(fila =>
+        fila.addEventListener('click', () => abrirApartado(fila.getAttribute('data-apartado'))));
+    document.querySelectorAll('.btn-volver-ajustes').forEach(btn => btn.addEventListener('click', volverAlMenuAjustes));
+    // Si la app se recarga con un paso de Ajustes en el historial, se quita para empezar en el menú
+    if (enPasoDeAjustes()) history.replaceState(null, '');
 
     renderizarAjustes();
 }

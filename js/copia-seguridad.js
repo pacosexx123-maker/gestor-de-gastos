@@ -2,8 +2,8 @@
 // propio navegador), aviso periódico y envío con el menú de compartir del móvil.
 // Los datos solo salen del dispositivo cifrados y por la app que elija el usuario.
 
-import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=41';
-import { bytesABase64, base64ABytes } from './excel.js?v=41';
+import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=42';
+import { bytesABase64, base64ABytes } from './excel.js?v=42';
 
 const FORMATO_CIFRADO = 'gestor-gastos-cifrado';
 const ITERACIONES = 310000;
@@ -147,6 +147,7 @@ function copiaCompletada({ archivo, contenido, formato }) {
     copiaAnticipada = null;
     ayudas.cerrarModal(modalCopia);
     ayudas.mostrarToast('Copia de seguridad guardada');
+    if (ayudas.alCopiar) ayudas.alCopiar();
 }
 
 function textoBotonGenerar() {

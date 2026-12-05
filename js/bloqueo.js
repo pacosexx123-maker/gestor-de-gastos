@@ -4,7 +4,7 @@
 //
 // localStorage 'bloqueo' = { sal, hash, iteraciones, credencial, minutos }
 
-import { bytesABase64, base64ABytes } from './excel.js?v=41';
+import { bytesABase64, base64ABytes } from './excel.js?v=42';
 
 const ITERACIONES = 150000;
 const $ = id => document.getElementById(id);
@@ -126,6 +126,7 @@ async function desbloquearConBiometria() {
 async function renderizarSeguridad() {
     const activo = !!config;
     $('seguridad-estado').textContent = activo ? 'Bloqueo con PIN activado' : 'Bloqueo con PIN desactivado';
+    $('menu-resumen-pin').textContent = activo ? 'Activado' : 'Desactivado';
     $('seguridad-detalle').textContent = activo
         ? 'La app pedirá el PIN al abrirse y al volver a ella.'
         : 'Pide un PIN (o Face ID / huella) al abrir la app, para que nadie que coja tu móvil vea tus datos.';
