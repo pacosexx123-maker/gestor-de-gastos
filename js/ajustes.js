@@ -5,16 +5,16 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=46';
-import { formatoNumero } from './utils.js?v=46';
-import { CLAVES_ALMACEN } from './datos.js?v=46';
-import { abrirConfiguracion } from './configuracion.js?v=46';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=46';
+} from './copia-seguridad.js?v=47';
+import { formatoNumero } from './utils.js?v=47';
+import { CLAVES_ALMACEN } from './datos.js?v=47';
+import { abrirConfiguracion } from './configuracion.js?v=47';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=47';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
     'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos',
-    'migracionApartados', 'bloqueo'];
+    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos'];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
 

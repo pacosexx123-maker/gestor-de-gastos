@@ -2,7 +2,7 @@
 // Cada elemento: { nombre, total, porcentaje, color } — el color lo asigna quien llama
 // según la entidad (no según su posición), para que no cambie al variar los importes.
 
-import { formatoEuros as euros, formatoPorcentaje } from './utils.js?v=46';
+import { formatoEuros as euros, formatoPorcentaje } from './utils.js?v=47';
 
 export const MAXIMO_SERIES = 7; // a partir de aquí se agrupan en "Otros"
 
@@ -133,8 +133,10 @@ export function conectarInteraccion(contenedor, elementos) {
 
 // --- EVOLUCIÓN MENSUAL (ingresos y gastos, columnas agrupadas por mes) ---
 // meses: [{ mes, etiqueta, ingresos, gastos }]
+// textos (opcional): { ingresos: nombre de la serie de ingresos, saldo: (ingresos, gastos) => texto en vez de ahorro/déficit }
 
-export function dibujarEvolucionMensual(meses) {
+export function dibujarEvolucionMensual(meses, textos = {}) {
+    const nombreIngresos = textos.ingresos || 'Ingresos';
     const maximo = Math.max(...meses.map(m => Math.max(m.ingresos, m.gastos)), 0);
     const conGasto = meses.filter(m => m.gastos > 0);
     const media = conGasto.length ? conGasto.reduce((s, m) => s + m.gastos, 0) / conGasto.length : 0;
@@ -146,7 +148,7 @@ export function dibujarEvolucionMensual(meses) {
                 <b class="grafico-valor">${formatoEuros(media)}</b>
                 <small class="grafico-detalle">Toca un mes para ver sus datos</small>
             </div>
-            <div class="evolucion-area" role="img" aria-label="Ingresos y gastos de los últimos 12 meses">
+            <div class="evolucion-area" role="img" aria-label="${nombreIngresos} y gastos de los últimos 12 meses">
                 ${meses.map((m, i) => `
                     <div class="evolucion-mes" data-i="${i}">
                         <div class="evolucion-columnas">
@@ -157,13 +159,13 @@ export function dibujarEvolucionMensual(meses) {
                     </div>`).join('')}
             </div>
             <ul class="leyenda-grafico leyenda-horizontal">
-                <li><span class="leyenda-muestra serie-ingresos"></span><span class="leyenda-nombre">Ingresos</span></li>
+                <li><span class="leyenda-muestra serie-ingresos"></span><span class="leyenda-nombre">${nombreIngresos}</span></li>
                 <li><span class="leyenda-muestra serie-gastos"></span><span class="leyenda-nombre">Gastos</span></li>
             </ul>
         </div>`;
 }
 
-export function conectarEvolucion(contenedor, meses) {
+export function conectarEvolucion(contenedor, meses, textos = {}) {
     const grafico = contenedor.querySelector('.grafico');
     if (!grafico) return;
     const etiqueta = grafico.querySelector('.grafico-etiqueta');
@@ -181,7 +183,8 @@ export function conectarEvolucion(contenedor, meses) {
         const ahorro = m.ingresos - m.gastos;
         etiqueta.textContent = `${m.etiqueta} ${m.mes.substring(0, 4)}`;
         valor.textContent = `Gastos ${formatoEuros(m.gastos)}`;
-        detalle.textContent = `Ingresos ${formatoEuros(m.ingresos)} · ${ahorro >= 0 ? 'Ahorro' : 'Déficit'} ${formatoEuros(Math.abs(ahorro))}`;
+        const saldo = textos.saldo ? textos.saldo(m.ingresos, m.gastos) : `${ahorro >= 0 ? 'Ahorro' : 'Déficit'} ${formatoEuros(Math.abs(ahorro))}`;
+        detalle.textContent = `${textos.ingresos || 'Ingresos'} ${formatoEuros(m.ingresos)} · ${saldo}`;
     };
 
     grafico.querySelectorAll('.evolucion-mes').forEach(nodo => {

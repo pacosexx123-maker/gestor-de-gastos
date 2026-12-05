@@ -1845,6 +1845,21 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .separador-o::before, .separador-o::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
 
+/* Análisis de gastos: qué se analiza (Personal, cada apartado, Todo). Una fila que se desliza de lado si no cabe */
+.chips.chips-ambito {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 12px -16px 0;
+    padding: 0 16px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding: 0 16px;
+}
+.chips.chips-ambito::-webkit-scrollbar { display: none; }
+.chips.chips-ambito button { flex-shrink: 0; height: 32px; padding: 0 13px; font-size: 13px; }
+.nota-analisis { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--texto-terciario); }
+
 /* Análisis de gastos: calendario del mes (lunes a domingo) */
 .calendario-gastos { padding-top: 14px; }
 .cal-semana, .cal-rejilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

@@ -24,8 +24,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=46">
-    <link rel="manifest" href="manifest.json?v=46">
+    <link rel="stylesheet" href="css/style.css?v=47">
+    <link rel="manifest" href="manifest.json?v=47">
 </head>
 <body>
 
@@ -155,7 +155,6 @@
                     </span>
                     <div>
                         <b>Análisis</b>
-                        <small>Gasto personal</small>
                     </div>
                 </div>
                 <div class="control-segmentado control-pequeno" id="selector-analisis" role="group" aria-label="Tipo de análisis">
@@ -164,6 +163,8 @@
                     <button type="button" data-modo="meses">12 meses</button>
                 </div>
             </div>
+            <!-- Qué se analiza: Personal, cada apartado o Todo (gastos.js); se desplaza de lado si no cabe -->
+            <div class="chips chips-ambito" id="selector-ambito-analisis" role="group" aria-label="Qué analizar"></div>
             <div id="grafico-gastos"></div>
         </section>
 
@@ -1249,6 +1250,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=46"></script>
+    <script type="module" src="js/main.js?v=47"></script>
 </body>
 </html>
