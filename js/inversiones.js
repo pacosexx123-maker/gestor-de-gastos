@@ -3,19 +3,19 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES
-} from './utils.js?v=42';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=42';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=42';
-import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=42';
+} from './utils.js?v=43';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=43';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=43';
+import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=43';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=42';
-import { leerDato, guardarDato } from './datos.js?v=42';
-import { crearRecurrente } from './recurrentes.js?v=42';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=42';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=42';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=42';
+} from './valoraciones.js?v=43';
+import { leerDato, guardarDato } from './datos.js?v=43';
+import { crearRecurrente } from './recurrentes.js?v=43';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=43';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=43';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=43';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
@@ -268,6 +268,8 @@ export function abrirFormularioInversion(opciones = {}) {
     }
     document.getElementById('titulo-form-inversion').textContent = indice !== null ? 'Editar operación' : opciones.plantilla ? 'Duplicar operación' : 'Nueva operación';
     document.getElementById('btn-guardar-inversion').textContent = indice !== null ? 'Actualizar' : 'Guardar';
+    // Importar del bróker solo al añadir una operación nueva (no al editar ni al duplicar)
+    document.getElementById('bloque-importar-ordenes').classList.toggle('oculto', !!origen);
 
     fijarModoImporte(origen && !tieneDetalleTitulos(origen) ? 'total' : 'detalle');
     fijarOperacion(origen && esVenta(origen) ? 'venta' : 'compra');

@@ -2,20 +2,20 @@
 // (gastos que van aparte, como "Hogar"), gráficos, historial con filtros,
 // formulario (con notas y repetición mensual), duplicar y deshacer.
 
-import { leerDato, guardarDato } from './datos.js?v=42';
+import { leerDato, guardarDato } from './datos.js?v=43';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesCorto, nombreMesLargo, formatoFechaES,
     formatoNumero, formatoEuros, formatoPorcentaje, escaparHTML, leerImporte
-} from './utils.js?v=42';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=42';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=42';
-import { crearRecurrente } from './recurrentes.js?v=42';
-import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=42';
-import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=42';
-import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=42';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=42';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=42';
-import { iconoCategoria } from './iconos-categoria.js?v=42';
+} from './utils.js?v=43';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=43';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=43';
+import { crearRecurrente } from './recurrentes.js?v=43';
+import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=43';
+import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=43';
+import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=43';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=43';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=43';
+import { iconoCategoria } from './iconos-categoria.js?v=43';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',

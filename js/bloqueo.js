@@ -4,7 +4,7 @@
 //
 // localStorage 'bloqueo' = { sal, hash, iteraciones, credencial, minutos }
 
-import { bytesABase64, base64ABytes } from './excel.js?v=42';
+import { bytesABase64, base64ABytes } from './excel.js?v=43';
 
 const ITERACIONES = 150000;
 const $ = id => document.getElementById(id);

@@ -24,8 +24,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=42">
-    <link rel="manifest" href="manifest.json?v=42">
+    <link rel="stylesheet" href="css/style.css?v=43">
+    <link rel="manifest" href="manifest.json?v=43">
 </head>
 <body>
 
@@ -827,6 +827,19 @@
                     <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
+            <!-- Atajo para importar órdenes del bróker (solo al añadir una operación nueva; importar-ordenes.js) -->
+            <div id="bloque-importar-ordenes" class="bloque-importar-ordenes">
+                <button type="button" id="btn-importar-ordenes-inversion" class="btn-importar-ordenes bg-invertido">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+                    <span class="btn-importar-ordenes-texto">
+                        <b>Importar órdenes del bróker</b>
+                        <small>Desde el archivo Excel/CSV de tu bróker</small>
+                    </span>
+                    <svg class="btn-importar-ordenes-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <input type="file" id="input-archivo-ordenes" class="input-archivo-oculto" accept=".csv,.xlsx,.xls,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+                <div class="separador-o"><span>o añádela a mano</span></div>
+            </div>
             <form id="formulario-inversion">
                 <div class="control-segmentado control-ancho grupo-segmentado" id="operacion-inversion" role="group" aria-label="Compra o venta">
                     <button type="button" data-valor="compra">Compra</button>
@@ -1228,6 +1241,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=42"></script>
+    <script type="module" src="js/main.js?v=43"></script>
 </body>
 </html>

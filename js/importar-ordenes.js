@@ -2,11 +2,11 @@
 // Columnas reconocidas: Fecha de la orden, ISIN, Importe, Nº de participaciones, Estado
 // (y opcionalmente Nombre/Fondo y Precio/Valor liquidativo).
 
-import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=42';
-import { formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=42';
+import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=43';
+import { formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=43';
 import {
     obtenerInversiones, anadirInversiones, eliminarInversiones, buscarActivo, normalizarIsin, escaparHTML, formatoDecimal
-} from './inversiones.js?v=42';
+} from './inversiones.js?v=43';
 
 const modalImportar = document.getElementById('modal-importar-ordenes');
 const listaOrdenes = document.getElementById('lista-ordenes-importar');
@@ -252,8 +252,33 @@ function confirmarImportacion() {
         (sustituir.length ? ` · ${sustituir.length} ${sustituir.length === 1 ? 'aportación periódica sustituida' : 'aportaciones periódicas sustituidas'}` : ''));
 }
 
+// Desde la ventana "Nueva operación": solo admite órdenes del bróker (no extractos del banco ni copias)
+async function importarDesdeFormularioInversion(archivo) {
+    if (archivo.name.split('.').pop().toLowerCase() === 'xls') {
+        return alert('Este formato de Excel antiguo (.xls) no se puede leer. Ábrelo y guárdalo como .xlsx o .csv.');
+    }
+    let filas;
+    try {
+        filas = await leerFilasArchivo(archivo);
+    } catch (error) {
+        return alert(`No se ha podido leer el archivo.\n\n${error.message}`);
+    }
+    if (!sonOrdenesDeBroker(filas)) {
+        return alert('Este archivo no parece de órdenes del bróker: no tiene una columna ISIN.\n\n' +
+            'Si es un extracto del banco o una copia de seguridad, impórtalo desde Ajustes → Importar datos.');
+    }
+    document.getElementById('btn-cerrar-inversion').click(); // cierra la ventana de nueva operación
+    await importarOrdenesDesdeArchivo(archivo);
+}
+
 export function iniciarImportacionOrdenes(funcionesAyuda) {
     ayudas = funcionesAyuda;
+    const inputArchivo = document.getElementById('input-archivo-ordenes');
+    document.getElementById('btn-importar-ordenes-inversion').addEventListener('click', () => inputArchivo.click());
+    inputArchivo.addEventListener('change', () => {
+        const archivo = inputArchivo.files[0];
+        if (archivo) importarDesdeFormularioInversion(archivo).finally(() => { inputArchivo.value = ''; });
+    });
     btnConfirmar.addEventListener('click', confirmarImportacion);
     document.getElementById('btn-cerrar-importar').addEventListener('click', () => ayudas.cerrarModal(modalImportar));
     modalImportar.addEventListener('click', (e) => { if (e.target === modalImportar) ayudas.cerrarModal(modalImportar); });

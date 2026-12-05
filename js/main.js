@@ -1,30 +1,30 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES } from './utils.js?v=42';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=42';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=42';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=42';
+import { formatoFechaES } from './utils.js?v=43';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=43';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=43';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=43';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor
-} from './inversiones.js?v=42';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=42';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=42';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=42';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=42';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=42';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=42';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, volverAlMenuAjustes } from './ajustes.js?v=42';
+} from './inversiones.js?v=43';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=43';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=43';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=43';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=43';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=43';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=43';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, volverAlMenuAjustes } from './ajustes.js?v=43';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=42';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=42';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=42';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=42';
-import { iniciarBloqueo } from './bloqueo.js?v=42';
+} from './gastos.js?v=43';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=43';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=43';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=43';
+import { iniciarBloqueo } from './bloqueo.js?v=43';
 
 // --- AVISOS (con opción de deshacer) ---
 

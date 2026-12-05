@@ -5,11 +5,11 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=42';
-import { formatoNumero } from './utils.js?v=42';
-import { CLAVES_ALMACEN } from './datos.js?v=42';
-import { abrirConfiguracion } from './configuracion.js?v=42';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=42';
+} from './copia-seguridad.js?v=43';
+import { formatoNumero } from './utils.js?v=43';
+import { CLAVES_ALMACEN } from './datos.js?v=43';
+import { abrirConfiguracion } from './configuracion.js?v=43';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=43';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',

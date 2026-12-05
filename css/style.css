@@ -1801,6 +1801,45 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 .titulo-ajustes + .ajuste-fila { border-top: 0; }
 .ajuste-texto b { font-weight: 700; }
 
+/* Nueva operación de inversión: atajo para importar órdenes del bróker */
+.bloque-importar-ordenes { margin-bottom: 18px; }
+.btn-importar-ordenes {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--color-tarjeta-suave);
+    color: var(--texto-principal);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s;
+}
+.btn-importar-ordenes:active { opacity: 0.6; }
+.btn-importar-ordenes:focus-visible { outline: 2px solid var(--color-tarjeta); outline-offset: 2px; }
+.btn-importar-ordenes .total-icono { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--color-tarjeta); color: #fff; }
+.btn-importar-ordenes .total-icono svg { width: 18px; height: 18px; }
+.btn-importar-ordenes-texto { flex: 1; min-width: 0; }
+.btn-importar-ordenes-texto b { display: block; font-size: 15px; font-weight: 700; }
+.btn-importar-ordenes-texto small { display: block; margin-top: 2px; font-size: 13px; color: var(--texto-secundario); }
+.btn-importar-ordenes-flecha { flex-shrink: 0; width: 18px; height: 18px; color: var(--color-tarjeta); }
+:root[data-theme="dark"] .btn-importar-ordenes .total-icono { color: var(--fondo-app); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-importar-ordenes .total-icono { color: var(--fondo-app); } }
+.separador-o {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-terciario);
+}
+.separador-o::before, .separador-o::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
+
 /* Ajustes: menú de apartados (como los Ajustes del móvil) */
 .bg-neutro { --color-tarjeta: var(--texto-secundario); --color-tarjeta-suave: var(--superficie-2); }
 .ajustes-menu { display: flex; flex-direction: column; border-bottom: 1px solid var(--borde); }
