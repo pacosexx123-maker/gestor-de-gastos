@@ -2,20 +2,20 @@
 // (gastos que van aparte, como "Hogar"), gráficos, historial con filtros,
 // formulario (con notas y repetición mensual), duplicar y deshacer.
 
-import { leerDato, guardarDato } from './datos.js?v=45';
+import { leerDato, guardarDato } from './datos.js?v=46';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesCorto, nombreMesLargo, formatoFechaES,
     formatoNumero, formatoEuros, formatoPorcentaje, escaparHTML, leerImporte
-} from './utils.js?v=45';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=45';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=45';
-import { crearRecurrente } from './recurrentes.js?v=45';
-import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=45';
-import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=45';
-import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=45';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=45';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=45';
-import { iconoCategoria } from './iconos-categoria.js?v=45';
+} from './utils.js?v=46';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=46';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=46';
+import { crearRecurrente } from './recurrentes.js?v=46';
+import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=46';
+import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=46';
+import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=46';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=46';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=46';
+import { iconoCategoria } from './iconos-categoria.js?v=46';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -60,7 +60,9 @@ let indiceEditando = null;
 let categoriaTocada = false; // si el usuario elige la categoría o el apartado, el autocompletado ya no los cambia
 let apartadoTocado = false;
 let detalleAbierto = null; // { tipo: 'personal' | 'ingresos' | 'apartado', id }
-let modoAnalisis = localStorage.getItem('modoAnalisisGastos') === 'meses' ? 'meses' : 'categorias';
+const MODOS_ANALISIS = ['categorias', 'calendario', 'meses'];
+let modoAnalisis = MODOS_ANALISIS.includes(localStorage.getItem('modoAnalisisGastos')) ? localStorage.getItem('modoAnalisisGastos') : 'categorias';
+let diaFiltrado = null; // 'AAAA-MM-DD' elegido en el calendario de Análisis: filtra el historial
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, alCambiar
 
 // --- DATOS ---
@@ -251,6 +253,15 @@ function renderizarAnalisis(mes) {
     });
     const contenedor = $('grafico-gastos');
 
+    if (modoAnalisis === 'calendario') {
+        contenedor.innerHTML = dibujarCalendario(mes);
+        contenedor.querySelectorAll('.cal-dia[data-fecha]').forEach(boton => boton.addEventListener('click', () => {
+            const fecha = boton.getAttribute('data-fecha');
+            filtrarPorDia(fecha === diaFiltrado ? null : fecha);
+        }));
+        return;
+    }
+
     if (modoAnalisis === 'categorias') {
         const totales = gastoPorCategoria(mes);
         const total = Object.values(totales).reduce((a, b) => a + b, 0);
@@ -275,6 +286,71 @@ function renderizarAnalisis(mes) {
     }
     contenedor.innerHTML = dibujarEvolucionMensual(meses);
     conectarEvolucion(contenedor, meses);
+}
+
+// --- CALENDARIO (modo de Análisis) ---
+// Los mismos datos que "Categorías": gasto personal del mes, así que la suma de los días es el total de la tarjeta.
+
+function gastoPorDia(mes) {
+    const totales = {};
+    personalesDelMes(mes).filter(m => !esIngreso(m)).forEach(m => { totales[m.fecha] = (totales[m.fecha] || 0) + importe(m); });
+    return totales;
+}
+
+// Importe corto para que quepa en la casilla (el exacto va en el title)
+function importeCorto(valor) {
+    if (valor >= 10000) return `${formatoNumero(valor / 1000, 0)}k`;
+    return formatoNumero(valor, valor >= 100 || Number.isInteger(valor) ? 0 : 2).replace(/,00$/, '');
+}
+
+const DIAS_CABECERA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const TONOS_CALENDARIO = 4;
+
+function dibujarCalendario(mes) {
+    const [anio, numMes] = mes.split('-').map(Number);
+    const diasDelMes = new Date(anio, numMes, 0).getDate();
+    const hueco = (new Date(anio, numMes - 1, 1).getDay() + 6) % 7; // lunes = 0
+    const hoy = obtenerFechaHoy();
+    const totales = gastoPorDia(mes);
+    const maximo = Math.max(0, ...Object.values(totales));
+    const total = Object.values(totales).reduce((a, b) => a + b, 0);
+
+    const casillas = [];
+    for (let i = 0; i < hueco; i++) casillas.push('<span class="cal-dia cal-vacio" aria-hidden="true"></span>');
+    for (let dia = 1; dia <= diasDelMes; dia++) {
+        const fecha = `${mes}-${String(dia).padStart(2, '0')}`;
+        const gastado = totales[fecha] || 0;
+        const futuro = fecha > hoy;
+        // Tono de 1 a 4 según lo gastado frente al día que más se gastó del mes
+        const tono = gastado > 0 ? Math.max(1, Math.ceil((gastado / maximo) * TONOS_CALENDARIO)) : 0;
+        const clases = ['cal-dia', futuro && !gastado ? 'cal-futuro' : '', fecha === hoy ? 'cal-hoy' : '', fecha === diaFiltrado ? 'cal-elegido' : '', tono ? `cal-tono-${tono}` : ''].filter(Boolean).join(' ');
+        const texto = futuro && !gastado ? '' : gastado > 0 ? importeCorto(gastado) : '—';
+        const descripcion = `${etiquetaDia(fecha, true)}: ${gastado > 0 ? formatoEuros(gastado) : futuro ? 'aún no ha llegado' : 'sin gasto'}`;
+        casillas.push(`<button type="button" class="${clases}" data-fecha="${fecha}" title="${descripcion}" aria-label="${descripcion}" aria-pressed="${fecha === diaFiltrado}">
+            <span class="cal-num">${dia}</span><span class="cal-importe">${texto}</span></button>`);
+    }
+    const diasConGasto = Object.values(totales).filter(v => v > 0).length;
+    return `<div class="calendario-gastos">
+        <div class="cal-semana" aria-hidden="true">${DIAS_CABECERA.map(d => `<span>${d}</span>`).join('')}</div>
+        <div class="cal-rejilla">${casillas.join('')}</div>
+        <div class="cal-pie">
+            <span>${total > 0 ? `<b>${formatoEuros(total)}</b> en ${diasConGasto} ${diasConGasto === 1 ? 'día' : 'días'}` : `Sin gastos personales en ${nombreMesLargo(mes)}`}</span>
+            <span class="cal-leyenda" aria-hidden="true">Menos${[1, 2, 3, 4].map(t => `<i class="cal-tono-${t}"></i>`).join('')}Más</span>
+        </div>
+    </div>`;
+}
+
+// Elegir (o quitar) el día con el que se filtra el historial
+function filtrarPorDia(fecha) {
+    diaFiltrado = fecha;
+    if (fecha) {
+        // Se abre el historial si estaba plegado
+        $('contenedor-acordeon').classList.add('abierto');
+        $('icono-flecha').style.transform = 'rotate(180deg)';
+    }
+    if (modoAnalisis === 'calendario') renderizarAnalisis(inputMes.value);
+    pintarFiltros();
+    renderizarHistorial(inputMes.value);
 }
 
 // --- HISTORIAL CON FILTROS ---
@@ -369,7 +445,9 @@ const pintoresFiltros = [
 
 function pintarFiltros() {
     pintoresFiltros.forEach(pintar => pintar());
-    const activos = FILTROS_MOV.filter(id => $(id).value).length;
+    const activos = FILTROS_MOV.filter(id => $(id).value).length + (diaFiltrado ? 1 : 0);
+    $('filtro-dia-mov').classList.toggle('oculto', !diaFiltrado);
+    if (diaFiltrado) $('filtro-dia-texto').textContent = etiquetaDia(diaFiltrado, true);
     const contador = $('num-filtros-mov');
     contador.textContent = activos;
     contador.classList.toggle('oculto', activos === 0);
@@ -386,6 +464,7 @@ function renderizarHistorial(mes) {
 
     const base = movimientos.map((m, indice) => ({ m, indice })).filter(({ m }) => todos || mesDe(m) === mes);
     const filtrados = base.filter(({ m }) => {
+        if (diaFiltrado && (m.fecha || obtenerFechaHoy()) !== diaFiltrado) return false;
         if (tipo && (tipo === 'ingreso') !== esIngreso(m)) return false;
         if (categoria && m.categoria !== categoria) return false;
         if (ambito === 'personal' && m.apartado) return false;
@@ -664,6 +743,7 @@ function guardarFormulario(evento) {
 
 export function renderizarGastos() {
     const mes = inputMes.value || obtenerMesActual();
+    if (diaFiltrado && diaFiltrado.substring(0, 7) !== mes) diaFiltrado = null; // al cambiar de mes se quita el día
     tituloMes.textContent = nombreMesLargo(mes);
     // Con el.animate la animación solo se ve al pintar: una clase de CSS se repetiría cada vez que se vuelve a la pestaña
     [tituloMes, $('totales-gastos'), document.querySelector('.balance-mes')].forEach(el => {
@@ -1087,9 +1167,9 @@ export function iniciarGastos(funcionesAyuda) {
 
     $('btn-quitar-filtros-mov').addEventListener('click', () => {
         FILTROS_MOV.forEach(id => { $(id).value = ''; });
-        pintarFiltros();
-        renderizarHistorial(inputMes.value);
+        filtrarPorDia(null);
     });
+    $('btn-quitar-filtro-dia').addEventListener('click', () => filtrarPorDia(null));
 
 
     // Análisis

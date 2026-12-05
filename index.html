@@ -24,8 +24,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=45">
-    <link rel="manifest" href="manifest.json?v=45">
+    <link rel="stylesheet" href="css/style.css?v=46">
+    <link rel="manifest" href="manifest.json?v=46">
 </head>
 <body>
 
@@ -160,6 +160,7 @@
                 </div>
                 <div class="control-segmentado control-pequeno" id="selector-analisis" role="group" aria-label="Tipo de análisis">
                     <button type="button" data-modo="categorias">Categorías</button>
+                    <button type="button" data-modo="calendario" title="Calendario del mes">Días</button>
                     <button type="button" data-modo="meses">12 meses</button>
                 </div>
             </div>
@@ -196,6 +197,13 @@
                             <button type="button" id="btn-totales-dia" class="btn-filtros" aria-pressed="false" title="Mostrar lo gastado cada día">
                                 <svg viewBox="0 0 24 24"><path d="M18 4H6l6 8-6 8h12"/></svg>
                                 <span>Totales</span>
+                            </button>
+                        </div>
+                        <!-- Día elegido en el calendario de Análisis (se quita con la X o con "Quitar filtros") -->
+                        <div id="filtro-dia-mov" class="filtro-dia oculto">
+                            <span>Día: <b id="filtro-dia-texto"></b></span>
+                            <button type="button" id="btn-quitar-filtro-dia" class="filtro-dia-quitar" aria-label="Quitar el filtro de día" title="Quitar el filtro de día">
+                                <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                             </button>
                         </div>
                         <div id="panel-filtros-mov" class="panel-filtros oculto">
@@ -1241,6 +1249,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=45"></script>
+    <script type="module" src="js/main.js?v=46"></script>
 </body>
 </html>

@@ -1845,6 +1845,60 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .separador-o::before, .separador-o::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
 
+/* Análisis de gastos: calendario del mes (lunes a domingo) */
+.calendario-gastos { padding-top: 14px; }
+.cal-semana, .cal-rejilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-semana { margin-bottom: 6px; }
+.cal-semana span { text-align: center; font-size: 11px; font-weight: 700; color: var(--texto-terciario); }
+.cal-dia {
+    --tono: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 50px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--tono);
+    color: var(--texto-principal);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+.cal-dia:active { transform: scale(0.94); }
+.cal-dia:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.cal-vacio { pointer-events: none; }
+.cal-num { font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.cal-importe { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 600; line-height: 1.1; color: var(--texto-secundario); font-variant-numeric: tabular-nums; }
+.cal-futuro .cal-num { color: var(--texto-terciario); font-weight: 500; }
+/* Hoy: un anillo fino. Elegido: un anillo marcado */
+.cal-hoy { box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); }
+.cal-elegido { box-shadow: inset 0 0 0 2px var(--texto-principal); }
+/* Cuánto se gastó: un solo color (el del gasto) en 4 tonos */
+.cal-tono-1 { --tono: color-mix(in srgb, var(--gasto) 9%, transparent); }
+.cal-tono-2 { --tono: color-mix(in srgb, var(--gasto) 18%, transparent); }
+.cal-tono-3 { --tono: color-mix(in srgb, var(--gasto) 30%, transparent); }
+.cal-tono-4 { --tono: color-mix(in srgb, var(--gasto) 44%, transparent); }
+.cal-tono-3 .cal-importe, .cal-tono-4 .cal-importe { color: var(--texto-principal); }
+.cal-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--texto-secundario); }
+.cal-pie b { color: var(--texto-principal); font-weight: 700; }
+.cal-leyenda { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--texto-terciario); }
+.cal-leyenda i { width: 12px; height: 12px; border-radius: 3px; background: var(--tono); }
+.cal-leyenda i:first-child { margin-left: 3px; }
+.cal-leyenda i:last-child { margin-right: 3px; }
+@media (max-width: 380px) { .cal-dia { height: 46px; } .cal-importe { font-size: 9.5px; } }
+
+/* Historial: filtro por el día elegido en el calendario */
+.filtro-dia { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 4px 4px 12px; border-radius: 999px; background: var(--superficie-2); font-size: 13px; color: var(--texto-secundario); animation: aparecerSuave 0.2s ease-out; }
+.filtro-dia b { color: var(--texto-principal); font-weight: 700; }
+.filtro-dia-quitar { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--superficie); color: var(--texto-secundario); cursor: pointer; }
+.filtro-dia-quitar svg { width: 14px; height: 14px; }
+.filtro-dia-quitar:hover { color: var(--texto-principal); }
+
 /* Ajustes: menú de apartados (como los Ajustes del móvil) */
 .bg-neutro { --color-tarjeta: var(--texto-secundario); --color-tarjeta-suave: var(--superficie-2); }
 .ajustes-menu { display: flex; flex-direction: column; border-bottom: 1px solid var(--borde); }
