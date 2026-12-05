@@ -1,4 +1,4 @@
-import { guardarTexto } from './datos.js?v=47';
+import { guardarTexto } from './datos.js?v=48';
 
 // --- FECHAS (siempre en hora local, no UTC) ---
 
@@ -178,8 +178,27 @@ export function formatoNumero(numero, decimales = 2) {
     return `${negativo ? '-' : ''}${conMiles}${decimal ? `,${decimal}` : ''}`;
 }
 
+// --- MODO DISCRETO ---
+// Con la clase "discreto" en <html> los importes se muestran como "•••• €". Todo lo que se pinta con
+// formatoEuros (o formatoImporte) queda oculto; los formularios usan formatoEurosVisible.
+export const IMPORTE_OCULTO = '••••';
+
+export function modoDiscreto() {
+    return document.documentElement.classList.contains('discreto');
+}
+
 export function formatoEuros(numero) {
+    return modoDiscreto() ? `${IMPORTE_OCULTO} €` : formatoEurosVisible(numero);
+}
+
+// Siempre visible: para los formularios y las vistas previas de importación, donde estás escribiendo o revisando
+export function formatoEurosVisible(numero) {
     return `${formatoNumero(numero, 2)} €`;
+}
+
+// Un importe sin el símbolo € (cuando el € va aparte en la página)
+export function formatoImporte(numero, decimales = 2) {
+    return modoDiscreto() ? IMPORTE_OCULTO : formatoNumero(numero, decimales);
 }
 
 export function formatoPorcentaje(numero, decimales = 1) {

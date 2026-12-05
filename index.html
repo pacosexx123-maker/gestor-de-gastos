@@ -19,13 +19,15 @@
                 for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', tema === 'claro' ? '#ffffff' : '#0e0f11');
             }
             if (localStorage.getItem('bloqueo')) document.documentElement.classList.add('bloqueada');
+            // Modo discreto (importes ocultos) desde el primer momento, para que no se vean ni un instante
+            if (localStorage.getItem('modoDiscreto') === '1' || localStorage.getItem('discretoAlAbrir') === '1') document.documentElement.classList.add('discreto');
         } catch (e) {}
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=47">
-    <link rel="manifest" href="manifest.json?v=47">
+    <link rel="stylesheet" href="css/style.css?v=48">
+    <link rel="manifest" href="manifest.json?v=48">
 </head>
 <body>
 
@@ -44,6 +46,11 @@
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/></svg></span>
                     <h3>Ahorro del mes</h3>
                 </div>
+                <!-- Modo discreto: el mismo botón en Resumen, Gastos e Inversiones (main.js) -->
+                <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
+                    <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
                 <p class="total-importe" id="resumen-ahorro">0,00 €</p>
                 <span class="total-pie" id="resumen-ahorro-detalle"></span>
                 <span class="comparacion" id="resumen-tasa"></span>
@@ -114,6 +121,10 @@
         <!-- Cifra principal: balance personal del mes y en qué se va -->
         <section class="balance-mes">
             <span class="balance-etiqueta">Balance personal del mes</span>
+            <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
+                    <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
             <p class="balance-cifra" id="balance-cifra">0<span>,00 €</span></p>
             <span class="balance-comparacion" id="balance-comparacion"></span>
             <div class="balance-barra" id="balance-barra" aria-hidden="true"></div>
@@ -253,6 +264,10 @@
                     </span>
                     <h3>Total invertido</h3>
                 </div>
+                <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
+                    <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
                 <p class="total-importe"><span id="inv-total">0,00</span> €</p>
                 <div id="inv-valor-actual" class="linea-valor-actual oculto">
                     <span>Valor actual <b id="inv-valor-total">0,00 €</b></span>
@@ -655,6 +670,13 @@
                         <button type="button" data-valor="gastos">Gastos</button>
                         <button type="button" data-valor="inversiones">Inversiones</button>
                     </div>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Abrir siempre en modo discreto</b>
+                        <small>Los importes salen ocultos (•••• €) al abrir la app. Se muestran con el ojo de Resumen, Gastos o Inversiones.</small>
+                    </div>
+                    <label class="interruptor"><input type="checkbox" id="check-discreto-al-abrir"><span></span></label>
                 </div>
             </section>
         </div>
@@ -1250,6 +1272,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=47"></script>
+    <script type="module" src="js/main.js?v=48"></script>
 </body>
 </html>

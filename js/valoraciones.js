@@ -8,8 +8,8 @@
 //   'rentabilidad' -> % de rentabilidad (valor = invertido × (1 + %/100)); se guarda el %,
 //                     así las aportaciones nuevas no aparecen como pérdida
 
-import { guardarTexto } from './datos.js?v=47';
-import { formatoNumero, formatoEuros, formatoDecimalVariable } from './utils.js?v=47';
+import { guardarTexto } from './datos.js?v=48';
+import { formatoNumero, formatoEuros, formatoEurosVisible, formatoDecimalVariable, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=48';
 
 const modalValor = document.getElementById('modal-valor');
 const tituloValor = document.getElementById('valor-titulo');
@@ -76,10 +76,13 @@ export function rentabilidad(coste, valor) {
     return { valor, ganancia, porcentaje: (ganancia / coste) * 100 };
 }
 
-export function formatoRentabilidad(r, conEuros = false) {
+// visible: en el formulario del valor actual se ve aunque esté el modo discreto
+export function formatoRentabilidad(r, conEuros = false, visible = false) {
+    if (modoDiscreto() && !visible) return conEuros ? `${IMPORTE_OCULTO} € · ••%` : '••%';
+    const euros = visible ? formatoEurosVisible : formatoEuros;
     const signo = r.ganancia > 0.005 ? '+' : r.ganancia < -0.005 ? '−' : '';
     const porcentaje = `${signo}${formatoNumero(Math.abs(r.porcentaje))}%`;
-    return conEuros ? `${signo}${formatoEuros(Math.abs(r.ganancia))} · ${porcentaje}` : porcentaje;
+    return conEuros ? `${signo}${euros(Math.abs(r.ganancia))} · ${porcentaje}` : porcentaje;
 }
 
 export function claseRentabilidad(r) {
@@ -126,7 +129,7 @@ function actualizarVistaPrevia() {
         return;
     }
     vistaPrevia.className = `valor-vista-previa rentabilidad-${claseRentabilidad(r)}`;
-    vistaPrevia.innerHTML = `<span>Valor actual <b>${formatoEuros(r.valor)}</b></span><b>${formatoRentabilidad(r, true)}</b>`;
+    vistaPrevia.innerHTML = `<span>Valor actual <b>${formatoEurosVisible(r.valor)}</b></span><b>${formatoRentabilidad(r, true, true)}</b>`;
 }
 
 // activo: { clave, nombre, coste, participaciones, esCartera }
@@ -136,7 +139,7 @@ export function abrirValorActual(activo) {
     const actual = valoraciones[activo.clave];
     const puedePrecio = activo.participaciones > 0 && !activo.esCartera;
 
-    resumenValor.textContent = `Invertido: ${formatoEuros(activo.coste)}` +
+    resumenValor.textContent = `Invertido: ${formatoEurosVisible(activo.coste)}` +
         (puedePrecio ? ` · ${formatoDecimalVariable(activo.participaciones, 6)} títulos` : '') +
         (actual ? ` · actualizado el ${ayudas.formatoFechaES(actual.fecha.substring(0, 10))}` : '');
 

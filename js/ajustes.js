@@ -5,16 +5,16 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=47';
-import { formatoNumero } from './utils.js?v=47';
-import { CLAVES_ALMACEN } from './datos.js?v=47';
-import { abrirConfiguracion } from './configuracion.js?v=47';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=47';
+} from './copia-seguridad.js?v=48';
+import { formatoNumero } from './utils.js?v=48';
+import { CLAVES_ALMACEN } from './datos.js?v=48';
+import { abrirConfiguracion } from './configuracion.js?v=48';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=48';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
     'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos',
-    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos'];
+    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir'];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
 
@@ -66,12 +66,14 @@ const NOMBRES_INICIO = { ultima: 'la última pestaña', resumen: 'Resumen', gast
 function resumirApariencia() {
     const inicio = leer('seccionInicio') || 'ultima';
     document.getElementById('menu-resumen-apariencia').textContent =
-        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}`;
+        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}` +
+        (leer('discretoAlAbrir') === '1' ? ' · discreto' : '');
 }
 
 export function renderizarAjustes() {
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
+    document.getElementById('check-discreto-al-abrir').checked = leer('discretoAlAbrir') === '1';
     resumirApariencia();
 
     // Copia de seguridad
@@ -235,6 +237,12 @@ export function iniciarAjustes(funcionesAyuda) {
             resumirApariencia();
             ayudas.mostrarToast('Se aplicará la próxima vez que abras la app');
         });
+    });
+
+    document.getElementById('check-discreto-al-abrir').addEventListener('change', (e) => {
+        escribir('discretoAlAbrir', e.target.checked ? '1' : null);
+        resumirApariencia();
+        ayudas.mostrarToast(e.target.checked ? 'La app se abrirá con los importes ocultos' : 'La app se abrirá como la dejaste');
     });
 
     document.getElementById('ajuste-frecuencia').addEventListener('change', (e) => {

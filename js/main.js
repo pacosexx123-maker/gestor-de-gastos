@@ -1,31 +1,31 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES } from './utils.js?v=47';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=47';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=47';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=47';
+import { formatoFechaES } from './utils.js?v=48';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=48';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=48';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=48';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
-    anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor
-} from './inversiones.js?v=47';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=47';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=47';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=47';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=47';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=47';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=47';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, volverAlMenuAjustes } from './ajustes.js?v=47';
+    anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
+} from './inversiones.js?v=48';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=48';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=48';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=48';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=48';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=48';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=48';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, volverAlMenuAjustes } from './ajustes.js?v=48';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=47';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=47';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=47';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=47';
-import { iniciarBloqueo } from './bloqueo.js?v=47';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=47';
+} from './gastos.js?v=48';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=48';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=48';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=48';
+import { iniciarBloqueo } from './bloqueo.js?v=48';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=48';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -341,7 +341,7 @@ function obtenerDatosApp() {
 }
 
 // Preferencias que viajan en la copia (el PIN no, a propósito: es de cada móvil)
-const CLAVES_PREFERENCIAS = ['tema', 'seccionInicio', 'modoAnalisisGastos', 'ambitoAnalisisGastos', 'modoDistribucion', 'totalesPorDia'];
+const CLAVES_PREFERENCIAS = ['tema', 'seccionInicio', 'modoAnalisisGastos', 'ambitoAnalisisGastos', 'modoDistribucion', 'totalesPorDia', 'discretoAlAbrir'];
 
 function obtenerPreferencias() {
     const preferencias = {};
@@ -437,6 +437,66 @@ inputArchivo.addEventListener('change', (evento) => {
     };
     lector.readAsText(archivo);
 });
+
+// --- MODO DISCRETO ---
+// La clase "discreto" en <html> hace que formatoEuros (utils.js) muestre "•••• €". Al cambiarla se vuelven a
+// pintar las pantallas con un difuminado rápido. Se recuerda al cerrar la app (y "Abrir siempre en modo
+// discreto", en Ajustes > Apariencia, lo activa al abrirla aunque se quitara).
+
+let cambiandoDiscreto = false;
+
+function pintarBotonesDiscreto() {
+    const activo = document.documentElement.classList.contains('discreto');
+    const texto = activo ? 'Mostrar importes' : 'Ocultar importes';
+    document.querySelectorAll('.btn-discreto').forEach(boton => {
+        boton.setAttribute('aria-pressed', String(activo));
+        boton.setAttribute('aria-label', texto);
+        boton.title = texto;
+    });
+}
+
+function repintarImportes() {
+    intentar(renderizarGastos);
+    intentar(renderizarInversiones);
+    intentar(renderizarResumen);
+    intentar(() => { renderizarAjustes(); renderizarRecurrentes(); });
+}
+
+const DIFUMINAR = 120; // ms hasta el punto más borroso, cuando se cambian los importes
+
+function alternarDiscreto() {
+    if (cambiandoDiscreto) return;
+    cambiandoDiscreto = true;
+    const activar = !document.documentElement.classList.contains('discreto');
+    const contenedor = document.querySelector('.app-contenedor');
+    const suave = typeof contenedor.animate === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nitido = { filter: 'blur(0)', opacity: 1 }, borroso = { filter: 'blur(6px)', opacity: 0.35 };
+    const salida = suave ? contenedor.animate([nitido, borroso], { duration: DIFUMINAR, easing: 'ease-in', fill: 'forwards' }) : null;
+
+    // Con un temporizador (no esperando a la animación) para que el cambio se haga siempre
+    const aplicar = () => {
+        try {
+            document.documentElement.classList.toggle('discreto', activar);
+            try { activar ? localStorage.setItem('modoDiscreto', '1') : localStorage.removeItem('modoDiscreto'); } catch (error) { /* sin acceso */ }
+            pintarBotonesDiscreto();
+            repintarImportes();
+            mostrarToast(activar ? 'Importes ocultos' : 'Importes visibles');
+        } finally {
+            if (salida) {
+                salida.cancel();
+                contenedor.animate([borroso, nitido], { duration: 200, easing: 'ease-out' });
+            }
+            cambiandoDiscreto = false;
+        }
+    };
+    if (suave) setTimeout(aplicar, DIFUMINAR); else aplicar();
+}
+
+document.querySelectorAll('.btn-discreto').forEach(boton => boton.addEventListener('click', (e) => {
+    e.stopPropagation(); // en Resumen está dentro de una tarjeta que lleva a Gastos
+    alternarDiscreto();
+}));
+pintarBotonesDiscreto();
 
 // --- BOTÓN + ---
 

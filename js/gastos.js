@@ -2,20 +2,20 @@
 // (gastos que van aparte, como "Hogar"), gráficos, historial con filtros,
 // formulario (con notas y repetición mensual), duplicar y deshacer.
 
-import { leerDato, guardarDato } from './datos.js?v=47';
+import { leerDato, guardarDato } from './datos.js?v=48';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesCorto, nombreMesLargo, formatoFechaES,
-    formatoNumero, formatoEuros, formatoPorcentaje, escaparHTML, leerImporte
-} from './utils.js?v=47';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=47';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=47';
-import { crearRecurrente } from './recurrentes.js?v=47';
-import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=47';
-import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=47';
-import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=47';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=47';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=47';
-import { iconoCategoria } from './iconos-categoria.js?v=47';
+    formatoNumero, formatoEuros, formatoPorcentaje, escaparHTML, leerImporte, formatoImporte, modoDiscreto, IMPORTE_OCULTO
+} from './utils.js?v=48';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=48';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=48';
+import { crearRecurrente } from './recurrentes.js?v=48';
+import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=48';
+import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=48';
+import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=48';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=48';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=48';
+import { iconoCategoria } from './iconos-categoria.js?v=48';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -179,8 +179,8 @@ function renderizarTarjetas(mes) {
     const ingresos = sumar(personales.filter(esIngreso));
     const gastos = sumar(personales.filter(m => !esIngreso(m)));
 
-    $('ingresos-totales').textContent = formatoNumero(ingresos);
-    $('gasto-total').textContent = formatoNumero(gastos);
+    $('ingresos-totales').textContent = formatoImporte(ingresos);
+    $('gasto-total').textContent = formatoImporte(gastos);
     comparacion($('comparacion-ingresos'), ingresos, sumar(anteriores.filter(esIngreso)), mesAnterior, false);
     comparacion($('comparacion-gastos'), gastos, sumar(anteriores.filter(m => !esIngreso(m))), mesAnterior, true);
     renderizarBalance(mes, ingresos, gastos, anteriores.length ? sumar(anteriores.filter(esIngreso)) - sumar(anteriores.filter(m => !esIngreso(m))) : null);
@@ -217,7 +217,9 @@ function renderizarBalance(mes, ingresos, gastos, balanceAnterior) {
     const texto = formatoNumero(balance);
     const coma = texto.lastIndexOf(',');
     const cifra = $('balance-cifra');
-    cifra.innerHTML = `${escaparHTML(texto.substring(0, coma).replace('-', '−'))}<span>${escaparHTML(texto.substring(coma))} €</span>`;
+    cifra.innerHTML = modoDiscreto()
+        ? `${IMPORTE_OCULTO}<span> €</span>`
+        : `${escaparHTML(texto.substring(0, coma).replace('-', '−'))}<span>${escaparHTML(texto.substring(coma))} €</span>`;
     cifra.classList.toggle('negativo', balance < 0);
 
     // Comparación con el mes anterior: "▲ 120,00 € más que en octubre"
@@ -398,6 +400,7 @@ function gastoPorDia(mes, ambito) {
 
 // Importe corto para que quepa en la casilla (el exacto va en el title)
 function importeCorto(valor) {
+    if (modoDiscreto()) return '•••';
     if (valor >= 10000) return `${formatoNumero(valor / 1000, 0)}k`;
     return formatoNumero(valor, valor >= 100 || Number.isInteger(valor) ? 0 : 2).replace(/,00$/, '');
 }

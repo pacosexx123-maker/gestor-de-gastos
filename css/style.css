@@ -1845,6 +1845,37 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .separador-o::before, .separador-o::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
 
+/* Modo discreto: botón del ojo junto a la cifra principal de Resumen, Gastos e Inversiones */
+.balance-mes, .tarjeta-total.tarjeta-principal { position: relative; }
+.btn-discreto {
+    position: absolute;
+    top: -8px;
+    right: 0;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--superficie-2);
+    color: var(--texto-secundario);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s, color 0.2s, transform 0.1s;
+}
+.btn-discreto:hover { color: var(--texto-principal); }
+.btn-discreto:active { transform: scale(0.92); }
+.btn-discreto:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.btn-discreto svg { width: 18px; height: 18px; }
+.btn-discreto .ojo-tachado, .discreto .btn-discreto .ojo-abierto { display: none; }
+.discreto .btn-discreto .ojo-tachado { display: block; }
+/* Activo: relleno con el color principal, para que se note que hay importes ocultos */
+.discreto .btn-discreto { background: var(--primario); color: var(--primario-texto); }
+.balance-etiqueta, .tarjeta-principal h3 { padding-right: 44px; }
+
 /* Análisis de gastos: qué se analiza (Personal, cada apartado, Todo). Una fila que se desliza de lado si no cabe */
 .chips.chips-ambito {
     flex-wrap: nowrap;
