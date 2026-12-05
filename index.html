@@ -24,8 +24,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=41">
-    <link rel="manifest" href="manifest.json?v=41">
+    <link rel="stylesheet" href="css/style.css?v=42">
+    <link rel="manifest" href="manifest.json?v=42">
 </head>
 <body>
 
@@ -447,182 +447,245 @@
       </div>
 
       <!-- ================= SECCIÓN AJUSTES ================= -->
+      <!-- Un menú corto con apartados; cada apartado se abre en su propia pantalla (ajustes.js) -->
       <div id="seccion-ajustes" class="seccion oculto">
 
-        <div class="cabecera-seccion">
-            <span class="mes-etiqueta">Preferencias</span>
-            <h1 class="titulo-mes">Ajustes</h1>
+        <!-- Menú principal -->
+        <div id="ajustes-menu" class="ajustes-pantalla">
+            <div class="cabecera-seccion">
+                <span class="mes-etiqueta">Preferencias</span>
+                <h1 class="titulo-mes">Ajustes</h1>
+            </div>
+
+            <nav class="ajustes-menu" aria-label="Apartados de ajustes">
+                <!-- Abre directamente el selector de archivo (main.js) -->
+                <button type="button" id="btn-importar-json" class="ajustes-menu-fila bg-hogar">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Importar datos</b>
+                        <small>Banco, bróker o copia de seguridad</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" class="ajustes-menu-fila bg-personal" data-apartado="categorias">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Categorías y recurrentes</b>
+                        <small>Categorías, apartados y gastos fijos</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" class="ajustes-menu-fila bg-activos" data-apartado="copia">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Copia de seguridad</b>
+                        <small id="menu-resumen-copia">Aún no has hecho ninguna copia</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" class="ajustes-menu-fila bg-ultima" data-apartado="bloqueo">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Bloqueo con PIN</b>
+                        <small id="menu-resumen-pin">Desactivado</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" class="ajustes-menu-fila bg-invertido" data-apartado="apariencia">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Apariencia</b>
+                        <small id="menu-resumen-apariencia">Tema y pantalla al abrir la app</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" class="ajustes-menu-fila bg-neutro" data-apartado="datos">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Datos y privacidad</b>
+                        <small id="menu-resumen-datos">0 movimientos · 0 inversiones</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Categorías y recurrentes -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="categorias">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Categorías y recurrentes</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Categorías y apartados</b>
+                        <small>Crea tus categorías y apartados como "Hogar" (gastos que van aparte y no suman a tu gasto personal)</small>
+                    </div>
+                    <button type="button" id="btn-abrir-config-gastos" class="btn-secundario">Gestionar</button>
+                </div>
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b>Movimientos recurrentes</b>
+                        <small>Se apuntan solos cada mes al abrir la app (gastos fijos, nómina, aportaciones periódicas)</small>
+                    </div>
+                    <div id="lista-recurrentes" class="lista-config"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Copia de seguridad -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="copia">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Copia de seguridad</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b id="ajuste-ultima-copia">Aún no has hecho ninguna copia</b>
+                        <small>Cifrada con tu contraseña y enviada a donde elijas</small>
+                    </div>
+                    <button type="button" id="btn-copia-ahora" class="btn-secundario">Hacer copia ahora</button>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Recordarme hacer una copia</b>
+                        <small>El aviso aparece al abrir la app</small>
+                    </div>
+                    <select id="ajuste-frecuencia" class="ajuste-select">
+                        <option value="3">Cada 3 días</option>
+                        <option value="7">Cada semana</option>
+                        <option value="14">Cada 2 semanas</option>
+                        <option value="30">Cada mes</option>
+                        <option value="0">Nunca</option>
+                    </select>
+                </div>
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b>Contraseña de la copia</b>
+                        <small id="ajuste-estado-contrasena">No guardada</small>
+                    </div>
+                    <div class="dos-columnas">
+                        <div class="grupo-input">
+                            <label for="ajuste-contrasena-nueva">Nueva contraseña</label>
+                            <input type="password" id="ajuste-contrasena-nueva" autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres">
+                        </div>
+                        <div class="grupo-input">
+                            <label for="ajuste-contrasena-repetir">Repetir contraseña</label>
+                            <input type="password" id="ajuste-contrasena-repetir" autocomplete="new-password" minlength="6">
+                        </div>
+                    </div>
+                    <p class="texto-ayuda">Las copias nuevas se cifrarán con esta contraseña. Las que ya enviaste siguen abriéndose con la contraseña con la que se crearon.</p>
+                    <div class="botones-ajuste">
+                        <button type="button" id="btn-cambiar-contrasena" class="btn-secundario">Guardar contraseña</button>
+                        <button type="button" id="btn-olvidar-contrasena" class="btn-secundario btn-peligro-suave">Olvidar contraseña guardada</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bloqueo con PIN -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="bloqueo">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Bloqueo con PIN</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b id="seguridad-estado">Bloqueo con PIN desactivado</b>
+                        <small id="seguridad-detalle"></small>
+                    </div>
+                    <div class="botones-ajuste">
+                        <button type="button" id="btn-activar-pin" class="btn-secundario">Activar</button>
+                        <button type="button" id="btn-cambiar-pin" class="btn-secundario oculto">Cambiar PIN</button>
+                        <button type="button" id="btn-desactivar-pin" class="btn-secundario btn-peligro-suave oculto">Desactivar</button>
+                    </div>
+                </div>
+                <div class="ajuste-fila oculto" id="fila-biometria">
+                    <div class="ajuste-texto">
+                        <b>Desbloquear con Face ID / huella</b>
+                        <small>Usa el desbloqueo del propio móvil; el PIN sigue sirviendo</small>
+                    </div>
+                    <label class="interruptor"><input type="checkbox" id="check-biometria"><span></span></label>
+                </div>
+                <div class="ajuste-fila oculto" id="fila-tiempo-bloqueo">
+                    <div class="ajuste-texto">
+                        <b>Volver a bloquear</b>
+                        <small>Al volver a la app después de salir de ella</small>
+                    </div>
+                    <select id="ajuste-tiempo-bloqueo" class="ajuste-select">
+                        <option value="0">Siempre</option>
+                        <option value="1">Tras 1 minuto</option>
+                        <option value="5">Tras 5 minutos</option>
+                        <option value="15">Tras 15 minutos</option>
+                    </select>
+                </div>
+            </section>
         </div>
 
         <!-- Apariencia -->
-        <section class="tarjeta tarjeta-ajustes">
-            <h2 class="titulo-ajustes">Apariencia</h2>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Tema</b>
-                    <small>"Sistema" sigue el modo claro u oscuro de tu móvil</small>
-                </div>
-                <div class="control-segmentado" data-grupo="tema" role="group" aria-label="Tema">
-                    <button type="button" data-valor="sistema">Sistema</button>
-                    <button type="button" data-valor="claro">Claro</button>
-                    <button type="button" data-valor="oscuro">Oscuro</button>
-                </div>
-            </div>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Pantalla al abrir la app</b>
-                    <small>Con qué pestaña empieza la app</small>
-                </div>
-                <div class="control-segmentado" data-grupo="inicio" role="group" aria-label="Pantalla al abrir la app">
-                    <button type="button" data-valor="ultima">Última</button>
-                    <button type="button" data-valor="resumen">Resumen</button>
-                    <button type="button" data-valor="gastos">Gastos</button>
-                    <button type="button" data-valor="inversiones">Inversiones</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Gastos -->
-        <section class="tarjeta tarjeta-ajustes">
-            <h2 class="titulo-ajustes">Gastos</h2>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Categorías y apartados</b>
-                    <small>Crea tus categorías y apartados como "Hogar" (gastos que van aparte y no suman a tu gasto personal)</small>
-                </div>
-                <button type="button" id="btn-abrir-config-gastos" class="btn-secundario">Gestionar</button>
-            </div>
-            <div class="ajuste-fila ajuste-columna">
-                <div class="ajuste-texto">
-                    <b>Movimientos recurrentes</b>
-                    <small>Se apuntan solos cada mes al abrir la app (gastos fijos, nómina, aportaciones periódicas)</small>
-                </div>
-                <div id="lista-recurrentes" class="lista-config"></div>
-            </div>
-        </section>
-
-        <!-- Seguridad -->
-        <section class="tarjeta tarjeta-ajustes">
-            <h2 class="titulo-ajustes">Seguridad</h2>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b id="seguridad-estado">Bloqueo con PIN desactivado</b>
-                    <small id="seguridad-detalle"></small>
-                </div>
-                <div class="botones-ajuste">
-                    <button type="button" id="btn-activar-pin" class="btn-secundario">Activar</button>
-                    <button type="button" id="btn-cambiar-pin" class="btn-secundario oculto">Cambiar PIN</button>
-                    <button type="button" id="btn-desactivar-pin" class="btn-secundario btn-peligro-suave oculto">Desactivar</button>
-                </div>
-            </div>
-            <div class="ajuste-fila oculto" id="fila-biometria">
-                <div class="ajuste-texto">
-                    <b>Desbloquear con Face ID / huella</b>
-                    <small>Usa el desbloqueo del propio móvil; el PIN sigue sirviendo</small>
-                </div>
-                <label class="interruptor"><input type="checkbox" id="check-biometria"><span></span></label>
-            </div>
-            <div class="ajuste-fila oculto" id="fila-tiempo-bloqueo">
-                <div class="ajuste-texto">
-                    <b>Volver a bloquear</b>
-                    <small>Al volver a la app después de salir de ella</small>
-                </div>
-                <select id="ajuste-tiempo-bloqueo" class="ajuste-select">
-                    <option value="0">Siempre</option>
-                    <option value="1">Tras 1 minuto</option>
-                    <option value="5">Tras 5 minutos</option>
-                    <option value="15">Tras 15 minutos</option>
-                </select>
-            </div>
-        </section>
-
-        <!-- Copia de seguridad -->
-        <section class="tarjeta tarjeta-ajustes">
-            <h2 class="titulo-ajustes">Copia de seguridad e importación</h2>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b id="ajuste-ultima-copia">Aún no has hecho ninguna copia</b>
-                    <small>Cifrada con tu contraseña y enviada a donde elijas</small>
-                </div>
-                <button type="button" id="btn-copia-ahora" class="btn-secundario">Hacer copia ahora</button>
-            </div>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Importar datos</b>
-                    <small>Restaura una copia de seguridad o añade un extracto del banco u órdenes del bróker</small>
-                </div>
-                <button type="button" id="btn-importar-json" class="btn-secundario">Importar</button>
-            </div>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Recordarme hacer una copia</b>
-                    <small>El aviso aparece al abrir la app</small>
-                </div>
-                <select id="ajuste-frecuencia" class="ajuste-select">
-                    <option value="3">Cada 3 días</option>
-                    <option value="7">Cada semana</option>
-                    <option value="14">Cada 2 semanas</option>
-                    <option value="30">Cada mes</option>
-                    <option value="0">Nunca</option>
-                </select>
-            </div>
-            <div class="ajuste-fila ajuste-columna">
-                <div class="ajuste-texto">
-                    <b>Contraseña de la copia</b>
-                    <small id="ajuste-estado-contrasena">No guardada</small>
-                </div>
-                <div class="dos-columnas">
-                    <div class="grupo-input">
-                        <label for="ajuste-contrasena-nueva">Nueva contraseña</label>
-                        <input type="password" id="ajuste-contrasena-nueva" autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres">
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="apariencia">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Apariencia</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Tema</b>
+                        <small>"Sistema" sigue el modo claro u oscuro de tu móvil</small>
                     </div>
-                    <div class="grupo-input">
-                        <label for="ajuste-contrasena-repetir">Repetir contraseña</label>
-                        <input type="password" id="ajuste-contrasena-repetir" autocomplete="new-password" minlength="6">
+                    <div class="control-segmentado" data-grupo="tema" role="group" aria-label="Tema">
+                        <button type="button" data-valor="sistema">Sistema</button>
+                        <button type="button" data-valor="claro">Claro</button>
+                        <button type="button" data-valor="oscuro">Oscuro</button>
                     </div>
                 </div>
-                <p class="texto-ayuda">Las copias nuevas se cifrarán con esta contraseña. Las que ya enviaste siguen abriéndose con la contraseña con la que se crearon.</p>
-                <div class="botones-ajuste">
-                    <button type="button" id="btn-cambiar-contrasena" class="btn-secundario">Guardar contraseña</button>
-                    <button type="button" id="btn-olvidar-contrasena" class="btn-secundario btn-peligro-suave">Olvidar contraseña guardada</button>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Pantalla al abrir la app</b>
+                        <small>Con qué pestaña empieza la app</small>
+                    </div>
+                    <div class="control-segmentado" data-grupo="inicio" role="group" aria-label="Pantalla al abrir la app">
+                        <button type="button" data-valor="ultima">Última</button>
+                        <button type="button" data-valor="resumen">Resumen</button>
+                        <button type="button" data-valor="gastos">Gastos</button>
+                        <button type="button" data-valor="inversiones">Inversiones</button>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
-        <!-- Datos -->
-        <section class="tarjeta tarjeta-ajustes">
-            <h2 class="titulo-ajustes">Datos</h2>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b id="ajuste-resumen-datos">0 movimientos</b>
-                    <small id="ajuste-espacio">Ocupan 0 B en este dispositivo</small>
+        <!-- Datos y privacidad -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="datos">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Datos y privacidad</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <h2 class="titulo-ajustes">Datos</h2>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b id="ajuste-resumen-datos">0 movimientos</b>
+                        <small id="ajuste-espacio">Ocupan 0 B en este dispositivo</small>
+                    </div>
                 </div>
-            </div>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b id="ajuste-proteccion">Protección de los datos</b>
-                    <small id="ajuste-proteccion-detalle">Comprobando...</small>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b id="ajuste-proteccion">Protección de los datos</b>
+                        <small id="ajuste-proteccion-detalle">Comprobando...</small>
+                    </div>
                 </div>
-            </div>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Borrar todos los datos</b>
-                    <small>Elimina gastos, inversiones, carteras y archivos de este dispositivo. No se puede deshacer.</small>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Borrar todos los datos</b>
+                        <small>Elimina gastos, inversiones, carteras y archivos de este dispositivo. No se puede deshacer.</small>
+                    </div>
+                    <button type="button" id="btn-borrar-todo" class="btn-secundario btn-peligro">Borrar todo</button>
                 </div>
-                <button type="button" id="btn-borrar-todo" class="btn-secundario btn-peligro">Borrar todo</button>
-            </div>
-        </section>
-
-        <!-- Privacidad -->
-        <section class="tarjeta tarjeta-ajustes">
-            <h2 class="titulo-ajustes">Privacidad</h2>
-            <div class="ajuste-fila">
-                <div class="ajuste-texto">
-                    <b>Tus datos no salen de este dispositivo</b>
-                    <small>Se guardan solo en la memoria del navegador. La app no tiene servidor ni envía nada a internet: las copias de seguridad solo salen cifradas y por la app que tú elijas.</small>
+            </section>
+            <section class="tarjeta tarjeta-ajustes">
+                <h2 class="titulo-ajustes">Privacidad</h2>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Tus datos no salen de este dispositivo</b>
+                        <small>Se guardan solo en la memoria del navegador. La app no tiene servidor ni envía nada a internet: las copias de seguridad solo salen cifradas y por la app que tú elijas.</small>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
       </div>
     </main>
 
@@ -1165,6 +1228,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=41"></script>
+    <script type="module" src="js/main.js?v=42"></script>
 </body>
 </html>

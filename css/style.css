@@ -1801,6 +1801,67 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 .titulo-ajustes + .ajuste-fila { border-top: 0; }
 .ajuste-texto b { font-weight: 700; }
 
+/* Ajustes: menú de apartados (como los Ajustes del móvil) */
+.bg-neutro { --color-tarjeta: var(--texto-secundario); --color-tarjeta-suave: var(--superficie-2); }
+.ajustes-menu { display: flex; flex-direction: column; border-bottom: 1px solid var(--borde); }
+.ajustes-menu-fila {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 68px;
+    padding: 14px 0;
+    border: 0;
+    border-top: 1px solid var(--borde);
+    background: transparent;
+    color: var(--texto-principal);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s;
+}
+.ajustes-menu-fila:active { opacity: 0.6; }
+.ajustes-menu-fila:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+.ajustes-menu-fila .total-icono { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; }
+.ajustes-menu-fila .total-icono svg { width: 18px; height: 18px; }
+.ajustes-menu-texto { flex: 1; min-width: 0; }
+.ajustes-menu-texto b { display: block; font-size: 15px; font-weight: 700; }
+.ajustes-menu-texto small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--texto-terciario);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ajustes-menu-flecha { flex-shrink: 0; width: 18px; height: 18px; color: var(--texto-terciario); transition: transform 0.15s; }
+@media (hover: hover) { .ajustes-menu-fila:hover .ajustes-menu-flecha { transform: translateX(2px); color: var(--texto-secundario); } }
+
+/* Ajustes: pantalla de cada apartado */
+.btn-volver-ajustes {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+    margin: 0 0 4px -8px;
+    padding: 0 12px 0 4px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--acento);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.btn-volver-ajustes svg { width: 22px; height: 22px; stroke-width: 2.2; }
+.btn-volver-ajustes:hover { background: var(--superficie-2); }
+.btn-volver-ajustes:active { opacity: 0.6; }
+.titulo-apartado { margin: 0 0 20px; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+
 /* Etiquetas, botones y controles */
 .pildora { border: 0; border-radius: 999px; padding: 3px 10px; font-weight: 600; }
 .btn-secundario { border-color: var(--borde); border-radius: 999px; font-weight: 600; }
