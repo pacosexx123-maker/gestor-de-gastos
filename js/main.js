@@ -1,31 +1,32 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES } from './utils.js?v=49';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=49';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=49';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=49';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=50';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=50';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=50';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=50';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=49';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=49';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=49';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=49';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=49';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=49';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=49';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarColor, volverAlMenuAjustes } from './ajustes.js?v=49';
+} from './inversiones.js?v=50';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=50';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=50';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=50';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=50';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=50';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=50';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarColor, volverAlMenuAjustes } from './ajustes.js?v=50';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=49';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=49';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=49';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=49';
-import { iniciarBloqueo } from './bloqueo.js?v=49';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=49';
+} from './gastos.js?v=50';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=50';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=50';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=50';
+import { iniciarBloqueo } from './bloqueo.js?v=50';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=50';
+import { iniciarBienvenida } from './bienvenida.js?v=50';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -209,7 +210,6 @@ document.addEventListener('touchend', () => {
 //
 // Mientras se arrastra, la pestaña que entra se pasa a una capa fija (.capa-deslizar) colocada al
 // lado de la actual; al soltar se completa el cambio o se vuelve atrás, y la pestaña vuelve a su sitio.
-const TRANSICION_DESLIZAR = 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)';
 let deslizar = null; // { x, y, tiempo, horizontal, sentido, dx, actual, destino, entrante, capa, interior, hueco, animando }
 
 function sePuedeDeslizarDesde(objetivo) {
@@ -301,9 +301,7 @@ function terminarDeslizar() {
     if (!d.horizontal) { deslizar = null; return; }
     d.animando = true;
     const ancho = window.innerWidth;
-    const velocidad = Math.abs(d.dx) / Math.max(1, Date.now() - d.tiempo);
-    // Se completa si se ha deslizado más de un tercio de la pantalla o con un gesto rápido
-    const completar = !!d.destino && (Math.abs(d.dx) > ancho / 3 || (velocidad > 0.5 && Math.abs(d.dx) > 40));
+    const completar = !!d.destino && completaDeslizamiento(d.dx, Date.now() - d.tiempo, ancho);
     d.actual.style.transition = TRANSICION_DESLIZAR;
     if (d.interior) d.interior.style.transition = TRANSICION_DESLIZAR;
     d.actual.style.transform = completar ? `translateX(${-d.sentido * ancho}px)` : '';
@@ -314,7 +312,7 @@ function terminarDeslizar() {
         deshacerCapa(d, completar);
         if (completar) cambiarSeccion(d.destino, { sinAnimacion: true });
         deslizar = null;
-    }, 290);
+    }, DURACION_DESLIZAR);
 }
 document.addEventListener('touchend', terminarDeslizar, { passive: true });
 document.addEventListener('touchcancel', terminarDeslizar, { passive: true });
@@ -541,3 +539,5 @@ intentar(() => iniciarRecurrentes({ mostrarToast, anadirGastos: anadirMovimiento
 intentar(() => iniciarAjustes({ ...comunes, obtenerDatos: obtenerDatosApp }), 'los ajustes');
 intentar(() => iniciarBloqueo({ ...comunes }), 'el bloqueo');
 cambiarSeccion(seccionActiva);
+// La primera vez que se abre la app (después del PIN, si lo hay)
+intentar(() => iniciarBienvenida({ abrirModal, cerrarModal }), 'la bienvenida');

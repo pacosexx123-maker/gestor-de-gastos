@@ -1,4 +1,4 @@
-import { guardarTexto } from './datos.js?v=49';
+import { guardarTexto } from './datos.js?v=50';
 
 // --- FECHAS (siempre en hora local, no UTC) ---
 
@@ -176,6 +176,17 @@ export function formatoNumero(numero, decimales = 2) {
     const conMiles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     const negativo = valor < 0 && Number(Math.abs(valor).toFixed(decimales)) !== 0;
     return `${negativo ? '-' : ''}${conMiles}${decimal ? `,${decimal}` : ''}`;
+}
+
+// --- DESLIZAR CON EL DEDO ---
+// Lo comparten el cambio de pestaña (main.js) y la bienvenida (bienvenida.js), para que se sientan igual.
+export const TRANSICION_DESLIZAR = 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)';
+export const DURACION_DESLIZAR = 290; // ms, algo más que la transición
+
+// Al soltar: se pasa de pantalla si se ha deslizado más de un tercio del ancho o con un gesto rápido
+export function completaDeslizamiento(dx, milisegundos, ancho) {
+    const velocidad = Math.abs(dx) / Math.max(1, milisegundos);
+    return Math.abs(dx) > ancho / 3 || (velocidad > 0.5 && Math.abs(dx) > 40);
 }
 
 // --- MODO DISCRETO ---

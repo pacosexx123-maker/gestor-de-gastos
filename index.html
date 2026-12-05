@@ -19,6 +19,8 @@
                 for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', tema === 'claro' ? '#ffffff' : '#0e0f11');
             }
             if (localStorage.getItem('bloqueo')) document.documentElement.classList.add('bloqueada');
+            // Primera vez que se abre la app: aún no hay nada guardado (bienvenida.js)
+            if (localStorage.length === 0) document.documentElement.classList.add('primera-vez');
             // Color principal elegido en Ajustes (sin él, Grafito)
             var color = localStorage.getItem('colorApp');
             if (color) document.documentElement.setAttribute('data-color', color);
@@ -29,8 +31,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=49">
-    <link rel="manifest" href="manifest.json?v=49">
+    <link rel="stylesheet" href="css/style.css?v=50">
+    <link rel="manifest" href="manifest.json?v=50">
 </head>
 <body>
 
@@ -534,6 +536,14 @@
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                <button type="button" class="ajustes-menu-fila bg-ingreso" data-apartado="ayuda">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Cómo funciona la app</b>
+                        <small>Bienvenida y preguntas rápidas</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
             </nav>
         </div>
 
@@ -726,6 +736,64 @@
                         <small>Se guardan solo en la memoria del navegador. La app no tiene servidor ni envía nada a internet: las copias de seguridad solo salen cifradas y por la app que tú elijas.</small>
                     </div>
                 </div>
+            </section>
+        </div>
+
+        <!-- Cómo funciona la app -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="ayuda">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Cómo funciona la app</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Bienvenida</b>
+                        <small>Las pantallas del principio: qué es la app, las pestañas, cómo apuntar y tus datos</small>
+                    </div>
+                    <button type="button" id="btn-ver-bienvenida" class="btn-secundario">Ver de nuevo</button>
+                </div>
+            </section>
+            <section class="tarjeta tarjeta-ajustes">
+                <h2 class="titulo-ajustes">Preguntas rápidas</h2>
+                <details class="pregunta">
+                    <summary>¿Cómo importo los movimientos del banco?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Descarga el extracto desde la web o la app de tu banco, en Excel (.xlsx) o CSV. Luego ve a <b>Ajustes › Importar datos</b> y elige el archivo. Antes de importar puedes revisar la categoría de cada movimiento: lo que corrijas se aprende para la próxima vez, y los que ya tenías apuntados vienen desmarcados.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Y las órdenes del bróker?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Exporta tus órdenes desde el bróker en Excel o CSV e impórtalas desde <b>Ajustes › Importar datos</b>, o desde arriba del todo en la ventana de nueva inversión (botón + en Inversiones).</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Qué es un apartado?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Es una bolsa aparte para gastos que no son solo tuyos, como «Hogar». Tiene su propia tarjeta y no se suma a tu gasto personal. Si te devuelven dinero (por ejemplo, un Bizum de tu pareja), apúntalo como ingreso en ese apartado y se le resta. Se crean en <b>Ajustes › Categorías y recurrentes</b>.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Qué son los recurrentes?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Gastos, ingresos o aportaciones que se repiten cada mes, como el alquiler, una suscripción o la nómina. Los creas una vez en <b>Ajustes › Categorías y recurrentes</b> y se apuntan solos cuando llega su día y abres la app.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Cómo hago una copia de seguridad?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>En <b>Ajustes › Copia de seguridad</b>, toca <b>Hacer copia ahora</b>. Se cifra con la contraseña que elijas y la guardas o envías donde quieras: Drive, tu correo, WhatsApp… La app también te recuerda hacerla cada cierto tiempo.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Cómo recupero mis datos en otro móvil?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Abre la app en el móvil nuevo, ve a <b>Ajustes › Importar datos</b> y elige el archivo de la copia; te pedirá su contraseña. La copia sustituye lo que hubiera en ese móvil. El PIN no viaja en la copia: actívalo de nuevo si lo quieres.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Qué pasa si desinstalo la app?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Se borra todo lo que hay en este móvil, igual que si borras los datos del navegador. Solo podrás recuperarlo con una copia de seguridad, así que haz una antes.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Mis datos se envían a algún sitio?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>No. Todo se guarda en este móvil y la app no tiene servidor ni cuentas. Lo único que sale es la copia de seguridad, cifrada y solo cuando tú la envías.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Para qué sirve el ojo?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>Oculta los importes (•••• €) por si enseñas el móvil. Está en Resumen, Gastos e Inversiones. En <b>Ajustes › Apariencia</b> puedes hacer que la app se abra siempre así.</p>
+                </details>
+                <details class="pregunta">
+                    <summary>¿Y si olvido el PIN?<svg class="pregunta-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+                    <p>No se puede recuperar: tendrías que borrar los datos del navegador y restaurar una copia de seguridad. Guárdalo en un sitio seguro.</p>
+                </details>
             </section>
         </div>
       </div>
@@ -1240,6 +1308,72 @@
         </div>
     </div>
 
+    <!-- Bienvenida: la primera vez que se abre la app y desde Ajustes > Cómo funciona la app (bienvenida.js) -->
+    <div id="pantalla-bienvenida" class="modal-overlay modal-bienvenida oculto" role="dialog" aria-modal="true" aria-labelledby="bienvenida-titulo-1">
+        <div class="bienvenida-contenido">
+            <div class="bienvenida-arriba">
+                <button type="button" id="bienvenida-saltar" class="bienvenida-saltar">Saltar</button>
+            </div>
+            <div class="bienvenida-ventana" id="bienvenida-ventana">
+                <div class="bienvenida-pista" id="bienvenida-pista">
+                    <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="1 de 4">
+                        <div class="bienvenida-ilus ilus-resumen" aria-hidden="true">
+                            <div class="ilus-tarjeta">
+                            <div class="ilus-fila"><span class="total-icono bg-ingreso"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span><span class="ilus-lineas"><i style="width:62%"></i><i></i></span><span class="ilus-importe bg-ingreso"></span></div>
+                            <div class="ilus-fila"><span class="total-icono bg-personal"><svg viewBox="0 0 24 24"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></span><span class="ilus-lineas"><i style="width:48%"></i><i></i></span><span class="ilus-importe bg-personal"></span></div>
+                            <div class="ilus-fila"><span class="total-icono bg-invertido"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="ilus-lineas"><i style="width:70%"></i><i></i></span><span class="ilus-importe bg-invertido"></span></div>
+                            </div>
+                        </div>
+                        <h2 id="bienvenida-titulo-1">Tu dinero, en un solo sitio</h2>
+                        <p>Apunta lo que gastas y lo que ingresas, sigue tus inversiones y mira cada mes cuánto ahorras. Sin crear cuentas ni registrarte.</p>
+                    </section>
+                    <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="2 de 4">
+                        <div class="bienvenida-ilus ilus-barra" aria-hidden="true">
+                            <div class="ilus-nav">
+                                <span><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 21 9 13 15 13 15 21"/></svg></span><span class="activa"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+                            </div>
+                        </div>
+                        <h2>Cinco pestañas</h2>
+                        <p>Muévete con la barra de abajo o deslizando la pantalla de lado.</p>
+                        <ul class="bienvenida-lista">
+                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 21 9 13 15 13 15 21"/></svg></span><span><b>Resumen</b> cómo vas este mes, de un vistazo.</span></li>
+                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span><b>Gastos</b> tus movimientos, por categorías y por días.</span></li>
+                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span><b>Inversiones</b> tus carteras y cuánto ganan.</span></li>
+                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span><b>Archivos</b> exporta tus datos a Excel.</span></li>
+                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span><b>Ajustes</b> categorías, copias, PIN y apariencia.</span></li>
+                        </ul>
+                    </section>
+                    <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="3 de 4">
+                        <div class="bienvenida-ilus ilus-mas" aria-hidden="true">
+                            <span class="ilus-boton-mas"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                            <span class="ilus-globo ilus-globo-banco"><span class="total-icono bg-hogar"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V11"/><path d="M19 21V11"/><path d="M9.5 21V11"/><path d="M14.5 21V11"/><path d="M12 3 3 8h18z"/></svg></span>Banco</span>
+                            <span class="ilus-globo ilus-globo-broker"><span class="total-icono bg-invertido"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Bróker</span>
+                        </div>
+                        <h2>Apuntar es muy fácil</h2>
+                        <p>Toca el botón <b>+</b> para apuntar un gasto, un ingreso o una inversión.</p>
+                        <p>¿Muchos de golpe? Importa el extracto del banco o las órdenes del bróker (Excel o CSV) desde <b>Ajustes › Importar datos</b>.</p>
+                    </section>
+                    <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="4 de 4">
+                        <div class="bienvenida-ilus ilus-privacidad" aria-hidden="true">
+                            <span class="ilus-movil"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg></span>
+                            <span class="ilus-escudo"><span class="total-icono bg-activos"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span></span>
+                            <span class="ilus-globo ilus-globo-nube"><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>Sin internet</span>
+                        </div>
+                        <h2>Tus datos, solo en este móvil</h2>
+                        <p>No hay servidores ni cuentas: nada se envía a internet. Por eso, si cambias de móvil o borras la app, los datos no se recuperan solos.</p>
+                        <p>Haz copias en <b>Ajustes › Copia de seguridad</b>. Van cifradas con tu contraseña y las guardas donde quieras.</p>
+                    </section>
+                </div>
+            </div>
+            <div class="bienvenida-abajo">
+                <div class="bienvenida-puntos" id="bienvenida-puntos">
+                    <button type="button" aria-label="Pantalla 1 de 4"></button><button type="button" aria-label="Pantalla 2 de 4"></button><button type="button" aria-label="Pantalla 3 de 4"></button><button type="button" aria-label="Pantalla 4 de 4"></button>
+                </div>
+                <button type="button" id="bienvenida-siguiente" class="btn-guardar">Siguiente</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Notificación -->
     <div id="toast-notificacion" class="toast" role="status" aria-live="polite"><span class="toast-texto">Mensaje</span><button type="button" class="toast-accion oculto">deshacer</button></div>
 
@@ -1283,6 +1417,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=49"></script>
+    <script type="module" src="js/main.js?v=50"></script>
 </body>
 </html>
