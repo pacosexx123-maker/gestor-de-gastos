@@ -1,146 +1,731 @@
-// Pantalla de Resumen: ahorro del mes y tasa de ahorro, últimos meses, patrimonio
-// (inversiones + saldos de tus cuentas) y objetivos de ahorro.
+// Pantalla de Resumen: ahorro del periodo elegido (uno o varios meses), evolución del ahorro,
+// cuentas, objetivos (con aportaciones), próximos movimientos fijos y en qué se va el dinero.
+//
+// Todo sale de los datos de la app:
+// - ingresos y gastos: los movimientos de Gastos (lo personal; los apartados, como Hogar, van aparte)
+// - cuentas: [{ id, nombre, saldo, fecha }]
+// - objetivos: [{ id, nombre, meta, ahorrado, fechaLimite }]
+// - aportaciones: [{ id, objetivoId, cuentaId, importe, fecha, tipo: 'aportacion' | 'retirada', recurrenteId? }]
+//   Una aportación pasa dinero de una cuenta a un objetivo (una retirada, al revés). Es un traspaso
+//   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
+// - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=50';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=51';
 import {
-    obtenerMesActual, sumarMeses, nombreMesLargo, nombreMesCorto, obtenerFechaHoy, formatoFechaES,
-    formatoEuros, formatoPorcentaje, escaparHTML, leerImporte
-} from './utils.js?v=50';
-import { resumenMes } from './gastos.js?v=50';
-import { obtenerTotalesCartera } from './inversiones.js?v=50';
+    obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
+    escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
+} from './utils.js?v=51';
+import { obtenerMovimientos } from './gastos.js?v=51';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=51';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=51';
 
-const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
-const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+const ICONO = {
+    eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+    bandera: '<svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+    retirar: '<svg viewBox="0 0 24 24"><polyline points="7 13 12 18 17 13"/><line x1="12" y1="18" x2="12" y2="6"/></svg>',
+    repetir: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>'
+};
+
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 const $ = id => document.getElementById(id);
 const modalCuenta = $('modal-cuenta');
 const modalObjetivo = $('modal-objetivo');
+const modalAportar = $('modal-aportar');
+const modalAportaciones = $('modal-aportaciones');
+const modalAlcance = $('modal-alcance');
 
-let cuentas = leerDato('cuentas');     // [{ id, nombre, saldo, fecha }]
-let objetivos = leerDato('objetivos'); // [{ id, nombre, meta, ahorrado, fechaLimite }]
+let cuentas = leerDato('cuentas');
+let objetivos = leerDato('objetivos');
+let aportaciones = leerDato('aportaciones');
 let editandoCuenta = null;
 let editandoObjetivo = null;
-let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, irA
+let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, irA, abrirFormularioGasto
+
+// Periodo de la cabecera: meses 'AAAA-MM' elegidos, de menor a mayor
+let seleccion = [obtenerMesActual()];
+const panel = { abierto: false, modo: 'uno', anio: Number(obtenerMesActual().substring(0, 4)), borrador: [] };
+// Periodo del gráfico de evolución: '1m', '3m', '6m', '12m', 'todo' o 'rango' (con fechas)
+let periodoEvo = '6m';
+let rangoEvo = null; // { desde, hasta } 'AAAA-MM-DD'
+
+// --- DATOS (copias de seguridad) ---
 
 export function obtenerDatosResumen() {
-    return { cuentas, objetivos };
+    return { cuentas, objetivos, aportaciones };
 }
 
+// Las copias anteriores no traen aportaciones: se quedan sin ninguna (los saldos y lo ahorrado vienen en la copia)
 export function reemplazarDatosResumen(datos) {
     cuentas = Array.isArray(datos.cuentas) ? datos.cuentas : [];
     objetivos = Array.isArray(datos.objetivos) ? datos.objetivos : [];
+    aportaciones = Array.isArray(datos.aportaciones) ? datos.aportaciones.filter(a => a && typeof a === 'object') : [];
+    guardarTodo();
+}
+
+function guardarTodo() {
     guardarDato('cuentas', cuentas);
     guardarDato('objetivos', objetivos);
+    guardarDato('aportaciones', aportaciones);
 }
 
-function clase(valor) {
-    return valor > 0.005 ? 'positiva' : valor < -0.005 ? 'negativa' : 'neutra';
+// --- AYUDAS DE FORMATO ---
+
+const numero = valor => parseFloat(valor) || 0;
+const redondear = valor => Math.round(valor * 100) / 100;
+const anioActual = () => obtenerMesActual().substring(0, 4);
+const nombreMes = mes => MESES_LARGOS[Number(mes.substring(5, 7)) - 1];
+const cortoMes = mes => MESES_CORTOS[Number(mes.substring(5, 7)) - 1];
+const mayuscula = texto => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+// "octubre" o, si es de otro año, "octubre de 2025"
+function mesEnTexto(mes) {
+    return mes.substring(0, 4) === anioActual() ? nombreMes(mes) : `${nombreMes(mes)} de ${mes.substring(0, 4)}`;
 }
 
-function botonesFila(tipo, id) {
-    return `
-        <div class="acciones-fila">
-            <button class="btn-editar" data-${tipo}="${id}" data-accion="editar" title="Editar">${ICONO_EDITAR}</button>
-            <button class="btn-eliminar" data-${tipo}="${id}" data-accion="eliminar" title="Eliminar">${ICONO_ELIMINAR}</button>
+// "febrero, junio y diciembre"
+function enumerar(lista) {
+    return lista.length < 2 ? lista.join('') : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
+}
+
+// Importe sin céntimos si es redondo: "2.880 €", "12,50 €". En modo discreto, "•••• €".
+function euros(valor) {
+    if (modoDiscreto()) return `${IMPORTE_OCULTO} €`;
+    const r = redondear(valor);
+    return `${formatoNumero(r, Number.isInteger(r) ? 0 : 2).replace('-', '−')} €`;
+}
+
+function porcentaje(valor) {
+    return `${formatoNumero(valor, 0)} %`;
+}
+
+// "12 dic 2026"
+function fechaCorta(fecha) {
+    const [anio, mes, dia] = fecha.split('-');
+    return `${Number(dia)} ${MESES_CORTOS[Number(mes) - 1].toLowerCase()} ${anio}`;
+}
+
+function sumarDias(fecha, dias) {
+    const [a, m, d] = fecha.split('-').map(Number);
+    const nueva = new Date(a, m - 1, d + dias);
+    return `${nueva.getFullYear()}-${String(nueva.getMonth() + 1).padStart(2, '0')}-${String(nueva.getDate()).padStart(2, '0')}`;
+}
+
+function diasEntre(desde, hasta) {
+    const [a1, m1, d1] = desde.split('-').map(Number);
+    const [a2, m2, d2] = hasta.split('-').map(Number);
+    return Math.round((new Date(a2, m2 - 1, d2) - new Date(a1, m1 - 1, d1)) / 86400000);
+}
+
+// 1 = lunes ... 7 = domingo
+function diaSemana(fecha) {
+    const [a, m, d] = fecha.split('-').map(Number);
+    return new Date(a, m - 1, d).getDay() || 7;
+}
+
+const finDeMes = mes => `${mes}-${String(diasDelMes(mes)).padStart(2, '0')}`;
+const seguidos = meses => meses.every((m, i) => i === 0 || sumarMeses(meses[i - 1], 1) === m);
+
+// Estado vacío con un botón para crear el primero
+function estadoVacio(texto, boton, accion) {
+    return `<div class="r-vacio"><p>${texto}</p><button type="button" class="r-btn r-btn-oscuro" data-vacio="${accion}">${boton}</button></div>`;
+}
+
+// --- INGRESOS Y GASTOS ---
+// Igual que en Gastos: el ahorro es lo personal (ingresos − gasto personal). Las aportaciones a
+// objetivos no están en los movimientos, así que nunca cuentan como gasto.
+
+function totales(lista) {
+    let ingresos = 0, gastos = 0;
+    lista.forEach(m => {
+        if (m.apartado) return;
+        if (m.tipo === 'ingreso') ingresos += numero(m.cantidad); else gastos += numero(m.cantidad);
+    });
+    return { ingresos, gastos, ahorro: ingresos - gastos };
+}
+
+function movimientosDeMeses(meses) {
+    const elegidos = new Set(meses);
+    return obtenerMovimientos().filter(m => elegidos.has((m.fecha || '').substring(0, 7)));
+}
+
+function movimientosEntre(desde, hasta) {
+    return obtenerMovimientos().filter(m => m.fecha && m.fecha >= desde && m.fecha <= hasta);
+}
+
+// --- APORTACIONES ---
+
+const signoAportacion = a => (a.tipo === 'retirada' ? -1 : 1) * numero(a.importe);
+const objetivoPorId = id => objetivos.find(o => o.id === id);
+const cuentaPorId = id => cuentas.find(c => c.id === id);
+
+// Mueve el dinero de la aportación (signo 1) o lo devuelve (signo -1)
+function aplicarAportacion(a, signo) {
+    const cantidad = signoAportacion(a) * signo;
+    const objetivo = objetivoPorId(a.objetivoId);
+    if (objetivo) objetivo.ahorrado = redondear(numero(objetivo.ahorrado) + cantidad);
+    const cuenta = cuentaPorId(a.cuentaId);
+    if (cuenta) cuenta.saldo = redondear(numero(cuenta.saldo) - cantidad);
+}
+
+// Las que apuntan los recurrentes cada mes (recurrentes.js)
+export function anadirAportaciones(lista) {
+    lista.forEach(datos => {
+        if (!objetivoPorId(datos.objetivoId)) return; // el objetivo ya no existe
+        const a = {
+            id: nuevoId(), objetivoId: datos.objetivoId, cuentaId: datos.cuentaId || '', importe: numero(datos.importe),
+            fecha: datos.fecha, tipo: datos.tipo === 'retirada' ? 'retirada' : 'aportacion', recurrenteId: datos.recurrenteId
+        };
+        aplicarAportacion(a, 1);
+        aportaciones.push(a);
+    });
+    guardarTodo();
+    renderizarResumen();
+}
+
+// Lo aportado (menos lo retirado) a cada objetivo en esos meses, solo los que quedan en positivo
+function aportadoEnMeses(meses) {
+    const elegidos = new Set(meses);
+    const porObjetivo = new Map();
+    aportaciones.forEach(a => {
+        if (!elegidos.has((a.fecha || '').substring(0, 7)) || !objetivoPorId(a.objetivoId)) return;
+        porObjetivo.set(a.objetivoId, (porObjetivo.get(a.objetivoId) || 0) + signoAportacion(a));
+    });
+    return [...porObjetivo].filter(([, total]) => total > 0.005)
+        .map(([id, total]) => ({ objetivo: objetivoPorId(id), total }))
+        .sort((a, b) => a.total - b.total);
+}
+
+function ordenarAportaciones(lista) {
+    return [...lista].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || aportaciones.indexOf(b) - aportaciones.indexOf(a));
+}
+
+// --- CABECERA Y SELECTOR DE MESES ---
+
+function textoBotonPeriodo() {
+    const primero = seleccion[0];
+    const ultimo = seleccion[seleccion.length - 1];
+    if (seleccion.length === 1) return `${mayuscula(nombreMes(primero))} ${primero.substring(0, 4)}`;
+    if (seguidos(seleccion)) {
+        const conAnio = primero.substring(0, 4) !== ultimo.substring(0, 4) || ultimo.substring(0, 4) !== anioActual();
+        return conAnio
+            ? `${cortoMes(primero)} ${primero.substring(2, 4)} – ${cortoMes(ultimo)} ${ultimo.substring(2, 4)}`
+            : `${cortoMes(primero)} – ${cortoMes(ultimo)}`;
+    }
+    return `${seleccion.length} meses`;
+}
+
+// "diciembre", "de septiembre a diciembre" o "febrero, junio y diciembre"
+function periodoEnTexto(meses) {
+    if (meses.length === 1) return mesEnTexto(meses[0]);
+    if (seguidos(meses)) return `de ${mesEnTexto(meses[0])} a ${mesEnTexto(meses[meses.length - 1])}`;
+    return enumerar(meses.map(mesEnTexto));
+}
+
+function pintarCabecera() {
+    $('r-periodo-texto').textContent = textoBotonPeriodo();
+    const uno = seleccion.length === 1;
+    $('r-mes-anterior').disabled = !uno;
+    $('r-mes-siguiente').disabled = !uno || seleccion[0] >= obtenerMesActual();
+    $('r-periodo-boton').setAttribute('aria-expanded', String(panel.abierto));
+    $('r-periodo-boton').classList.toggle('abierto', panel.abierto);
+    $('r-panel-meses').classList.toggle('oculto', !panel.abierto);
+    if (panel.abierto) pintarPanelMeses();
+}
+
+function pintarPanelMeses() {
+    const varios = panel.modo === 'varios';
+    const marcados = varios ? panel.borrador : seleccion;
+    const actual = obtenerMesActual();
+    document.querySelectorAll('[data-modo-meses]').forEach(b => {
+        const activo = b.getAttribute('data-modo-meses') === panel.modo;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    $('r-anio-texto').textContent = panel.anio;
+    $('r-anio-siguiente').disabled = String(panel.anio) >= anioActual();
+    $('r-rejilla-meses').innerHTML = MESES_CORTOS.map((nombre, i) => {
+        const mes = `${panel.anio}-${String(i + 1).padStart(2, '0')}`;
+        const marcado = marcados.includes(mes);
+        return `<button type="button" data-mes="${mes}" class="${marcado ? 'activo' : ''}${mes === actual ? ' actual' : ''}"
+            aria-pressed="${marcado}" ${mes > actual ? 'disabled' : ''}>${nombre}</button>`;
+    }).join('');
+    $('r-meses-elegidos').classList.toggle('oculto', !varios);
+    $('r-meses-elegidos').textContent = panel.borrador.length === 1 ? '1 mes elegido' : `${panel.borrador.length} meses elegidos`;
+    $('r-acciones-meses').classList.toggle('oculto', !varios);
+    $('r-meses-aceptar').textContent = `Aceptar (${panel.borrador.length})`;
+    $('r-meses-aceptar').disabled = panel.borrador.length === 0;
+}
+
+function abrirPanelMeses(abrir) {
+    panel.abierto = abrir;
+    if (abrir) {
+        panel.modo = seleccion.length > 1 ? 'varios' : 'uno';
+        panel.borrador = [...seleccion];
+        panel.anio = Number(seleccion[seleccion.length - 1].substring(0, 4));
+    }
+    pintarCabecera();
+}
+
+function elegirMeses(meses) {
+    seleccion = [...new Set(meses)].sort();
+    panel.abierto = false;
+    renderizarResumen();
+}
+
+function conectarCabecera() {
+    $('r-periodo-boton').addEventListener('click', () => abrirPanelMeses(!panel.abierto));
+    $('r-mes-anterior').addEventListener('click', () => { if (seleccion.length === 1) elegirMeses([sumarMeses(seleccion[0], -1)]); });
+    $('r-mes-siguiente').addEventListener('click', () => {
+        if (seleccion.length === 1 && seleccion[0] < obtenerMesActual()) elegirMeses([sumarMeses(seleccion[0], 1)]);
+    });
+    document.querySelectorAll('[data-modo-meses]').forEach(b => b.addEventListener('click', () => {
+        panel.modo = b.getAttribute('data-modo-meses');
+        if (panel.modo === 'varios') panel.borrador = [...seleccion];
+        pintarPanelMeses();
+    }));
+    $('r-anio-anterior').addEventListener('click', () => { panel.anio -= 1; pintarPanelMeses(); });
+    $('r-anio-siguiente').addEventListener('click', () => {
+        if (String(panel.anio) < anioActual()) { panel.anio += 1; pintarPanelMeses(); }
+    });
+    $('r-rejilla-meses').addEventListener('click', e => {
+        const boton = e.target.closest('[data-mes]');
+        if (!boton || boton.disabled) return;
+        const mes = boton.getAttribute('data-mes');
+        if (panel.modo === 'uno') return elegirMeses([mes]);
+        panel.borrador = panel.borrador.includes(mes) ? panel.borrador.filter(m => m !== mes) : [...panel.borrador, mes].sort();
+        pintarPanelMeses();
+    });
+    $('r-meses-borrar').addEventListener('click', () => { panel.borrador = []; pintarPanelMeses(); });
+    $('r-meses-cancelar').addEventListener('click', () => { panel.borrador = [...seleccion]; abrirPanelMeses(false); });
+    $('r-meses-aceptar').addEventListener('click', () => { if (panel.borrador.length) elegirMeses(panel.borrador); });
+}
+
+// --- BLOQUE PRINCIPAL DE AHORRO ---
+
+function pintarCifra(elemento, valor) {
+    if (modoDiscreto()) {
+        elemento.innerHTML = `${IMPORTE_OCULTO}<span> €</span>`;
+    } else {
+        const [entero, decimales] = formatoNumero(Math.abs(valor), 2).split(',');
+        elemento.innerHTML = `${valor < -0.005 ? '−' : ''}${entero}<span>,${decimales} €</span>`;
+    }
+    elemento.classList.toggle('negativa', valor < -0.005);
+}
+
+function pintarAhorro() {
+    const { ingresos, gastos, ahorro } = totales(movimientosDeMeses(seleccion));
+    const negativo = ahorro < -0.005;
+    const uno = seleccion.length === 1;
+    const esteMes = uno && seleccion[0] === obtenerMesActual();
+    const periodo = periodoEnTexto(seleccion);
+
+    let etiqueta;
+    if (negativo) {
+        if (esteMes) etiqueta = 'Este mes gastaste más de lo que ingresaste';
+        else if (uno || !seguidos(seleccion)) etiqueta = `En ${periodo} gastaste más de lo que ingresaste`;
+        else etiqueta = `${mayuscula(periodo)} gastaste más de lo que ingresaste`;
+    } else {
+        etiqueta = esteMes ? 'Has ahorrado este mes' : uno || !seguidos(seleccion) ? `Ahorraste en ${periodo}` : `Ahorraste ${periodo}`;
+    }
+    $('r-ahorro-etiqueta').textContent = etiqueta;
+    pintarCifra($('r-ahorro-cifra'), ahorro);
+    $('r-total-ingresos').textContent = euros(ingresos);
+    $('r-total-gastos').textContent = euros(gastos);
+
+    // Aportaciones a objetivos del periodo (solo si se ha ahorrado)
+    const aportado = negativo ? [] : aportadoEnMeses(seleccion);
+    const tarjeta = $('r-aportes-periodo');
+    tarjeta.classList.toggle('oculto', aportado.length === 0);
+    if (aportado.length === 1) {
+        const [{ objetivo, total }] = aportado;
+        $('r-aportes-texto').innerHTML = `De ellos, <b>${euros(total)}</b> han ido a tu objetivo <b>${escaparHTML(objetivo.nombre)}</b>`;
+    } else if (aportado.length > 1) {
+        const suma = aportado.reduce((s, x) => s + x.total, 0);
+        const partes = aportado.map(x => `${euros(x.total)} a ${escaparHTML(x.objetivo.nombre)}`);
+        $('r-aportes-texto').innerHTML = `De ellos, <b>${euros(suma)}</b> han ido a tus objetivos: ${enumerar(partes)}`;
+    }
+
+    // Comparación con el mes anterior, o la media si hay varios meses
+    const pildora = $('r-ahorro-pildora');
+    let texto = '', clase = 'r-pildora';
+    if (uno) {
+        const anterior = sumarMeses(seleccion[0], -1);
+        const delAnterior = movimientosDeMeses([anterior]);
+        if (delAnterior.length) {
+            const diferencia = ahorro - totales(delAnterior).ahorro;
+            const nombre = mesEnTexto(anterior);
+            if (Math.abs(diferencia) < 0.5) {
+                texto = `Igual que en ${nombre}`;
+                clase += ' r-pildora-neutra';
+            } else if (diferencia > 0) {
+                texto = esteMes ? `Vas ${euros(diferencia)} por delante de ${nombre}` : `Ahorraste ${euros(diferencia)} más que en ${nombre}`;
+                clase += ' r-pildora-buena';
+            } else {
+                texto = `${esteMes ? 'Has ahorrado' : 'Ahorraste'} ${euros(-diferencia)} menos que en ${nombre}`;
+                clase += ' r-pildora-mala';
+            }
+        }
+    } else {
+        texto = `Media de ${euros(ahorro / seleccion.length)} al mes`;
+        clase += ' r-pildora-neutra';
+    }
+    pildora.textContent = texto;
+    pildora.className = clase;
+    pildora.classList.toggle('oculto', !texto);
+}
+
+// --- EVOLUCIÓN DEL AHORRO ---
+
+// Tramos por semanas (lunes a domingo) entre dos fechas
+function tramosSemanas(desde, hasta, conMes) {
+    const tramos = [];
+    let inicio = desde;
+    while (inicio <= hasta) {
+        let fin = sumarDias(inicio, 7 - diaSemana(inicio));
+        if (fin > hasta) fin = hasta;
+        const d1 = Number(inicio.substring(8, 10)), d2 = Number(fin.substring(8, 10));
+        let etiqueta = d1 === d2 ? `${d1}` : `${d1}–${d2}`;
+        if (conMes) etiqueta = `${d1} ${cortoMes(inicio.substring(0, 7)).toLowerCase()}`;
+        tramos.push({ desde: inicio, hasta: fin, etiqueta });
+        inicio = sumarDias(fin, 1);
+    }
+    return tramos;
+}
+
+function tramosMeses(mesDesde, mesHasta, inicial, recorte = null) {
+    const tramos = [];
+    for (let mes = mesDesde; mes <= mesHasta; mes = sumarMeses(mes, 1)) {
+        let desde = `${mes}-01`, hasta = finDeMes(mes);
+        if (recorte) { desde = desde < recorte.desde ? recorte.desde : desde; hasta = hasta > recorte.hasta ? recorte.hasta : hasta; }
+        const corto = cortoMes(mes);
+        tramos.push({ desde, hasta, etiqueta: inicial ? corto.charAt(0) : corto });
+    }
+    return tramos;
+}
+
+function tramosAnios(anioDesde, anioHasta, recorte = null) {
+    const tramos = [];
+    for (let anio = anioDesde; anio <= anioHasta; anio++) {
+        let desde = `${anio}-01-01`, hasta = `${anio}-12-31`;
+        if (recorte) { desde = desde < recorte.desde ? recorte.desde : desde; hasta = hasta > recorte.hasta ? recorte.hasta : hasta; }
+        tramos.push({ desde, hasta, etiqueta: String(anio) });
+    }
+    return tramos;
+}
+
+function tramosEvolucion() {
+    const mes = obtenerMesActual();
+    if (periodoEvo === '1m') return tramosSemanas(`${mes}-01`, finDeMes(mes), false);
+    if (periodoEvo === '3m') return tramosMeses(sumarMeses(mes, -2), mes, false);
+    if (periodoEvo === '6m') return tramosMeses(sumarMeses(mes, -5), mes, false);
+    if (periodoEvo === '12m') return tramosMeses(sumarMeses(mes, -11), mes, true);
+    if (periodoEvo === 'rango' && rangoEvo) {
+        const { desde, hasta } = rangoEvo;
+        if (diasEntre(desde, hasta) <= 45) return tramosSemanas(desde, hasta, true);
+        const meses = (Number(hasta.substring(0, 4)) - Number(desde.substring(0, 4))) * 12 + Number(hasta.substring(5, 7)) - Number(desde.substring(5, 7)) + 1;
+        if (meses <= 24) return tramosMeses(desde.substring(0, 7), hasta.substring(0, 7), meses > 8, rangoEvo);
+        return tramosAnios(Number(desde.substring(0, 4)), Number(hasta.substring(0, 4)), rangoEvo);
+    }
+    // Todo: por años, desde el primer movimiento
+    const fechas = obtenerMovimientos().map(m => m.fecha).filter(Boolean).sort();
+    const primero = fechas.length ? Number(fechas[0].substring(0, 4)) : Number(anioActual());
+    return tramosAnios(Math.min(primero, Number(anioActual())), Number(anioActual()));
+}
+
+function textoTotalEvo(total) {
+    const texto = modoDiscreto() ? euros(total) : `${total > 0.005 ? '+' : ''}${euros(total)}`;
+    if (periodoEvo === '1m') return `${texto} en ${nombreMes(obtenerMesActual())}`;
+    if (periodoEvo === '3m') return `${texto} en 3 meses`;
+    if (periodoEvo === '6m') return `${texto} en 6 meses`;
+    if (periodoEvo === '12m') return `${texto} en 1 año`;
+    if (periodoEvo === 'rango' && rangoEvo) return `${texto} en el periodo`;
+    return `${texto} en total`;
+}
+
+// Número dentro de la barra: sin signo si es positivo, con "−" si es negativo. Abreviado si hay muchas barras.
+function numeroBarra(valor, abreviar) {
+    if (modoDiscreto()) return '••';
+    const absoluto = Math.abs(valor);
+    let texto;
+    if (abreviar && absoluto >= 1000) texto = `${formatoNumero(absoluto / 1000, absoluto >= 10000 ? 0 : 1).replace(',0', '')}k`;
+    else texto = formatoNumero(Math.round(absoluto), 0);
+    return `${valor < -0.5 ? '−' : ''}${texto}`;
+}
+
+const ALTO_GRAFICO = 170;
+const ALTO_MINIMO = 24; // para que el número quepa siempre dentro de la barra
+
+function pintarEvolucion() {
+    document.querySelectorAll('[data-evo]').forEach(b => {
+        const activo = b.getAttribute('data-evo') === periodoEvo;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    $('r-evo-calendario').classList.toggle('activo', periodoEvo === 'rango');
+
+    const contenedor = $('r-evo-grafico');
+    if (!obtenerMovimientos().length) {
+        $('r-evo-total').textContent = '';
+        contenedor.innerHTML = estadoVacio('Cuando apuntes tus ingresos y gastos verás aquí cómo evoluciona tu ahorro.', 'Añadir movimiento', 'movimiento');
+        return;
+    }
+
+    const tramos = tramosEvolucion().map(t => ({ ...t, valor: totales(movimientosEntre(t.desde, t.hasta)).ahorro }));
+    const total = tramos.reduce((s, t) => s + t.valor, 0);
+    $('r-evo-total').textContent = textoTotalEvo(total);
+
+    // Zona de arriba (positivos) y de abajo (negativos) del cero, proporcionales a los valores
+    const maxPositivo = Math.max(0, ...tramos.map(t => t.valor));
+    const maxNegativo = Math.max(0, ...tramos.map(t => -t.valor));
+    let altoArriba, altoAbajo;
+    if (maxPositivo <= 0.5 && maxNegativo <= 0.5) { altoArriba = ALTO_MINIMO + 8; altoAbajo = 0; }
+    else {
+        altoArriba = maxPositivo > 0.5 ? ALTO_GRAFICO * maxPositivo / (maxPositivo + maxNegativo) : 0;
+        altoAbajo = maxNegativo > 0.5 ? ALTO_GRAFICO - altoArriba : 0;
+        if (maxPositivo > 0.5 && altoArriba < ALTO_MINIMO + 4) { altoArriba = ALTO_MINIMO + 4; altoAbajo = ALTO_GRAFICO - altoArriba; }
+        if (maxNegativo > 0.5 && altoAbajo < ALTO_MINIMO + 4) { altoAbajo = ALTO_MINIMO + 4; altoArriba = maxPositivo > 0.5 ? ALTO_GRAFICO - altoAbajo : 0; }
+    }
+    const abreviar = tramos.length > 6;
+    const columnas = tramos.map((t, i) => {
+        const ultima = i === tramos.length - 1;
+        const positivo = t.valor > 0.5;
+        const negativo = t.valor < -0.5;
+        const alto = positivo ? Math.max(ALTO_MINIMO, altoArriba * t.valor / maxPositivo)
+            : negativo ? Math.max(ALTO_MINIMO, altoAbajo * -t.valor / maxNegativo) : 0;
+        const barra = `<span class="r-evo-barra" style="height:${alto.toFixed(1)}px">${numeroBarra(t.valor, abreviar)}</span>`;
+        const titulo = `${t.etiqueta}: ${modoDiscreto() ? euros(t.valor) : (positivo ? '+' : '') + euros(t.valor)}`;
+        return `
+            <div class="r-evo-col${ultima ? ' ultima' : ''}${negativo ? ' negativa' : ''}${!positivo && !negativo ? ' cero' : ''}" title="${escaparHTML(titulo)}">
+                <div class="r-evo-arriba" style="height:${altoArriba.toFixed(1)}px">${positivo ? barra : !negativo ? `<span class="r-evo-cero">${numeroBarra(0, false)}</span>` : ''}</div>
+                <div class="r-evo-abajo" style="height:${altoAbajo.toFixed(1)}px">${negativo ? barra : ''}</div>
+                <span class="r-evo-etiqueta">${escaparHTML(t.etiqueta)}</span>
+            </div>`;
+    }).join('');
+    contenedor.innerHTML = `
+        <div class="r-evo-grafico${tramos.length > 8 ? ' estrecho' : ''}" style="--linea-cero:${altoArriba.toFixed(1)}px">
+            <span class="r-evo-linea" aria-hidden="true"></span>
+            ${columnas}
         </div>`;
 }
 
-export function renderizarResumen() {
-    const mes = obtenerMesActual();
-    $('resumen-mes').textContent = nombreMesLargo(mes);
-
-    // Ahorro del mes: ingresos menos gasto personal (los apartados, como Hogar, van aparte)
-    const actual = resumenMes(mes);
-    const ahorro = actual.ingresos - actual.gastosPersonales;
-    $('resumen-ahorro').textContent = formatoEuros(ahorro);
-    $('resumen-ahorro').className = `total-importe importe-${clase(ahorro)}`;
-    $('resumen-ahorro-detalle').textContent = `Ingresos ${formatoEuros(actual.ingresos)} · Gasto personal ${formatoEuros(actual.gastosPersonales)}`;
-    $('resumen-tasa').textContent = actual.ingresos > 0 ? `Tasa de ahorro: ${formatoPorcentaje((ahorro / actual.ingresos) * 100)}` : 'Sin ingresos este mes';
-
-    // Patrimonio
-    const cartera = obtenerTotalesCartera();
-    const totalCuentas = cuentas.reduce((suma, c) => suma + (parseFloat(c.saldo) || 0), 0);
-    $('resumen-patrimonio').textContent = formatoEuros(cartera.valor + totalCuentas);
-    $('resumen-patrimonio-detalle').textContent = `Inversiones ${formatoEuros(cartera.valor)} · Cuentas ${formatoEuros(totalCuentas)}`;
-
-    // Últimos 6 meses
-    const meses = [];
-    for (let i = 5; i >= 0; i--) {
-        const m = sumarMeses(mes, -i);
-        const r = resumenMes(m);
-        meses.push({ mes: m, ahorro: r.ingresos - r.gastosPersonales, ingresos: r.ingresos });
-    }
-    const maximo = Math.max(...meses.map(m => Math.abs(m.ahorro)), 1);
-    $('resumen-meses').innerHTML = meses.map(m => `
-        <div class="mes-ahorro">
-            <span class="mes-ahorro-nombre">${nombreMesCorto(m.mes)}</span>
-            <div class="mes-ahorro-barra"><span class="rentabilidad-${clase(m.ahorro)}" style="width: ${(Math.abs(m.ahorro) / maximo) * 100}%"></span></div>
-            <span class="mes-ahorro-valor rentabilidad-${clase(m.ahorro)}">${m.ahorro >= 0 ? '+' : '−'}${formatoEuros(Math.abs(m.ahorro))}</span>
-            <small class="mes-ahorro-tasa">${m.ingresos > 0 ? formatoPorcentaje((m.ahorro / m.ingresos) * 100, 0) : '—'}</small>
-        </div>`).join('');
-
-    // Cuentas
-    $('lista-cuentas').innerHTML = cuentas.length ? cuentas.map(c => `
-        <div class="config-fila">
-            <div class="config-texto"><b>${escaparHTML(c.nombre)}</b><small>Actualizado el ${formatoFechaES(c.fecha)}</small></div>
-            <span class="importe-fila">${formatoEuros(parseFloat(c.saldo) || 0)}</span>
-            ${botonesFila('cuenta', c.id)}
-        </div>`).join('') : '<p class="estado-vacio">Añade tus cuentas (banco, efectivo, cuenta remunerada…) para ver tu patrimonio total.</p>';
-
-    // Objetivos de ahorro
-    $('lista-objetivos').innerHTML = objetivos.length ? objetivos.map(o => {
-        const meta = parseFloat(o.meta) || 0;
-        const ahorrado = parseFloat(o.ahorrado) || 0;
-        const porcentaje = meta > 0 ? (ahorrado / meta) * 100 : 0;
-        const falta = Math.max(0, meta - ahorrado);
-        let ritmo = '';
-        if (falta > 0 && o.fechaLimite) {
-            const restantes = Math.max(1, (Number(o.fechaLimite.substring(0, 4)) - Number(mes.substring(0, 4))) * 12 + Number(o.fechaLimite.substring(5, 7)) - Number(mes.substring(5, 7)) + 1);
-            ritmo = ` · ${formatoEuros(falta / restantes)}/mes hasta ${formatoFechaES(o.fechaLimite)}`;
-        }
-        return `
-            <div class="objetivo-fila">
-                <div class="objetivo-cabecera">
-                    <b>${escaparHTML(o.nombre)}</b>
-                    ${botonesFila('objetivo', o.id)}
-                </div>
-                <div class="presupuesto-barra objetivo-barra"><span style="width: ${Math.min(100, porcentaje)}%"></span></div>
-                <small>${formatoEuros(ahorrado)} de ${formatoEuros(meta)} · ${formatoPorcentaje(porcentaje, 0)}${falta > 0 ? ` · faltan ${formatoEuros(falta)}${ritmo}` : ' · ¡Conseguido!'}</small>
-            </div>`;
-    }).join('') : '<p class="estado-vacio">Crea un objetivo (fondo de emergencia, viaje, entrada de un piso…) y sigue cuánto te falta.</p>';
-
-    document.querySelectorAll('#lista-cuentas [data-cuenta], #lista-objetivos [data-objetivo]').forEach(btn => btn.addEventListener('click', () => {
-        const esCuenta = btn.hasAttribute('data-cuenta');
-        const id = btn.getAttribute(esCuenta ? 'data-cuenta' : 'data-objetivo');
-        if (btn.getAttribute('data-accion') === 'editar') return esCuenta ? abrirCuenta(id) : abrirObjetivo(id);
-        eliminar(esCuenta ? 'cuenta' : 'objetivo', id);
+function conectarEvolucion() {
+    document.querySelectorAll('[data-evo]').forEach(b => b.addEventListener('click', () => {
+        periodoEvo = b.getAttribute('data-evo');
+        $('r-evo-rango').classList.add('oculto');
+        $('r-evo-calendario').setAttribute('aria-expanded', 'false');
+        pintarEvolucion();
     }));
+    $('r-evo-calendario').addEventListener('click', () => {
+        const abrir = $('r-evo-rango').classList.contains('oculto');
+        $('r-evo-rango').classList.toggle('oculto', !abrir);
+        $('r-evo-calendario').setAttribute('aria-expanded', String(abrir));
+        if (abrir) {
+            const hoy = obtenerFechaHoy();
+            $('r-evo-hasta').max = hoy;
+            $('r-evo-desde').max = hoy;
+            $('r-evo-desde').value = rangoEvo ? rangoEvo.desde : `${sumarMeses(obtenerMesActual(), -2)}-01`;
+            $('r-evo-hasta').value = rangoEvo ? rangoEvo.hasta : hoy;
+        }
+    });
+    $('r-evo-aplicar').addEventListener('click', () => {
+        let desde = $('r-evo-desde').value, hasta = $('r-evo-hasta').value;
+        if (!desde || !hasta) return ayudas.mostrarToast('Elige las dos fechas');
+        if (desde > hasta) [desde, hasta] = [hasta, desde];
+        rangoEvo = { desde, hasta };
+        periodoEvo = 'rango';
+        $('r-evo-rango').classList.add('oculto');
+        $('r-evo-calendario').setAttribute('aria-expanded', 'false');
+        pintarEvolucion();
+    });
 }
 
-function eliminar(tipo, id) {
+// --- CUENTAS ---
+
+let cuentasPintadas = [];
+
+function pintarCuentas() {
+    const contenedor = $('lista-cuentas');
+    cuentasPintadas = [...cuentas];
+    if (!cuentas.length) {
+        contenedor.innerHTML = estadoVacio('Añade tus cuentas (banco, efectivo, cuenta remunerada…) para tenerlas a mano y aportar a tus objetivos desde ellas.', 'Añadir cuenta', 'cuenta');
+        return;
+    }
+    contenedor.innerHTML = cuentasPintadas.map((c, i) => `
+        <div class="mov" data-indice="${i}">
+            <div class="mov-acciones"><button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${i}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button></div>
+            <button type="button" class="mov-fila r-fila">
+                <span class="r-fila-nombre">${escaparHTML(c.nombre)}</span>
+                <b class="r-fila-importe">${euros(numero(c.saldo))}</b>
+            </button>
+        </div>`).join('');
+    conectarFilasDeslizables(contenedor, {
+        alTocar: i => abrirCuenta(cuentasPintadas[i].id),
+        alAccion: (accion, i) => eliminarElemento('cuenta', cuentasPintadas[i].id)
+    });
+}
+
+// --- OBJETIVOS ---
+
+function anillo(porcentajeHecho) {
+    const radio = 19;
+    const circunferencia = 2 * Math.PI * radio;
+    const hecho = Math.max(0, Math.min(100, porcentajeHecho));
+    return `<svg class="r-anillo" viewBox="0 0 48 48" aria-hidden="true">
+        <circle class="r-anillo-fondo" cx="24" cy="24" r="${radio}"/>
+        <circle class="r-anillo-valor" cx="24" cy="24" r="${radio}" stroke-dasharray="${circunferencia.toFixed(2)}" stroke-dashoffset="${(circunferencia * (1 - hecho / 100)).toFixed(2)}"/>
+    </svg>`;
+}
+
+function textoProgreso(o) {
+    const meta = numero(o.meta);
+    const ahorrado = numero(o.ahorrado);
+    const hecho = meta > 0 ? (ahorrado / meta) * 100 : 0;
+    return { meta, ahorrado, hecho, texto: `${euros(ahorrado)} de ${euros(meta)} · ${porcentaje(hecho)}` };
+}
+
+function pintarObjetivos() {
+    const contenedor = $('lista-objetivos');
+    if (!objetivos.length) {
+        contenedor.innerHTML = `<div class="r-tarjeta">${estadoVacio('Crea un objetivo (fondo de emergencia, un viaje, la entrada de un piso…) y ve apartando dinero para él.', 'Crear objetivo', 'objetivo')}</div>`;
+        return;
+    }
+    contenedor.innerHTML = objetivos.map(o => {
+        const { hecho, texto } = textoProgreso(o);
+        return `
+            <div class="r-tarjeta r-objetivo" data-objetivo="${escaparHTML(o.id)}" role="button" tabindex="0" aria-label="Ver aportaciones a ${escaparHTML(o.nombre)}">
+                ${anillo(hecho)}
+                <div class="r-objetivo-texto">
+                    <b>${escaparHTML(o.nombre)}</b>
+                    <small>${texto}</small>
+                </div>
+                <button type="button" class="r-btn r-btn-oscuro r-btn-aportar" data-aportar="${escaparHTML(o.id)}">+ Aportar</button>
+            </div>`;
+    }).join('');
+}
+
+// --- PRÓXIMOS MOVIMIENTOS FIJOS ---
+
+function proximaFecha(r) {
+    const mes = sumarMeses(r.ultimoMes, 1);
+    return `${mes}-${String(Math.min(r.dia, diasDelMes(mes))).padStart(2, '0')}`;
+}
+
+function pintarFijos() {
+    const contenedor = $('r-fijos');
+    const hoy = obtenerFechaHoy();
+    const proximos = obtenerRecurrentes().filter(r => r.activo && r.ultimoMes && r.dia)
+        .map(r => ({ r, fecha: proximaFecha(r) }))
+        .sort((a, b) => a.fecha.localeCompare(b.fecha))
+        .slice(0, 3);
+    if (!proximos.length) {
+        contenedor.innerHTML = estadoVacio('No tienes movimientos fijos. Al apuntar un gasto o ingreso (alquiler, nómina, suscripciones…), marca "Repetir cada mes".', 'Añadir movimiento fijo', 'fijo');
+        return;
+    }
+    contenedor.innerHTML = `<div class="r-lista-simple">${proximos.map(({ r, fecha }) => {
+        const d = r.datos || {};
+        const dias = Math.max(0, diasEntre(hoy, fecha));
+        const cuando = dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`;
+        let nombre, importe, clase = '';
+        if (r.ambito === 'objetivo') {
+            const objetivo = objetivoPorId(d.objetivoId);
+            nombre = `Aportación a ${objetivo ? objetivo.nombre : d.nombre || 'un objetivo'}`;
+            importe = euros(numero(d.importe));
+        } else if (r.ambito === 'inversion') {
+            nombre = d.nombre || 'Inversión';
+            importe = `−${euros(numero(d.importe))}`;
+        } else if (d.tipo === 'ingreso') {
+            nombre = d.concepto || d.categoria || 'Ingreso';
+            importe = `+${euros(numero(d.cantidad))}`;
+            clase = ' r-ingreso';
+        } else {
+            nombre = d.concepto || d.categoria || 'Gasto';
+            importe = `−${euros(numero(d.cantidad))}`;
+        }
+        return `
+            <div class="r-fila">
+                <span class="r-fila-nombre"><b>${escaparHTML(nombre)}</b><small>${cuando}</small></span>
+                <b class="r-fila-importe${clase}">${importe}</b>
+            </div>`;
+    }).join('')}</div>`;
+}
+
+// --- DÓNDE SE VA EL DINERO ---
+
+const TONOS_DONDE = ['100%', '68%', '42%', '22%'];
+
+function pintarDonde() {
+    $('r-donde-periodo').textContent = mayuscula(textoBotonPeriodo());
+    const porCategoria = {};
+    movimientosDeMeses(seleccion).forEach(m => {
+        if (m.apartado || m.tipo === 'ingreso') return;
+        const categoria = m.categoria || 'Otros';
+        porCategoria[categoria] = (porCategoria[categoria] || 0) + numero(m.cantidad);
+    });
+    const lista = Object.entries(porCategoria).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const total = lista.reduce((s, [, v]) => s + v, 0);
+    const contenedor = $('r-donde');
+    if (!(total > 0)) {
+        contenedor.innerHTML = estadoVacio('No hay gastos en este periodo.', 'Añadir gasto', 'movimiento');
+        return;
+    }
+    const tramos = lista.slice(0, 3).map(([nombre, valor]) => ({ nombre, valor }));
+    const resto = lista.slice(3).reduce((s, [, v]) => s + v, 0);
+    if (resto > 0) tramos.push({ nombre: 'Otros', valor: resto });
+    contenedor.innerHTML = `
+        <div class="r-donde-barra" role="img" aria-label="${escaparHTML(tramos.map(t => `${porcentaje((t.valor / total) * 100)} ${t.nombre}`).join(', '))}">
+            ${tramos.map((t, i) => `<i style="flex-grow:${t.valor};--tono:${TONOS_DONDE[i]}"></i>`).join('')}
+        </div>
+        <ul class="r-donde-leyenda">
+            ${tramos.map((t, i) => `<li><i style="--tono:${TONOS_DONDE[i]}"></i><b>${porcentaje((t.valor / total) * 100)}</b><span>${escaparHTML(t.nombre)}</span></li>`).join('')}
+        </ul>`;
+}
+
+// --- PINTAR TODO ---
+
+export function renderizarResumen() {
+    // Si cambia el mes mientras la app está abierta, no se puede quedar elegido un mes futuro
+    const actual = obtenerMesActual();
+    seleccion = seleccion.filter(m => m <= actual);
+    if (!seleccion.length) seleccion = [actual];
+    pintarCabecera();
+    pintarAhorro();
+    pintarEvolucion();
+    pintarCuentas();
+    pintarObjetivos();
+    pintarFijos();
+    pintarDonde();
+    if (!modalAportaciones.classList.contains('oculto')) pintarHistorial();
+}
+
+// --- ELIMINAR CUENTAS Y OBJETIVOS (con deshacer) ---
+
+function eliminarElemento(tipo, id) {
     const lista = tipo === 'cuenta' ? cuentas : objetivos;
     const indice = lista.findIndex(x => x.id === id);
     if (indice < 0) return;
     const [quitado] = lista.splice(indice, 1);
-    guardarDato(tipo === 'cuenta' ? 'cuentas' : 'objetivos', lista);
+    guardarTodo();
     renderizarResumen();
     ayudas.mostrarToast(tipo === 'cuenta' ? 'Cuenta eliminada' : 'Objetivo eliminado', {
         deshacer: () => {
             lista.splice(indice, 0, quitado);
-            guardarDato(tipo === 'cuenta' ? 'cuentas' : 'objetivos', lista);
+            guardarTodo();
             renderizarResumen();
         }
     });
 }
 
-// --- VENTANAS ---
+// --- VENTANAS DE CUENTA Y OBJETIVO ---
 
 function abrirCuenta(id = null) {
     editandoCuenta = id;
-    const cuenta = cuentas.find(c => c.id === id);
+    const cuenta = cuentaPorId(id);
     $('cuenta-nombre').value = cuenta ? cuenta.nombre : '';
     $('cuenta-saldo').value = cuenta ? cuenta.saldo : '';
     $('titulo-modal-cuenta').textContent = cuenta ? 'Editar cuenta' : 'Nueva cuenta';
+    $('btn-eliminar-cuenta').classList.toggle('oculto', !cuenta);
     ayudas.abrirModal(modalCuenta);
     setTimeout(() => $(cuenta ? 'cuenta-saldo' : 'cuenta-nombre').focus(), 150);
 }
@@ -151,9 +736,9 @@ function guardarCuenta(evento) {
     const saldo = leerImporte($('cuenta-saldo').value);
     if (!nombre || !isFinite(saldo)) return;
     const datos = { nombre, saldo, fecha: obtenerFechaHoy() };
-    const existente = cuentas.find(c => c.id === editandoCuenta);
+    const existente = cuentaPorId(editandoCuenta);
     if (existente) Object.assign(existente, datos); else cuentas.push({ id: nuevoId(), ...datos });
-    guardarDato('cuentas', cuentas);
+    guardarTodo();
     ayudas.cerrarModal(modalCuenta);
     renderizarResumen();
     ayudas.mostrarToast('Cuenta guardada');
@@ -161,7 +746,7 @@ function guardarCuenta(evento) {
 
 function abrirObjetivo(id = null) {
     editandoObjetivo = id;
-    const objetivo = objetivos.find(o => o.id === id);
+    const objetivo = objetivoPorId(id);
     $('objetivo-nombre').value = objetivo ? objetivo.nombre : '';
     $('objetivo-meta').value = objetivo ? objetivo.meta : '';
     $('objetivo-ahorrado').value = objetivo ? objetivo.ahorrado : '';
@@ -178,24 +763,348 @@ function guardarObjetivo(evento) {
     const ahorrado = leerImporte($('objetivo-ahorrado').value || 0) || 0;
     if (!nombre || !(meta > 0)) return;
     const datos = { nombre, meta, ahorrado, fechaLimite: $('objetivo-fecha').value || '' };
-    const existente = objetivos.find(o => o.id === editandoObjetivo);
+    const existente = objetivoPorId(editandoObjetivo);
     if (existente) Object.assign(existente, datos); else objetivos.push({ id: nuevoId(), ...datos });
-    guardarDato('objetivos', objetivos);
+    guardarTodo();
     ayudas.cerrarModal(modalObjetivo);
     renderizarResumen();
     ayudas.mostrarToast('Objetivo guardado');
 }
 
+// --- PANEL DE APORTAR / RETIRAR / EDITAR ---
+
+let formAp = null; // { objetivoId, tipo, editandoId }
+
+function opcionesCuentas(seleccionada) {
+    const opciones = cuentas.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)} · ${euros(numero(c.saldo))}</option>`);
+    opciones.push(`<option value="">${cuentas.length ? 'Ninguna (no cambia ningún saldo)' : 'Sin cuentas (añádelas en Resumen)'}</option>`);
+    $('ap-cuenta').innerHTML = opciones.join('');
+    $('ap-cuenta').value = cuentaPorId(seleccionada) ? seleccionada : cuentas.length && seleccionada === undefined ? cuentas[0].id : '';
+}
+
+function abrirAportar(objetivoId, opciones = {}) {
+    const objetivo = objetivoPorId(objetivoId);
+    if (!objetivo) return;
+    const editando = opciones.editandoId ? aportaciones.find(a => a.id === opciones.editandoId) : null;
+    formAp = { objetivoId, tipo: editando ? editando.tipo || 'aportacion' : opciones.tipo || 'aportacion', editandoId: editando ? editando.id : null };
+    $('ap-cantidad').value = editando ? formatoNumero(numero(editando.importe), Number.isInteger(numero(editando.importe)) ? 0 : 2).replace(/\./g, '') : '';
+    opcionesCuentas(editando ? editando.cuentaId : undefined);
+    $('ap-fecha').value = editando ? editando.fecha : obtenerFechaHoy();
+    $('ap-repetir').checked = false;
+    pintarAportar();
+    ayudas.abrirModal(modalAportar);
+    if (!editando) setTimeout(() => $('ap-cantidad').focus(), 150);
+}
+
+function cantidadAp() {
+    const valor = leerImporte(String($('ap-cantidad').value).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, ''));
+    return isFinite(valor) ? redondear(valor) : 0;
+}
+
+function pintarAportar() {
+    if (!formAp) return;
+    const objetivo = objetivoPorId(formAp.objetivoId);
+    if (!objetivo) return;
+    const editando = formAp.editandoId ? aportaciones.find(a => a.id === formAp.editandoId) : null;
+    const retirada = formAp.tipo === 'retirada';
+    const cantidad = cantidadAp();
+
+    $('ap-titulo').textContent = editando ? (retirada ? 'Editar retirada' : 'Editar aportación') : `${retirada ? 'Retirar de' : 'Aportar a'} ${objetivo.nombre}`;
+    $('ap-etiqueta-cuenta').textContent = retirada ? 'A la cuenta' : 'Desde';
+    $('ap-grupo-repetir').classList.toggle('oculto', !!editando || retirada);
+    $('ap-cambiar-tipo').classList.toggle('oculto', !!editando);
+    $('ap-cambiar-tipo').textContent = retirada ? 'Aportar dinero a este objetivo' : 'Retirar dinero de este objetivo';
+    $('ap-eliminar').classList.toggle('oculto', !editando);
+    $('ap-eliminar').textContent = retirada ? 'Eliminar retirada' : 'Eliminar aportación';
+
+    // Lo que habrá en el objetivo después (al editar, sin contar la aportación que se está cambiando)
+    let base = numero(objetivo.ahorrado);
+    if (editando && editando.objetivoId === objetivo.id) base -= signoAportacion(editando);
+    const despues = redondear(base + (retirada ? -cantidad : cantidad));
+    const meta = numero(objetivo.meta);
+    $('ap-previa-texto').innerHTML = `${retirada ? 'Después de retirar' : 'Después de aportar'}: <b>${euros(Math.max(0, despues))}</b> de ${euros(meta)}`;
+    $('ap-previa-barra').style.width = `${meta > 0 ? Math.max(0, Math.min(100, (despues / meta) * 100)) : 0}%`;
+
+    const error = retirada && despues < -0.005 ? `No puedes retirar más de lo que hay en el objetivo (${euros(Math.max(0, base))}).` : '';
+    $('ap-error').textContent = error;
+    $('ap-error').classList.toggle('oculto', !error);
+    $('ap-guardar').disabled = !(cantidad > 0) || !!error || !$('ap-fecha').value;
+    $('ap-guardar').textContent = editando ? 'Guardar cambios'
+        : cantidad > 0 ? `${retirada ? 'Retirar' : 'Aportar'} ${euros(cantidad)}` : retirada ? 'Retirar' : 'Aportar';
+}
+
+function guardarAportacion(evento) {
+    evento.preventDefault();
+    if (!formAp || $('ap-guardar').disabled) return;
+    const objetivo = objetivoPorId(formAp.objetivoId);
+    if (!objetivo) return;
+    const datos = {
+        objetivoId: objetivo.id, cuentaId: $('ap-cuenta').value, importe: cantidadAp(),
+        fecha: $('ap-fecha').value, tipo: formAp.tipo === 'retirada' ? 'retirada' : 'aportacion'
+    };
+
+    if (formAp.editandoId) {
+        const anterior = aportaciones.find(a => a.id === formAp.editandoId);
+        if (!anterior) return ayudas.cerrarModal(modalAportar);
+        const cambia = anterior.importe !== datos.importe || anterior.cuentaId !== datos.cuentaId || anterior.fecha !== datos.fecha;
+        const hayRecurrente = anterior.recurrenteId && obtenerRecurrentes().some(r => r.id === anterior.recurrenteId);
+        if (cambia && hayRecurrente) return preguntarAlcance(alcance => editarAportacion(anterior, datos, alcance));
+        return editarAportacion(anterior, datos, 'solo');
+    }
+
+    const nueva = { id: nuevoId(), ...datos };
+    const repetir = $('ap-repetir').checked && datos.tipo === 'aportacion';
+    if (repetir) {
+        nueva.recurrenteId = crearRecurrente({
+            ambito: 'objetivo', fecha: datos.fecha,
+            datos: { objetivoId: datos.objetivoId, cuentaId: datos.cuentaId, importe: datos.importe, tipo: datos.tipo, nombre: objetivo.nombre }
+        });
+    }
+    aplicarAportacion(nueva, 1);
+    aportaciones.push(nueva);
+    guardarTodo();
+    formAp = null;
+    ayudas.cerrarModal(modalAportar);
+    renderizarResumen();
+    const texto = datos.tipo === 'retirada' ? `${euros(datos.importe)} retirados de ${objetivo.nombre}` : `${euros(datos.importe)} añadidos a ${objetivo.nombre}${repetir ? ' · cada mes' : ''}`;
+    ayudas.mostrarToast(texto, {
+        deshacer: () => {
+            const indice = aportaciones.indexOf(nueva);
+            if (indice < 0) return;
+            aplicarAportacion(nueva, -1);
+            aportaciones.splice(indice, 1);
+            if (nueva.recurrenteId) eliminarRecurrente(nueva.recurrenteId);
+            guardarTodo();
+            renderizarResumen();
+        }
+    });
+}
+
+// alcance: 'solo' (esta) o 'siguientes' (esta y las que vienen de la misma repetición después de ella)
+function editarAportacion(anterior, datos, alcance) {
+    aplicarAportacion(anterior, -1);
+    const fechaAntes = anterior.fecha;
+    Object.assign(anterior, datos);
+    aplicarAportacion(anterior, 1);
+
+    if (alcance === 'siguientes' && anterior.recurrenteId) {
+        aportaciones.forEach(a => {
+            if (a === anterior || a.recurrenteId !== anterior.recurrenteId || (a.fecha || '') <= fechaAntes) return;
+            aplicarAportacion(a, -1);
+            a.importe = datos.importe;
+            a.cuentaId = datos.cuentaId;
+            aplicarAportacion(a, 1);
+        });
+        const cambios = { datos: { importe: datos.importe, cuentaId: datos.cuentaId } };
+        if (datos.fecha !== fechaAntes) cambios.dia = Number(datos.fecha.substring(8, 10));
+        actualizarRecurrente(anterior.recurrenteId, cambios);
+    }
+    guardarTodo();
+    formAp = null;
+    ayudas.cerrarModal(modalAportar);
+    renderizarResumen();
+    ayudas.mostrarToast(alcance === 'siguientes' ? 'Aportaciones actualizadas' : anterior.tipo === 'retirada' ? 'Retirada actualizada' : 'Aportación actualizada');
+}
+
+function eliminarAportacion(id) {
+    const a = aportaciones.find(x => x.id === id);
+    if (!a) return false;
+    const objetivo = objetivoPorId(a.objetivoId);
+    const cuenta = cuentaPorId(a.cuentaId);
+    const retirada = a.tipo === 'retirada';
+    const destino = retirada ? (objetivo ? objetivo.nombre : 'el objetivo') : cuenta ? cuenta.nombre : null;
+    const pregunta = `¿Eliminar esta ${retirada ? 'retirada' : 'aportación'} de ${euros(numero(a.importe))}?`
+        + (destino ? ` El dinero volverá a ${destino}.` : objetivo ? ` Se descontará de ${objetivo.nombre}.` : '');
+    if (!confirm(pregunta)) return false;
+    const indice = aportaciones.indexOf(a);
+    aplicarAportacion(a, -1);
+    aportaciones.splice(indice, 1);
+    guardarTodo();
+    renderizarResumen();
+    ayudas.mostrarToast(retirada ? 'Retirada eliminada' : 'Aportación eliminada', {
+        deshacer: () => {
+            aportaciones.splice(Math.min(indice, aportaciones.length), 0, a);
+            aplicarAportacion(a, 1);
+            guardarTodo();
+            renderizarResumen();
+        }
+    });
+    return true;
+}
+
+// --- "SOLO ESTA" O "ESTA Y LAS SIGUIENTES" ---
+
+let alElegirAlcance = null;
+
+function preguntarAlcance(callback) {
+    alElegirAlcance = callback;
+    ayudas.abrirModal(modalAlcance);
+}
+
+function elegirAlcance(alcance) {
+    const callback = alElegirAlcance;
+    alElegirAlcance = null;
+    ayudas.cerrarModal(modalAlcance);
+    if (callback && alcance) callback(alcance);
+}
+
+// --- HISTORIAL DE APORTACIONES ---
+
+let historial = null; // { objetivoId } o { meses }
+let filasHistorial = [];
+
+function abrirHistorial(filtro) {
+    historial = filtro;
+    pintarHistorial();
+    ayudas.abrirModal(modalAportaciones);
+}
+
+function pintarHistorial() {
+    if (!historial) return;
+    const objetivo = historial.objetivoId ? objetivoPorId(historial.objetivoId) : null;
+    if (historial.objetivoId && !objetivo) { historial = null; ayudas.cerrarModal(modalAportaciones); return; }
+
+    let lista;
+    if (objetivo) {
+        lista = aportaciones.filter(a => a.objetivoId === objetivo.id);
+        $('hist-titulo').textContent = `Aportaciones a ${objetivo.nombre}`;
+        const { meta, ahorrado, texto } = textoProgreso(objetivo);
+        $('hist-subtitulo').textContent = texto;
+        $('hist-barra').style.width = `${meta > 0 ? Math.max(0, Math.min(100, (ahorrado / meta) * 100)) : 0}%`;
+    } else {
+        const elegidos = new Set(historial.meses);
+        lista = aportaciones.filter(a => elegidos.has((a.fecha || '').substring(0, 7)) && objetivoPorId(a.objetivoId));
+        $('hist-titulo').textContent = `Aportaciones ${historial.meses.length > 1 && seguidos(historial.meses) ? '' : 'de '}${periodoEnTexto(historial.meses)}`;
+        $('hist-subtitulo').textContent = 'Toca una para corregirla';
+    }
+    $('hist-objetivo').classList.toggle('oculto', !objetivo);
+
+    filasHistorial = ordenarAportaciones(lista);
+    const contenedor = $('hist-lista');
+    if (!filasHistorial.length) {
+        contenedor.innerHTML = objetivo
+            ? estadoVacio('Aún no has aportado nada a este objetivo. Cada aportación saldrá aquí y podrás corregirla.', 'Hacer la primera aportación', 'aportar')
+            : '<div class="r-vacio"><p>No hubo aportaciones en este periodo.</p></div>';
+        return;
+    }
+    const variosObjetivos = new Set(filasHistorial.map(a => a.objetivoId)).size > 1;
+    contenedor.innerHTML = filasHistorial.map((a, i) => {
+        const retirada = a.tipo === 'retirada';
+        const cuenta = cuentaPorId(a.cuentaId);
+        const origen = a.cuentaId ? (cuenta ? cuenta.nombre : 'Cuenta eliminada') : 'Sin cuenta';
+        const detalles = [retirada ? `A ${origen}` : origen];
+        if (variosObjetivos) detalles.push(objetivoPorId(a.objetivoId).nombre);
+        const repetida = a.recurrenteId ? `<span class="r-repetida" title="Se repite cada mes">${ICONO.repetir}</span>` : '';
+        return `
+            <div class="mov" data-indice="${i}">
+                <div class="mov-acciones"><button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${i}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button></div>
+                <button type="button" class="mov-fila r-hist-fila">
+                    <span class="r-hist-icono${retirada ? ' retirada' : ''}">${retirada ? ICONO.retirar : ICONO.bandera}</span>
+                    <span class="mov-texto"><b>${fechaCorta(a.fecha)}${repetida}</b><small>${detalles.map(escaparHTML).join(' · ')}</small></span>
+                    <b class="mov-importe">${retirada ? '−' : ''}${euros(numero(a.importe))}</b>
+                </button>
+            </div>`;
+    }).join('');
+    conectarFilasDeslizables(contenedor, {
+        alTocar: i => { const a = filasHistorial[i]; if (a) abrirAportar(a.objetivoId, { editandoId: a.id }); },
+        alAccion: (accion, i) => { const a = filasHistorial[i]; if (a && accion === 'eliminar') eliminarAportacion(a.id); }
+    });
+}
+
+// --- CONEXIONES ---
+
+function accionVacio(accion) {
+    if (accion === 'cuenta') abrirCuenta();
+    else if (accion === 'objetivo') abrirObjetivo();
+    else if (accion === 'movimiento') ayudas.abrirFormularioGasto();
+    else if (accion === 'fijo') {
+        ayudas.abrirFormularioGasto();
+        const casilla = $('mov-recurrente');
+        if (casilla) casilla.checked = true;
+    } else if (accion === 'aportar' && historial && historial.objetivoId) abrirAportar(historial.objetivoId);
+}
+
 export function iniciarResumen(funcionesAyuda) {
     ayudas = funcionesAyuda;
+    conectarCabecera();
+    conectarEvolucion();
+
+    // Cuentas y objetivos
     $('btn-nueva-cuenta').addEventListener('click', () => abrirCuenta());
     $('btn-nuevo-objetivo').addEventListener('click', () => abrirObjetivo());
     $('formulario-cuenta').addEventListener('submit', guardarCuenta);
     $('formulario-objetivo').addEventListener('submit', guardarObjetivo);
     $('btn-cerrar-cuenta').addEventListener('click', () => ayudas.cerrarModal(modalCuenta));
     $('btn-cerrar-objetivo').addEventListener('click', () => ayudas.cerrarModal(modalObjetivo));
-    [modalCuenta, modalObjetivo].forEach(modal => modal.addEventListener('click', (e) => { if (e.target === modal) ayudas.cerrarModal(modal); }));
-    $('resumen-ir-gastos').addEventListener('click', () => ayudas.irA('gastos'));
-    $('resumen-ir-inversiones').addEventListener('click', () => ayudas.irA('inversiones'));
+    $('btn-eliminar-cuenta').addEventListener('click', () => {
+        const id = editandoCuenta;
+        ayudas.cerrarModal(modalCuenta);
+        eliminarElemento('cuenta', id);
+    });
+    $('lista-objetivos').addEventListener('click', e => {
+        const aportar = e.target.closest('[data-aportar]');
+        if (aportar) return abrirAportar(aportar.getAttribute('data-aportar'));
+        const tarjeta = e.target.closest('[data-objetivo]');
+        if (tarjeta) abrirHistorial({ objetivoId: tarjeta.getAttribute('data-objetivo') });
+    });
+    $('lista-objetivos').addEventListener('keydown', e => {
+        const tarjeta = e.target.closest('[data-objetivo]');
+        if (tarjeta && e.target === tarjeta && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            abrirHistorial({ objetivoId: tarjeta.getAttribute('data-objetivo') });
+        }
+    });
+    $('r-aportes-periodo').addEventListener('click', () => abrirHistorial({ meses: [...seleccion] }));
+    // Botones de los estados vacíos
+    [$('seccion-resumen'), modalAportaciones].forEach(zona => zona.addEventListener('click', e => {
+        const boton = e.target.closest('[data-vacio]');
+        if (boton) accionVacio(boton.getAttribute('data-vacio'));
+    }));
+
+    // Panel de aportar
+    $('formulario-aportar').addEventListener('submit', guardarAportacion);
+    $('btn-cerrar-aportar').addEventListener('click', () => { formAp = null; ayudas.cerrarModal(modalAportar); });
+    ['input', 'change'].forEach(tipo => {
+        $('ap-cantidad').addEventListener(tipo, pintarAportar);
+        $('ap-fecha').addEventListener(tipo, pintarAportar);
+    });
+    $('ap-cuenta').addEventListener('change', pintarAportar);
+    document.querySelectorAll('[data-rapido]').forEach(b => b.addEventListener('click', () => {
+        $('ap-cantidad').value = b.getAttribute('data-rapido');
+        pintarAportar();
+    }));
+    $('ap-cambiar-tipo').addEventListener('click', () => {
+        if (!formAp || formAp.editandoId) return;
+        formAp.tipo = formAp.tipo === 'retirada' ? 'aportacion' : 'retirada';
+        pintarAportar();
+    });
+    $('ap-eliminar').addEventListener('click', () => {
+        if (!formAp || !formAp.editandoId) return;
+        if (eliminarAportacion(formAp.editandoId)) { formAp = null; ayudas.cerrarModal(modalAportar); }
+    });
+
+    // Historial
+    $('btn-cerrar-aportaciones').addEventListener('click', () => { historial = null; ayudas.cerrarModal(modalAportaciones); });
+    $('hist-aportar').addEventListener('click', () => { if (historial && historial.objetivoId) abrirAportar(historial.objetivoId); });
+    $('hist-editar-objetivo').addEventListener('click', () => { if (historial && historial.objetivoId) abrirObjetivo(historial.objetivoId); });
+    $('hist-eliminar-objetivo').addEventListener('click', () => {
+        if (!historial || !historial.objetivoId) return;
+        const id = historial.objetivoId;
+        historial = null;
+        ayudas.cerrarModal(modalAportaciones);
+        eliminarElemento('objetivo', id);
+    });
+
+    // Solo esta / esta y las siguientes
+    $('alcance-solo').addEventListener('click', () => elegirAlcance('solo'));
+    $('alcance-siguientes').addEventListener('click', () => elegirAlcance('siguientes'));
+    $('btn-cerrar-alcance').addEventListener('click', () => elegirAlcance(null));
+
+    // Tocar fuera de la ventana la cierra
+    [modalCuenta, modalObjetivo, modalAportar, modalAportaciones, modalAlcance].forEach(modal => modal.addEventListener('click', e => {
+        if (e.target !== modal) return;
+        const cerrar = modal.querySelector('.btn-cerrar');
+        if (cerrar) cerrar.click(); else ayudas.cerrarModal(modal);
+    }));
     renderizarResumen();
 }

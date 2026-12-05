@@ -1,7 +1,7 @@
-import { descargarArchivo, formatoNumero } from './utils.js?v=50';
-import { base64ABytes } from './excel.js?v=50';
-import { guardarTexto } from './datos.js?v=50';
-import { guardarArchivo, leerArchivo, borrarArchivo } from './almacen-archivos.js?v=50';
+import { descargarArchivo, formatoNumero } from './utils.js?v=51';
+import { base64ABytes } from './excel.js?v=51';
+import { guardarTexto } from './datos.js?v=51';
+import { guardarArchivo, leerArchivo, borrarArchivo } from './almacen-archivos.js?v=51';
 
 // El registro (nombre, fecha, tamaño...) está en localStorage y el contenido de cada archivo, en IndexedDB.
 // Los archivos antiguos llevaban el contenido en el propio registro: al arrancar se trasladan.

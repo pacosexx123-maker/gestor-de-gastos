@@ -1,32 +1,32 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=50';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=50';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=50';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=50';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=51';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=51';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=51';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=51';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=50';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=50';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=50';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=50';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=50';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=50';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=50';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarColor, volverAlMenuAjustes } from './ajustes.js?v=50';
+} from './inversiones.js?v=51';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=51';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=51';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=51';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=51';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=51';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=51';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarColor, volverAlMenuAjustes } from './ajustes.js?v=51';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=50';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=50';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=50';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen } from './resumen.js?v=50';
-import { iniciarBloqueo } from './bloqueo.js?v=50';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=50';
-import { iniciarBienvenida } from './bienvenida.js?v=50';
+} from './gastos.js?v=51';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=51';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=51';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones } from './resumen.js?v=51';
+import { iniciarBloqueo } from './bloqueo.js?v=51';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=51';
+import { iniciarBienvenida } from './bienvenida.js?v=51';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -131,6 +131,7 @@ function cambiarSeccion(seccion, opciones = {}) {
     seccionActiva = seccion;
     try { localStorage.setItem('seccionActiva', seccion); } catch (error) { /* almacenamiento lleno */ }
     SECCIONES.forEach(s => document.getElementById(`seccion-${s}`).classList.toggle('oculto', s !== seccion));
+    document.body.classList.toggle('en-resumen', seccion === 'resumen'); // Resumen tiene su propio fondo
     // Ajustes empieza siempre en su menú (al entrar, al volver a tocar la pestaña y al salir de ella)
     intentar(volverAlMenuAjustes);
 
@@ -534,8 +535,8 @@ intentar(() => iniciarImportacionBanco({ ...comunes, alImportar: () => cambiarSe
 intentar(() => iniciarCopiaSeguridad({
     ...comunes, registrarExportacion, obtenerDatos: obtenerDatosApp, alCopiar: () => intentar(renderizarAjustes)
 }), 'las copias de seguridad');
-intentar(() => iniciarResumen({ ...comunes, irA: cambiarSeccion }), 'el resumen');
-intentar(() => iniciarRecurrentes({ mostrarToast, anadirGastos: anadirMovimientos, anadirInversiones }), 'los recurrentes');
+intentar(() => iniciarResumen({ ...comunes, irA: cambiarSeccion, abrirFormularioGasto }), 'el resumen');
+intentar(() => iniciarRecurrentes({ mostrarToast, anadirGastos: anadirMovimientos, anadirInversiones, anadirAportaciones }), 'los recurrentes');
 intentar(() => iniciarAjustes({ ...comunes, obtenerDatos: obtenerDatosApp }), 'los ajustes');
 intentar(() => iniciarBloqueo({ ...comunes }), 'el bloqueo');
 cambiarSeccion(seccionActiva);

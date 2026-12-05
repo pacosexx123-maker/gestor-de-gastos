@@ -2,15 +2,16 @@
 // aportaciones periódicas a inversiones. Cada mes, al abrir la app, se apuntan solos los que
 // ya han llegado a su día. Nada se hace en segundo plano: solo cuando la app está abierta.
 //
-// recurrente = { id, ambito: 'gasto' | 'inversion', datos: {...plantilla sin fecha}, dia, ultimoMes: 'AAAA-MM', activo }
+// recurrente = { id, ambito: 'gasto' | 'inversion' | 'objetivo', datos: {...plantilla sin fecha}, dia, ultimoMes: 'AAAA-MM', activo }
+// En 'objetivo' (aportación mensual a un objetivo de ahorro), datos = { objetivoId, cuentaId, importe, tipo, nombre }
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=50';
-import { obtenerFechaHoy, obtenerMesActual, sumarMeses, diasDelMes, formatoEuros, escaparHTML } from './utils.js?v=50';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=51';
+import { obtenerFechaHoy, obtenerMesActual, sumarMeses, diasDelMes, formatoEuros, escaparHTML } from './utils.js?v=51';
 
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
 let recurrentes = leerDato('recurrentes');
-let ayudas = {}; // anadirGastos, anadirInversiones, mostrarToast
+let ayudas = {}; // anadirGastos, anadirInversiones, anadirAportaciones, mostrarToast
 
 function guardar() {
     guardarDato('recurrentes', recurrentes);
@@ -34,12 +35,29 @@ export function crearRecurrente({ ambito, datos, fecha }) {
     return id;
 }
 
+export function eliminarRecurrente(id) {
+    recurrentes = recurrentes.filter(r => r.id !== id);
+    guardar();
+    renderizarRecurrentes();
+}
+
+// cambios: { datos: {...campos de la plantilla}, dia }
+export function actualizarRecurrente(id, cambios) {
+    const r = recurrentes.find(x => x.id === id);
+    if (!r) return;
+    if (cambios.datos) Object.assign(r.datos, cambios.datos);
+    if (cambios.dia) r.dia = cambios.dia;
+    guardar();
+    renderizarRecurrentes();
+}
+
 // Apunta los movimientos de los meses que han llegado a su día y aún no se habían apuntado
 export function generarPendientes() {
     const hoy = obtenerFechaHoy();
     const mesActual = obtenerMesActual();
     const gastos = [];
     const inversiones = [];
+    const aportaciones = [];
 
     recurrentes.forEach(r => {
         if (!r.activo) return;
@@ -48,7 +66,7 @@ export function generarPendientes() {
             const fecha = `${mes}-${String(Math.min(r.dia, diasDelMes(mes))).padStart(2, '0')}`;
             if (fecha > hoy) break;
             const movimiento = { ...r.datos, fecha, recurrenteId: r.id };
-            (r.ambito === 'inversion' ? inversiones : gastos).push(movimiento);
+            (r.ambito === 'inversion' ? inversiones : r.ambito === 'objetivo' ? aportaciones : gastos).push(movimiento);
             r.ultimoMes = mes;
             mes = sumarMeses(mes, 1);
         }
@@ -56,7 +74,8 @@ export function generarPendientes() {
 
     if (gastos.length) ayudas.anadirGastos(gastos);
     if (inversiones.length) ayudas.anadirInversiones(inversiones);
-    const total = gastos.length + inversiones.length;
+    if (aportaciones.length && ayudas.anadirAportaciones) ayudas.anadirAportaciones(aportaciones);
+    const total = gastos.length + inversiones.length + aportaciones.length;
     if (total) {
         guardar();
         ayudas.mostrarToast(total === 1 ? 'Se ha apuntado 1 movimiento recurrente' : `Se han apuntado ${total} movimientos recurrentes`);
@@ -68,6 +87,7 @@ export function generarPendientes() {
 
 function descripcion(r) {
     const d = r.datos;
+    if (r.ambito === 'objetivo') return { titulo: `Aportación a ${d.nombre || 'un objetivo'}`, detalle: `${formatoEuros(d.importe || 0)} · día ${r.dia} de cada mes` };
     if (r.ambito === 'inversion') return { titulo: d.nombre || 'Aportación', detalle: `Aportación de ${formatoEuros(d.importe || 0)} · día ${r.dia} de cada mes` };
     const signo = d.tipo === 'ingreso' ? '+' : '−';
     return { titulo: d.concepto || d.categoria || 'Movimiento', detalle: `${signo}${formatoEuros(d.cantidad || 0)} · ${escaparHTML(d.categoria || '')} · día ${r.dia} de cada mes` };

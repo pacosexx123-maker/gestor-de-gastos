@@ -9,6 +9,7 @@ const CLAVES = {
     recurrentes: 'recurrentes',
     cuentas: 'cuentas',
     objetivos: 'objetivos',
+    aportaciones: 'aportaciones',
     historicoValor: 'historicoValor',
     reglas: 'reglasCategorias'
 };
@@ -22,6 +23,9 @@ const POR_DEFECTO = {
     recurrentes: [],
     cuentas: [],
     objetivos: [],
+    // Dinero que se mueve de una cuenta a un objetivo (o al revés). Es un traspaso: no cuenta como gasto.
+    // [{ id, objetivoId, cuentaId, importe, fecha, tipo: 'aportacion' | 'retirada', recurrenteId? }]
+    aportaciones: [],
     historicoValor: [],
     // Reglas aprendidas para categorizar: [{ patron, tipo, categoria, apartado }]
     reglas: []

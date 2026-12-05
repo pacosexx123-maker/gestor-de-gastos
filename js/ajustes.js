@@ -5,11 +5,11 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=50';
-import { formatoNumero } from './utils.js?v=50';
-import { CLAVES_ALMACEN } from './datos.js?v=50';
-import { abrirConfiguracion } from './configuracion.js?v=50';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=50';
+} from './copia-seguridad.js?v=51';
+import { formatoNumero } from './utils.js?v=51';
+import { CLAVES_ALMACEN } from './datos.js?v=51';
+import { abrirConfiguracion } from './configuracion.js?v=51';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=51';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Color principal: muestra en claro y en oscuro (los valores de la app están en style.css, data-color).

@@ -31,75 +31,129 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=50">
-    <link rel="manifest" href="manifest.json?v=50">
+    <link rel="stylesheet" href="css/style.css?v=51">
+    <link rel="manifest" href="manifest.json?v=51">
 </head>
 <body>
 
     <main class="app-contenedor">
 
       <!-- ================= SECCIÓN RESUMEN ================= -->
+      <!-- Todo lo pinta resumen.js con los datos de la app (movimientos, cuentas, objetivos, aportaciones y recurrentes) -->
       <div id="seccion-resumen" class="seccion oculto">
-        <div class="cabecera-seccion">
-            <span class="mes-etiqueta" id="resumen-mes">Este mes</span>
-            <h1 class="titulo-mes">Resumen</h1>
+
+        <!-- Cabecera: periodo (uno o varios meses) y ojo del modo discreto -->
+        <div class="r-cabecera">
+            <div class="r-periodo" role="group" aria-label="Periodo">
+                <button type="button" id="r-mes-anterior" class="r-periodo-flecha" aria-label="Mes anterior" title="Mes anterior">
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button type="button" id="r-periodo-boton" class="r-periodo-boton" aria-expanded="false" aria-controls="r-panel-meses">
+                    <span id="r-periodo-texto">Este mes</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <button type="button" id="r-mes-siguiente" class="r-periodo-flecha" aria-label="Mes siguiente" title="Mes siguiente">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+            <!-- Modo discreto: el mismo botón en Resumen, Gastos e Inversiones (main.js) -->
+            <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
+                <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
         </div>
 
-        <section class="contenedor-totales contenedor-resumen">
-            <div class="tarjeta-total tarjeta-principal bg-ingreso clicable" id="resumen-ir-gastos" title="Ver gastos">
-                <div class="total-cabecera">
-                    <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/></svg></span>
-                    <h3>Ahorro del mes</h3>
-                </div>
-                <!-- Modo discreto: el mismo botón en Resumen, Gastos e Inversiones (main.js) -->
-                <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
-                    <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        <!-- Selector de meses (se despliega al tocar el botón central) -->
+        <div id="r-panel-meses" class="r-tarjeta r-panel-meses oculto">
+            <div class="r-segmentado" role="group" aria-label="Cuántos meses">
+                <button type="button" data-modo-meses="uno">Un mes</button>
+                <button type="button" data-modo-meses="varios">Varios meses</button>
+            </div>
+            <div class="r-panel-anio">
+                <button type="button" id="r-anio-anterior" class="r-icono-btn" aria-label="Año anterior"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <b id="r-anio-texto">2026</b>
+                <button type="button" id="r-anio-siguiente" class="r-icono-btn" aria-label="Año siguiente"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </div>
+            <p id="r-meses-elegidos" class="r-meses-elegidos oculto"></p>
+            <div id="r-rejilla-meses" class="r-rejilla-meses"></div>
+            <div id="r-acciones-meses" class="r-acciones-meses oculto">
+                <button type="button" id="r-meses-borrar" class="r-btn r-btn-texto">Borrar</button>
+                <button type="button" id="r-meses-cancelar" class="r-btn r-btn-suave">Cancelar</button>
+                <button type="button" id="r-meses-aceptar" class="r-btn r-btn-oscuro">Aceptar</button>
+            </div>
+        </div>
+
+        <!-- Bloque principal de ahorro -->
+        <section class="r-ahorro">
+            <span id="r-ahorro-etiqueta" class="r-ahorro-etiqueta">Has ahorrado este mes</span>
+            <p id="r-ahorro-cifra" class="r-ahorro-cifra">0<span>,00 €</span></p>
+            <div class="r-ahorro-totales">
+                <span><i class="r-punto r-punto-ingreso"></i>Ingresos <b id="r-total-ingresos">0 €</b></span>
+                <span><i class="r-punto r-punto-gasto"></i>Gastos <b id="r-total-gastos">0 €</b></span>
+            </div>
+            <button type="button" id="r-aportes-periodo" class="r-tarjeta r-aportes oculto">
+                <span class="r-aportes-icono"><svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>
+                <span id="r-aportes-texto" class="r-aportes-texto"></span>
+                <svg class="r-aportes-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <span id="r-ahorro-pildora" class="r-pildora oculto"></span>
+        </section>
+
+        <!-- Evolución del ahorro (su periodo es independiente del de arriba) -->
+        <section class="r-tarjeta r-bloque">
+            <div class="r-titulo-fila">
+                <h2 class="r-titulo">Evolución del ahorro</h2>
+                <span id="r-evo-total" class="r-titulo-extra"></span>
+            </div>
+            <div class="r-evo-periodos" role="group" aria-label="Periodo del gráfico">
+                <button type="button" class="r-chip" data-evo="1m">1 mes</button>
+                <button type="button" class="r-chip" data-evo="3m">3 meses</button>
+                <button type="button" class="r-chip" data-evo="6m">6 meses</button>
+                <button type="button" class="r-chip" data-evo="12m">1 año</button>
+                <button type="button" class="r-chip" data-evo="todo">Todo</button>
+                <button type="button" class="r-chip r-chip-icono" id="r-evo-calendario" aria-label="Elegir fechas" title="Elegir fechas" aria-expanded="false">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 </button>
-                <p class="total-importe" id="resumen-ahorro">0,00 €</p>
-                <span class="total-pie" id="resumen-ahorro-detalle"></span>
-                <span class="comparacion" id="resumen-tasa"></span>
             </div>
-            <div class="tarjeta-total bg-invertido clicable" id="resumen-ir-inversiones" title="Ver inversiones">
-                <div class="total-cabecera">
-                    <span class="total-icono"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-                    <h3>Patrimonio</h3>
-                </div>
-                <p class="total-importe" id="resumen-patrimonio">0,00 €</p>
-                <span class="total-pie" id="resumen-patrimonio-detalle"></span>
+            <div id="r-evo-rango" class="r-evo-rango oculto">
+                <label>Desde <input type="date" id="r-evo-desde"></label>
+                <label>Hasta <input type="date" id="r-evo-hasta"></label>
+                <button type="button" id="r-evo-aplicar" class="r-btn r-btn-oscuro">Ver</button>
             </div>
+            <div id="r-evo-grafico"></div>
         </section>
 
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta estatica">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-                    <div><b>Últimos 6 meses</b><small>Ahorro (ingresos − gasto personal) y tasa de ahorro</small></div>
-                </div>
+        <!-- Cuentas -->
+        <section class="r-bloque-suelto">
+            <div class="r-titulo-fila">
+                <h2 class="r-titulo">Cuentas</h2>
+                <button type="button" id="btn-nueva-cuenta" class="r-enlace">Añadir</button>
             </div>
-            <div id="resumen-meses" class="resumen-meses"></div>
+            <div id="lista-cuentas" class="r-tarjeta r-lista"></div>
         </section>
 
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta estatica">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
-                    <div><b>Cuentas</b><small>Saldo de tus cuentas para calcular tu patrimonio</small></div>
-                </div>
-                <button type="button" id="btn-nueva-cuenta" class="btn-secundario btn-mini">+ Añadir</button>
+        <!-- Objetivos -->
+        <section class="r-bloque-suelto">
+            <div class="r-titulo-fila">
+                <h2 class="r-titulo">Objetivos</h2>
+                <button type="button" id="btn-nuevo-objetivo" class="r-enlace">Nuevo objetivo</button>
             </div>
-            <div id="lista-cuentas" class="lista-config lista-tarjeta"></div>
+            <div id="lista-objetivos" class="r-objetivos"></div>
         </section>
 
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta estatica">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-                    <div><b>Objetivos de ahorro</b><small>Fondo de emergencia, viajes, entrada de un piso…</small></div>
-                </div>
-                <button type="button" id="btn-nuevo-objetivo" class="btn-secundario btn-mini">+ Añadir</button>
+        <!-- Próximos movimientos fijos -->
+        <section class="r-tarjeta r-bloque">
+            <div class="r-titulo-fila"><h2 class="r-titulo">Próximos movimientos fijos</h2></div>
+            <div id="r-fijos"></div>
+        </section>
+
+        <!-- Dónde se va el dinero (periodo de la cabecera) -->
+        <section class="r-tarjeta r-bloque">
+            <div class="r-titulo-fila">
+                <h2 class="r-titulo">Dónde se va el dinero</h2>
+                <span id="r-donde-periodo" class="r-titulo-extra"></span>
             </div>
-            <div id="lista-objetivos" class="lista-objetivos"></div>
+            <div id="r-donde"></div>
         </section>
       </div>
 
@@ -1199,6 +1253,7 @@
                     <input type="number" id="cuenta-saldo" step="any" inputmode="decimal" placeholder="0.00" required>
                 </div>
                 <button type="submit" class="btn-guardar">Guardar cuenta</button>
+                <button type="button" id="btn-eliminar-cuenta" class="r-enlace r-enlace-peligro r-enlace-centrado oculto">Eliminar cuenta</button>
             </form>
         </div>
     </div>
@@ -1232,6 +1287,87 @@
                 <p class="texto-ayuda">Actualiza "Ya ahorrado" cuando apartes dinero; si pones fecha límite, verás cuánto necesitas ahorrar al mes.</p>
                 <button type="submit" class="btn-guardar">Guardar objetivo</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Aportar a un objetivo, retirar de él o editar una aportación (resumen.js) -->
+    <div id="modal-aportar" class="modal-overlay oculto">
+        <div class="modal-contenido r-hoja">
+            <div class="cabecera-modal">
+                <b id="ap-titulo">Aportar</b>
+                <button id="btn-cerrar-aportar" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <form id="formulario-aportar" novalidate>
+                <div class="importe-grande r-importe">
+                    <input type="text" id="ap-cantidad" placeholder="0" inputmode="decimal" autocomplete="off" aria-label="Cantidad en euros">
+                    <span>€</span>
+                </div>
+                <div class="r-rapidos" role="group" aria-label="Cantidades rápidas">
+                    <button type="button" data-rapido="10">+10</button>
+                    <button type="button" data-rapido="25">+25</button>
+                    <button type="button" data-rapido="50">+50</button>
+                    <button type="button" data-rapido="100">+100</button>
+                </div>
+                <div class="grupo-input">
+                    <label for="ap-cuenta" id="ap-etiqueta-cuenta">Desde</label>
+                    <select id="ap-cuenta"></select>
+                </div>
+                <div class="grupo-input">
+                    <label for="ap-fecha">Fecha</label>
+                    <input type="date" id="ap-fecha" required>
+                </div>
+                <div class="r-interruptor-fila" id="ap-grupo-repetir">
+                    <span><b>Repetir cada mes</b><small>Se apuntará sola el mismo día de cada mes</small></span>
+                    <label class="interruptor"><input type="checkbox" id="ap-repetir" aria-label="Repetir cada mes"><span></span></label>
+                </div>
+                <div class="r-vista-previa">
+                    <span id="ap-previa-texto"></span>
+                    <div class="r-barra"><span id="ap-previa-barra"></span></div>
+                </div>
+                <p id="ap-error" class="texto-error oculto"></p>
+                <button type="submit" id="ap-guardar" class="btn-guardar r-btn-principal">Aportar</button>
+                <div class="r-hoja-enlaces">
+                    <button type="button" id="ap-cambiar-tipo" class="r-enlace">Retirar dinero de este objetivo</button>
+                    <button type="button" id="ap-eliminar" class="r-enlace r-enlace-peligro oculto">Eliminar aportación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Historial de aportaciones: de un objetivo o del periodo elegido en Resumen (resumen.js) -->
+    <div id="modal-aportaciones" class="modal-overlay oculto">
+        <div class="modal-contenido r-hoja">
+            <div class="cabecera-modal">
+                <div>
+                    <b id="hist-titulo">Aportaciones</b>
+                    <small id="hist-subtitulo" class="subtitulo-modal"></small>
+                </div>
+                <button id="btn-cerrar-aportaciones" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div id="hist-objetivo" class="r-hist-objetivo oculto">
+                <div class="r-barra"><span id="hist-barra"></span></div>
+                <div class="r-hist-acciones">
+                    <button type="button" id="hist-aportar" class="r-btn r-btn-oscuro">+ Aportar</button>
+                    <button type="button" id="hist-editar-objetivo" class="r-enlace">Editar objetivo</button>
+                    <button type="button" id="hist-eliminar-objetivo" class="r-enlace r-enlace-peligro">Eliminar</button>
+                </div>
+            </div>
+            <div id="hist-lista" class="r-hist-lista"></div>
+        </div>
+    </div>
+
+    <!-- Al editar una aportación que se repite cada mes -->
+    <div id="modal-alcance" class="modal-overlay oculto">
+        <div class="modal-contenido r-hoja">
+            <div class="cabecera-modal">
+                <b>Esta aportación se repite cada mes</b>
+                <button id="btn-cerrar-alcance" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <p class="texto-ayuda">¿A qué aportaciones quieres aplicar el cambio?</p>
+            <div class="r-alcance-botones">
+                <button type="button" id="alcance-solo" class="r-btn r-btn-suave">Solo esta</button>
+                <button type="button" id="alcance-siguientes" class="r-btn r-btn-oscuro">Esta y las siguientes</button>
+            </div>
         </div>
     </div>
 
@@ -1417,6 +1553,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=50"></script>
+    <script type="module" src="js/main.js?v=51"></script>
 </body>
 </html>
