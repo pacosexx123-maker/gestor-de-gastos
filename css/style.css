@@ -630,8 +630,8 @@ svg {
     padding: 0 22px 0 18px;
     border-radius: 26px;
     border: none;
-    background: var(--primario);
-    color: var(--primario-texto);
+    background: var(--marca);
+    color: var(--marca-texto);
     box-shadow: var(--sombra-lg);
     cursor: pointer;
     z-index: 900;
@@ -759,8 +759,8 @@ input:focus, select:focus {
     height: 46px;
     border: none;
     border-radius: var(--radio-sm);
-    background: var(--primario);
-    color: var(--primario-texto);
+    background: var(--marca);
+    color: var(--marca-texto);
     font-weight: 600;
     font-size: 15px;
     cursor: pointer;
@@ -930,7 +930,7 @@ input:focus, select:focus {
     padding: 0;
     flex-shrink: 0;
     box-shadow: none;
-    accent-color: var(--primario);
+    accent-color: var(--marca);
     cursor: pointer;
 }
 .orden-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -992,7 +992,7 @@ input:focus, select:focus {
     color: var(--texto-principal);
     cursor: pointer;
 }
-.opcion-check input { width: 18px; height: 18px; padding: 0; margin: 0; box-shadow: none; accent-color: var(--primario); flex-shrink: 0; }
+.opcion-check input { width: 18px; height: 18px; padding: 0; margin: 0; box-shadow: none; accent-color: var(--marca); flex-shrink: 0; }
 .opcion-check em { font-style: normal; color: var(--texto-terciario); font-weight: 400; }
 .texto-error { margin: -6px 0 12px; font-size: 13px; color: var(--gasto); }
 
@@ -1217,7 +1217,7 @@ input:focus, select:focus {
 .cartera-activos { max-height: 46vh; overflow-y: auto; border: 1px solid var(--borde); border-radius: var(--radio-sm); margin-bottom: 16px; }
 .cartera-activo { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--borde); cursor: pointer; margin: 0; }
 .cartera-activo:last-child { border-bottom: none; }
-.cartera-activo input { width: 18px; height: 18px; padding: 0; margin: 0; box-shadow: none; flex-shrink: 0; accent-color: var(--primario); }
+.cartera-activo input { width: 18px; height: 18px; padding: 0; margin: 0; box-shadow: none; flex-shrink: 0; accent-color: var(--marca); }
 .cartera-activo-info { min-width: 0; display: flex; flex-direction: column; }
 .cartera-activo-info b { font-size: 14px; font-weight: 500; color: var(--texto-principal); overflow-wrap: anywhere; }
 .cartera-activo-info small { font-size: 12px; color: var(--texto-terciario); font-weight: 400; }
@@ -1376,11 +1376,11 @@ input:focus, select:focus {
 @media (max-width: 560px) { .app-contenedor { padding-top: calc(20px + env(safe-area-inset-top)); } }
 #contenedor-archivos .lista-archivos { border-top: 1px solid var(--borde); }
 
-/* Modo oscuro: el botón + con el color de las tarjetas (en lugar de blanco) */
+/* Modo oscuro con Grafito: el botón + con el color de las tarjetas (en lugar de blanco) */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
+    :root:not([data-theme="light"]):not([data-color]) .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
 }
-:root[data-theme="dark"] .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
+:root[data-theme="dark"]:not([data-color]) .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
 
 /* =========================================================
    Rentabilidad (verde si se gana, rojo si se pierde)
@@ -1542,7 +1542,7 @@ textarea {
     resize: vertical;
     width: 100%;
 }
-textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent); }
 .grupo-segmentado { margin-bottom: 16px; }
 
 /* Listas de configuración (apartados, categorías, recurrentes, cuentas) */
@@ -1614,7 +1614,7 @@ textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3
 .interruptor input { position: absolute; opacity: 0; width: 0; height: 0; }
 .interruptor span { position: absolute; inset: 0; border-radius: 14px; background: var(--borde-fuerte); transition: background 0.2s; }
 .interruptor span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: var(--sombra-sm); transition: transform 0.2s; }
-.interruptor input:checked + span { background: var(--ingreso); }
+.interruptor input:checked + span { background: var(--color-interruptor, var(--ingreso)); }
 .interruptor input:checked + span::after { transform: translateX(18px); }
 
 html.bloqueada main, html.bloqueada .barra-navegacion, html.bloqueada .btn-flotante { visibility: hidden; }
@@ -1845,6 +1845,64 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .separador-o::before, .separador-o::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
 
+/* =========================================================
+   Color principal (Ajustes > Apariencia > Color)
+   --marca: botón +, pestaña activa, Guardar, chips y filtros activos, casillas, interruptores y ojo discreto.
+   --acento: enlaces, "‹ Ajustes", campos al escribir y contornos de foco.
+   Grafito (por defecto, sin data-color) es el aspecto de siempre: negro/blanco, enlaces azules e
+   interruptores verdes. Cada color tiene versión clara (texto blanco encima) y oscura (texto oscuro),
+   todas con contraste de al menos 4,5:1. Los colores de las categorías no cambian.
+   ========================================================= */
+:root { --marca: var(--primario); --marca-texto: var(--primario-texto); }
+:root[data-color="azul"] { --marca: #2f6fed; --marca-texto: #ffffff; --acento: #2f6fed; --color-interruptor: #2f6fed; }
+:root[data-color="indigo"] { --marca: #4f46e5; --marca-texto: #ffffff; --acento: #4f46e5; --color-interruptor: #4f46e5; }
+:root[data-color="violeta"] { --marca: #7c3aed; --marca-texto: #ffffff; --acento: #7c3aed; --color-interruptor: #7c3aed; }
+:root[data-color="rosa"] { --marca: #c0266d; --marca-texto: #ffffff; --acento: #c0266d; --color-interruptor: #c0266d; }
+:root[data-color="naranja"] { --marca: #c2410c; --marca-texto: #ffffff; --acento: #c2410c; --color-interruptor: #c2410c; }
+:root[data-color="turquesa"] { --marca: #0f766e; --marca-texto: #ffffff; --acento: #0f766e; --color-interruptor: #0f766e; }
+@media (prefers-color-scheme: dark) {
+    :root[data-color="azul"]:not([data-theme="light"]) { --marca: #7aa2ff; --marca-texto: #0e0f11; --acento: #7aa2ff; --color-interruptor: #7aa2ff; }
+    :root[data-color="indigo"]:not([data-theme="light"]) { --marca: #a5b4fc; --marca-texto: #0e0f11; --acento: #a5b4fc; --color-interruptor: #a5b4fc; }
+    :root[data-color="violeta"]:not([data-theme="light"]) { --marca: #c4b5fd; --marca-texto: #0e0f11; --acento: #c4b5fd; --color-interruptor: #c4b5fd; }
+    :root[data-color="rosa"]:not([data-theme="light"]) { --marca: #f9a8d4; --marca-texto: #0e0f11; --acento: #f9a8d4; --color-interruptor: #f9a8d4; }
+    :root[data-color="naranja"]:not([data-theme="light"]) { --marca: #fdba74; --marca-texto: #0e0f11; --acento: #fdba74; --color-interruptor: #fdba74; }
+    :root[data-color="turquesa"]:not([data-theme="light"]) { --marca: #5eead4; --marca-texto: #0e0f11; --acento: #5eead4; --color-interruptor: #5eead4; }
+}
+:root[data-color="azul"][data-theme="dark"] { --marca: #7aa2ff; --marca-texto: #0e0f11; --acento: #7aa2ff; --color-interruptor: #7aa2ff; }
+:root[data-color="indigo"][data-theme="dark"] { --marca: #a5b4fc; --marca-texto: #0e0f11; --acento: #a5b4fc; --color-interruptor: #a5b4fc; }
+:root[data-color="violeta"][data-theme="dark"] { --marca: #c4b5fd; --marca-texto: #0e0f11; --acento: #c4b5fd; --color-interruptor: #c4b5fd; }
+:root[data-color="rosa"][data-theme="dark"] { --marca: #f9a8d4; --marca-texto: #0e0f11; --acento: #f9a8d4; --color-interruptor: #f9a8d4; }
+:root[data-color="naranja"][data-theme="dark"] { --marca: #fdba74; --marca-texto: #0e0f11; --acento: #fdba74; --color-interruptor: #fdba74; }
+:root[data-color="turquesa"][data-theme="dark"] { --marca: #5eead4; --marca-texto: #0e0f11; --acento: #5eead4; --color-interruptor: #5eead4; }
+
+/* Ajustes > Apariencia: círculos para elegir el color (cada uno con su tono claro u oscuro) */
+.selector-color { display: flex; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+.muestra-color {
+    --muestra: var(--muestra-claro);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--muestra);
+    color: #ffffff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s, box-shadow 0.15s;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .muestra-color { --muestra: var(--muestra-oscuro); color: #0e0f11; } }
+:root[data-theme="dark"] .muestra-color { --muestra: var(--muestra-oscuro); color: #0e0f11; }
+.muestra-color:active { transform: scale(0.9); }
+.muestra-color:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.muestra-color svg { width: 16px; height: 16px; stroke-width: 3; opacity: 0; transform: scale(0.5); transition: opacity 0.15s, transform 0.15s; }
+/* El elegido: la marca y un anillo de su color separado por el fondo */
+.muestra-color[aria-checked="true"] { box-shadow: 0 0 0 2px var(--fondo-app), 0 0 0 4px var(--muestra); }
+.muestra-color[aria-checked="true"] svg { opacity: 1; transform: none; }
+@media (max-width: 560px) { .selector-color { gap: 12px; } .muestra-color { width: 34px; height: 34px; } }
+
 /* Modo discreto: botón del ojo junto a la cifra principal de Resumen, Gastos e Inversiones */
 .balance-mes, .tarjeta-total.tarjeta-principal { position: relative; }
 .btn-discreto {
@@ -1873,7 +1931,7 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 .btn-discreto .ojo-tachado, .discreto .btn-discreto .ojo-abierto { display: none; }
 .discreto .btn-discreto .ojo-tachado { display: block; }
 /* Activo: relleno con el color principal, para que se note que hay importes ocultos */
-.discreto .btn-discreto { background: var(--primario); color: var(--primario-texto); }
+.discreto .btn-discreto { background: var(--marca); color: var(--marca-texto); }
 .balance-etiqueta, .tarjeta-principal h3 { padding-right: 44px; }
 
 /* Análisis de gastos: qué se analiza (Personal, cada apartado, Todo). Una fila que se desliza de lado si no cabe */
@@ -2075,7 +2133,7 @@ input:focus, select:focus, textarea:focus {
     cursor: pointer;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-.chips button.activo { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+.chips button.activo { background: var(--marca); color: var(--marca-texto); border-color: var(--marca); }
 .chips button.chip-nueva { border-style: dashed; color: var(--texto-secundario); }
 .chips button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .selector-fecha input[type="date"] {
@@ -2088,13 +2146,13 @@ input:focus, select:focus, textarea:focus {
     font-size: 13px;
     font-weight: 600;
 }
-.selector-fecha input.activo { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+.selector-fecha input.activo { border-color: var(--marca); box-shadow: inset 0 0 0 1px var(--marca); }
 .grupo-input > .chips + .texto-ayuda-form { margin: 8px 0 0; }
 
 /* Punto de color de la categoría en los botones del formulario */
 .chips button { display: inline-flex; align-items: center; gap: 7px; }
 .chip-punto { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.chips button.activo .chip-punto { box-shadow: 0 0 0 2px var(--primario-texto); }
+.chips button.activo .chip-punto { box-shadow: 0 0 0 2px var(--marca-texto); }
 
 /* Historial y desglose: lista agrupada por día; al tocar un movimiento aparecen sus acciones */
 .lista-movimientos { display: flex; flex-direction: column; }
@@ -2235,7 +2293,7 @@ input:focus, select:focus, textarea:focus {
     cursor: pointer;
 }
 .btn-filtros svg { width: 16px; height: 16px; }
-.btn-filtros.activo { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+.btn-filtros.activo { border-color: var(--marca); box-shadow: inset 0 0 0 1px var(--marca); }
 .btn-filtros em {
     display: inline-flex;
     align-items: center;
@@ -2244,8 +2302,8 @@ input:focus, select:focus, textarea:focus {
     height: 18px;
     padding: 0 5px;
     border-radius: 999px;
-    background: var(--primario);
-    color: var(--primario-texto);
+    background: var(--marca);
+    color: var(--marca-texto);
     font-size: 11px;
     font-style: normal;
 }
@@ -2293,7 +2351,7 @@ input:focus, select:focus, textarea:focus {
     width: calc(var(--nav-base) + var(--nav-extra));
     height: var(--nav-alto);
     border-radius: 18px;
-    background: var(--primario);
+    background: var(--marca);
     transform: translateX(calc(var(--nav-pos) * (var(--nav-base) + var(--nav-hueco))));
     will-change: transform;
 }
@@ -2311,7 +2369,7 @@ input:focus, select:focus, textarea:focus {
     border: 0;
     border-radius: 18px;
     background: transparent;
-    color: color-mix(in srgb, var(--primario-texto) calc(var(--activo) * 100%), var(--texto-secundario));
+    color: color-mix(in srgb, var(--marca-texto) calc(var(--activo) * 100%), var(--texto-secundario));
     font-family: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

@@ -19,6 +19,9 @@
                 for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', tema === 'claro' ? '#ffffff' : '#0e0f11');
             }
             if (localStorage.getItem('bloqueo')) document.documentElement.classList.add('bloqueada');
+            // Color principal elegido en Ajustes (sin él, Grafito)
+            var color = localStorage.getItem('colorApp');
+            if (color) document.documentElement.setAttribute('data-color', color);
             // Modo discreto (importes ocultos) desde el primer momento, para que no se vean ni un instante
             if (localStorage.getItem('modoDiscreto') === '1' || localStorage.getItem('discretoAlAbrir') === '1') document.documentElement.classList.add('discreto');
         } catch (e) {}
@@ -26,8 +29,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=48">
-    <link rel="manifest" href="manifest.json?v=48">
+    <link rel="stylesheet" href="css/style.css?v=49">
+    <link rel="manifest" href="manifest.json?v=49">
 </head>
 <body>
 
@@ -661,6 +664,14 @@
                 </div>
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
+                        <b>Color</b>
+                        <small id="ajuste-color-nombre">Grafito</small>
+                    </div>
+                    <!-- Los círculos los pinta ajustes.js (COLORES) -->
+                    <div class="selector-color" id="selector-color" role="radiogroup" aria-label="Color principal"></div>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
                         <b>Pantalla al abrir la app</b>
                         <small>Con qué pestaña empieza la app</small>
                     </div>
@@ -1272,6 +1283,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=48"></script>
+    <script type="module" src="js/main.js?v=49"></script>
 </body>
 </html>

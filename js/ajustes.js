@@ -5,16 +5,27 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=48';
-import { formatoNumero } from './utils.js?v=48';
-import { CLAVES_ALMACEN } from './datos.js?v=48';
-import { abrirConfiguracion } from './configuracion.js?v=48';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=48';
+} from './copia-seguridad.js?v=49';
+import { formatoNumero } from './utils.js?v=49';
+import { CLAVES_ALMACEN } from './datos.js?v=49';
+import { abrirConfiguracion } from './configuracion.js?v=49';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=49';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
+// Color principal: muestra en claro y en oscuro (los valores de la app están en style.css, data-color).
+// Grafito es el de siempre y va primero; es el que se usa si no se ha elegido ninguno.
+const COLORES = [
+    { id: 'grafito', nombre: 'Grafito', claro: '#111214', oscuro: '#f3f4f6' },
+    { id: 'azul', nombre: 'Azul', claro: '#2f6fed', oscuro: '#7aa2ff' },
+    { id: 'indigo', nombre: 'Índigo', claro: '#4f46e5', oscuro: '#a5b4fc' },
+    { id: 'violeta', nombre: 'Violeta', claro: '#7c3aed', oscuro: '#c4b5fd' },
+    { id: 'rosa', nombre: 'Rosa', claro: '#c0266d', oscuro: '#f9a8d4' },
+    { id: 'naranja', nombre: 'Naranja', claro: '#c2410c', oscuro: '#fdba74' },
+    { id: 'turquesa', nombre: 'Turquesa', claro: '#0f766e', oscuro: '#5eead4' }
+];
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
     'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos',
-    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir'];
+    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp'];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
 
@@ -39,6 +50,28 @@ export function aplicarTema(tema) {
         if (tema === 'sistema') meta.setAttribute('content', meta.getAttribute('data-original'));
         else meta.setAttribute('content', fondo);
     });
+}
+
+// --- COLOR PRINCIPAL ---
+
+function colorGuardado() {
+    const color = leer('colorApp');
+    return COLORES.some(c => c.id === color) ? color : 'grafito';
+}
+
+export function aplicarColor(color) {
+    const valido = COLORES.some(c => c.id === color) ? color : 'grafito';
+    if (valido === 'grafito') document.documentElement.removeAttribute('data-color');
+    else document.documentElement.setAttribute('data-color', valido);
+}
+
+function pintarSelectorColor() {
+    const elegido = colorGuardado();
+    const selector = document.getElementById('selector-color');
+    selector.innerHTML = COLORES.map(c => `<button type="button" class="muestra-color" role="radio" data-color="${c.id}"
+        aria-checked="${c.id === elegido}" aria-label="${c.nombre}" title="${c.nombre}" style="--muestra-claro: ${c.claro}; --muestra-oscuro: ${c.oscuro}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>`).join('');
+    document.getElementById('ajuste-color-nombre').textContent = COLORES.find(c => c.id === elegido).nombre;
 }
 
 function temaGuardado() {
@@ -66,13 +99,14 @@ const NOMBRES_INICIO = { ultima: 'la última pestaña', resumen: 'Resumen', gast
 function resumirApariencia() {
     const inicio = leer('seccionInicio') || 'ultima';
     document.getElementById('menu-resumen-apariencia').textContent =
-        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}` +
+        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · ${COLORES.find(c => c.id === colorGuardado()).nombre} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}` +
         (leer('discretoAlAbrir') === '1' ? ' · discreto' : '');
 }
 
 export function renderizarAjustes() {
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
+    pintarSelectorColor();
     document.getElementById('check-discreto-al-abrir').checked = leer('discretoAlAbrir') === '1';
     resumirApariencia();
 
@@ -218,6 +252,18 @@ export function iniciarAjustes(funcionesAyuda) {
     ayudas = funcionesAyuda;
 
     aplicarTema(temaGuardado());
+    aplicarColor(colorGuardado());
+
+    // Color principal: se aplica al momento y se recuerda (Grafito no se guarda: es el de por defecto)
+    document.getElementById('selector-color').addEventListener('click', (e) => {
+        const boton = e.target.closest('.muestra-color');
+        if (!boton) return;
+        const color = boton.getAttribute('data-color');
+        escribir('colorApp', color === 'grafito' ? null : color);
+        aplicarColor(color);
+        pintarSelectorColor();
+        resumirApariencia();
+    });
 
     document.querySelectorAll('[data-grupo="tema"] button').forEach(btn => {
         btn.addEventListener('click', () => {
