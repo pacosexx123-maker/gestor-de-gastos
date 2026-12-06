@@ -5,27 +5,29 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=51';
-import { formatoNumero } from './utils.js?v=51';
-import { CLAVES_ALMACEN } from './datos.js?v=51';
-import { abrirConfiguracion } from './configuracion.js?v=51';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=51';
+} from './copia-seguridad.js?v=52';
+import { formatoNumero } from './utils.js?v=52';
+import { CLAVES_ALMACEN } from './datos.js?v=52';
+import { abrirConfiguracion } from './configuracion.js?v=52';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=52';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
-// Color principal: muestra en claro y en oscuro (los valores de la app están en style.css, data-color).
-// Grafito es el de siempre y va primero; es el que se usa si no se ha elegido ninguno.
-const COLORES = [
-    { id: 'grafito', nombre: 'Grafito', claro: '#111214', oscuro: '#f3f4f6' },
-    { id: 'azul', nombre: 'Azul', claro: '#2f6fed', oscuro: '#7aa2ff' },
-    { id: 'indigo', nombre: 'Índigo', claro: '#4f46e5', oscuro: '#a5b4fc' },
-    { id: 'violeta', nombre: 'Violeta', claro: '#7c3aed', oscuro: '#c4b5fd' },
-    { id: 'rosa', nombre: 'Rosa', claro: '#c0266d', oscuro: '#f9a8d4' },
-    { id: 'naranja', nombre: 'Naranja', claro: '#c2410c', oscuro: '#fdba74' },
-    { id: 'turquesa', nombre: 'Turquesa', claro: '#0f766e', oscuro: '#5eead4' }
+// Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
+// Los colores que usa la app están en style.css (data-paleta); el fondo, también en el <head> de index.html
+// (barra del móvil). Salvia es la de por defecto.
+const PALETAS = [
+    { id: 'salvia', nombre: 'Salvia', claro: ['#f2f5f0', '#c6dfd1', '#2f7d5b', '#1c2420'], oscuro: ['#111613', '#2c4a3b', '#6cc39a', '#eef2ee'] },
+    { id: 'indigo', nombre: 'Índigo', claro: ['#f7f6f2', '#c9ccf2', '#4f5bd5', '#16181b'], oscuro: ['#121417', '#3a4170', '#8b95ff', '#f1f1ee'] },
+    { id: 'terracota', nombre: 'Terracota', claro: ['#faf5ef', '#f1cfbc', '#b6522d', '#2a1f1a'], oscuro: ['#17120f', '#5a3424', '#ec8a62', '#f5eee8'] },
+    { id: 'oceano', nombre: 'Océano', claro: ['#f1f5f7', '#bddae5', '#1d6a8a', '#14212b'], oscuro: ['#0f1519', '#20485a', '#5fb4d6', '#edf3f6'] },
+    { id: 'lavanda', nombre: 'Lavanda', claro: ['#f6f4fa', '#dacff2', '#6a47b8', '#1f1a2b'], oscuro: ['#141219', '#3d3166', '#a98bf0', '#f2eff8'] },
+    { id: 'grafito', nombre: 'Grafito', claro: ['#ffffff', '#f3f4f6', '#2f6fed', '#111214'], oscuro: ['#0e0f11', '#202226', '#7aa2ff', '#f3f4f6'] }
 ];
+// Paso del antiguo "Color principal" (colorApp) a la paleta más parecida (lo mismo en el <head> de index.html)
+const PALETA_DE_COLOR_ANTIGUO = { azul: 'indigo', indigo: 'indigo', violeta: 'lavanda', rosa: 'terracota', naranja: 'terracota', turquesa: 'oceano' };
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
     'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos',
-    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp'];
+    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp', 'paleta'];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
 
@@ -44,34 +46,50 @@ export function aplicarTema(tema) {
     else if (tema === 'oscuro') raiz.setAttribute('data-theme', 'dark');
     else raiz.removeAttribute('data-theme');
 
-    // Color de la barra del navegador / del sistema en el móvil
-    const fondo = getComputedStyle(document.body).backgroundColor;
-    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
-        if (tema === 'sistema') meta.setAttribute('content', meta.getAttribute('data-original'));
-        else meta.setAttribute('content', fondo);
+    pintarBarraMovil(tema);
+}
+
+// Color de la barra de estado del móvil: el fondo de la paleta. Con "Sistema" cada etiqueta (clara y oscura)
+// lleva el suyo y el móvil elige al cambiar de modo; con Claro u Oscuro, las dos el del modo elegido.
+function pintarBarraMovil(tema = temaGuardado()) {
+    const paleta = PALETAS.find(p => p.id === paletaGuardada());
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta, i) => {
+        const oscura = tema === 'oscuro' || (tema === 'sistema' && i === 1);
+        meta.setAttribute('content', paleta[oscura ? 'oscuro' : 'claro'][0]);
     });
 }
 
-// --- COLOR PRINCIPAL ---
+// --- PALETA DE COLOR ---
 
-function colorGuardado() {
-    const color = leer('colorApp');
-    return COLORES.some(c => c.id === color) ? color : 'grafito';
+function paletaGuardada() {
+    const paleta = leer('paleta');
+    return PALETAS.some(p => p.id === paleta) ? paleta : 'salvia';
 }
 
-export function aplicarColor(color) {
-    const valido = COLORES.some(c => c.id === color) ? color : 'grafito';
-    if (valido === 'grafito') document.documentElement.removeAttribute('data-color');
-    else document.documentElement.setAttribute('data-color', valido);
+// Paleta de unas preferencias (copia de seguridad): la guardada o, en copias anteriores, la del antiguo
+// "Color principal" (sin él, la app se veía en Grafito)
+export function paletaDePreferencias(preferencias) {
+    if (PALETAS.some(p => p.id === preferencias.paleta)) return preferencias.paleta;
+    return PALETA_DE_COLOR_ANTIGUO[preferencias.colorApp] || 'grafito';
 }
 
-function pintarSelectorColor() {
-    const elegido = colorGuardado();
-    const selector = document.getElementById('selector-color');
-    selector.innerHTML = COLORES.map(c => `<button type="button" class="muestra-color" role="radio" data-color="${c.id}"
-        aria-checked="${c.id === elegido}" aria-label="${c.nombre}" title="${c.nombre}" style="--muestra-claro: ${c.claro}; --muestra-oscuro: ${c.oscuro}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>`).join('');
-    document.getElementById('ajuste-color-nombre').textContent = COLORES.find(c => c.id === elegido).nombre;
+export function aplicarPaleta(paleta) {
+    const valida = PALETAS.some(p => p.id === paleta) ? paleta : 'salvia';
+    escribir('paleta', valida);
+    document.documentElement.setAttribute('data-paleta', valida);
+    pintarBarraMovil();
+}
+
+function pintarSelectorPaleta() {
+    const elegida = paletaGuardada();
+    const muestras = (p, modo) => p[modo].map((c, i) => `--m-${['fondo', 'suave', 'acento', 'texto'][i]}-${modo}: ${c}`).join('; ');
+    document.getElementById('selector-paleta').innerHTML = PALETAS.map(p => `<button type="button" class="tarjeta-paleta" role="radio"
+        data-paleta="${p.id}" aria-checked="${p.id === elegida}" style="${muestras(p, 'claro')}; ${muestras(p, 'oscuro')}">
+        <span>${p.nombre}</span>
+        <span class="paleta-muestras" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="paleta-check" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+    </button>`).join('');
+    document.getElementById('ajuste-paleta-nombre').textContent = PALETAS.find(p => p.id === elegida).nombre;
 }
 
 function temaGuardado() {
@@ -99,14 +117,14 @@ const NOMBRES_INICIO = { ultima: 'la última pestaña', resumen: 'Resumen', gast
 function resumirApariencia() {
     const inicio = leer('seccionInicio') || 'ultima';
     document.getElementById('menu-resumen-apariencia').textContent =
-        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · ${COLORES.find(c => c.id === colorGuardado()).nombre} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}` +
+        `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · ${PALETAS.find(p => p.id === paletaGuardada()).nombre} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}` +
         (leer('discretoAlAbrir') === '1' ? ' · discreto' : '');
 }
 
 export function renderizarAjustes() {
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
-    pintarSelectorColor();
+    pintarSelectorPaleta();
     document.getElementById('check-discreto-al-abrir').checked = leer('discretoAlAbrir') === '1';
     resumirApariencia();
 
@@ -252,16 +270,14 @@ export function iniciarAjustes(funcionesAyuda) {
     ayudas = funcionesAyuda;
 
     aplicarTema(temaGuardado());
-    aplicarColor(colorGuardado());
+    aplicarPaleta(paletaGuardada());
 
-    // Color principal: se aplica al momento y se recuerda (Grafito no se guarda: es el de por defecto)
-    document.getElementById('selector-color').addEventListener('click', (e) => {
-        const boton = e.target.closest('.muestra-color');
+    // Paleta de color: se aplica al momento y se recuerda
+    document.getElementById('selector-paleta').addEventListener('click', (e) => {
+        const boton = e.target.closest('.tarjeta-paleta');
         if (!boton) return;
-        const color = boton.getAttribute('data-color');
-        escribir('colorApp', color === 'grafito' ? null : color);
-        aplicarColor(color);
-        pintarSelectorColor();
+        aplicarPaleta(boton.getAttribute('data-paleta'));
+        pintarSelectorPaleta();
         resumirApariencia();
     });
 

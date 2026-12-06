@@ -5,25 +5,39 @@
     <link rel="apple-touch-icon" href="icono.png?v=3">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#ffffff" data-original="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0e0f11" data-original="#0e0f11" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
     <script>
         try {
+            var raiz = document.documentElement;
             var tema = localStorage.getItem('tema');
-            if (tema === 'claro') document.documentElement.setAttribute('data-theme', 'light');
-            else if (tema === 'oscuro') document.documentElement.setAttribute('data-theme', 'dark');
-            // La barra del móvil toma el color del tema elegido desde el primer momento
-            if (tema === 'claro' || tema === 'oscuro') {
-                var metas = document.querySelectorAll('meta[name="theme-color"]');
-                for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', tema === 'claro' ? '#ffffff' : '#0e0f11');
-            }
-            if (localStorage.getItem('bloqueo')) document.documentElement.classList.add('bloqueada');
+            if (tema === 'claro') raiz.setAttribute('data-theme', 'light');
+            else if (tema === 'oscuro') raiz.setAttribute('data-theme', 'dark');
+            if (localStorage.getItem('bloqueo')) raiz.classList.add('bloqueada');
             // Primera vez que se abre la app: aún no hay nada guardado (bienvenida.js)
-            if (localStorage.length === 0) document.documentElement.classList.add('primera-vez');
-            // Color principal elegido en Ajustes (sin él, Grafito)
-            var color = localStorage.getItem('colorApp');
-            if (color) document.documentElement.setAttribute('data-color', color);
+            var nueva = localStorage.length === 0;
+            if (nueva) raiz.classList.add('primera-vez');
+            // Paleta de color (Ajustes > Apariencia). Fondo claro y oscuro de cada una para la barra del móvil
+            // (los mismos que PALETAS en ajustes.js).
+            var FONDOS = { salvia: ['#f2f5f0', '#111613'], indigo: ['#f7f6f2', '#121417'], terracota: ['#faf5ef', '#17120f'],
+                oceano: ['#f1f5f7', '#0f1519'], lavanda: ['#f6f4fa', '#141219'], grafito: ['#ffffff', '#0e0f11'] };
+            var paleta = localStorage.getItem('paleta');
+            if (!FONDOS[paleta]) {
+                // Paso del antiguo "Color principal": quien ya usaba la app sigue con lo que veía
+                // (Grafito, o la paleta más parecida a su color); una instalación nueva empieza con Salvia.
+                var antiguos = { azul: 'indigo', indigo: 'indigo', violeta: 'lavanda', rosa: 'terracota', naranja: 'terracota', turquesa: 'oceano' };
+                paleta = nueva ? 'salvia' : (antiguos[localStorage.getItem('colorApp')] || 'grafito');
+                localStorage.setItem('paleta', paleta);
+                localStorage.removeItem('colorApp');
+            }
+            raiz.setAttribute('data-paleta', paleta);
+            // La barra del móvil toma el color de la paleta (y del tema, si no es "Sistema") desde el primer momento
+            var metas = document.querySelectorAll('meta[name="theme-color"]');
+            for (var i = 0; i < metas.length; i++) {
+                var oscura = tema === 'oscuro' || (tema !== 'claro' && i === 1);
+                metas[i].setAttribute('content', FONDOS[paleta][oscura ? 1 : 0]);
+            }
             // Modo discreto (importes ocultos) desde el primer momento, para que no se vean ni un instante
             if (localStorage.getItem('modoDiscreto') === '1' || localStorage.getItem('discretoAlAbrir') === '1') document.documentElement.classList.add('discreto');
         } catch (e) {}
@@ -31,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=51">
-    <link rel="manifest" href="manifest.json?v=51">
+    <link rel="stylesheet" href="css/style.css?v=52">
+    <link rel="manifest" href="manifest.json?v=52">
 </head>
 <body>
 
@@ -726,13 +740,13 @@
                         <button type="button" data-valor="oscuro">Oscuro</button>
                     </div>
                 </div>
-                <div class="ajuste-fila">
+                <div class="ajuste-fila ajuste-fila-paletas">
                     <div class="ajuste-texto">
-                        <b>Color</b>
-                        <small id="ajuste-color-nombre">Grafito</small>
+                        <b>Paleta de color</b>
+                        <small id="ajuste-paleta-nombre">Salvia</small>
                     </div>
-                    <!-- Los círculos los pinta ajustes.js (COLORES) -->
-                    <div class="selector-color" id="selector-color" role="radiogroup" aria-label="Color principal"></div>
+                    <!-- Las tarjetas las pinta ajustes.js (PALETAS) -->
+                    <div class="selector-paleta" id="selector-paleta" role="radiogroup" aria-label="Paleta de color"></div>
                 </div>
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
@@ -1545,7 +1559,7 @@
                         titulo.textContent = 'La app no ha podido cargar';
                         titulo.style.fontSize = '20px';
                         var detalle = document.createElement('p');
-                        detalle.style.cssText = 'font-size:13px;color:#d92d20;margin:8px 0 0;word-break:break-word;text-transform:none';
+                        detalle.style.cssText = 'font-size:13px;color:var(--gasto);margin:8px 0 0;word-break:break-word;text-transform:none';
                         detalle.textContent = errores.length ? errores.join(' | ') : 'Tu navegador no es compatible. Actualízalo o prueba con otro (Chrome o Safari recientes).';
                         titulo.parentNode.appendChild(detalle);
                     }
@@ -1553,6 +1567,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=51"></script>
+    <script type="module" src="js/main.js?v=52"></script>
 </body>
 </html>

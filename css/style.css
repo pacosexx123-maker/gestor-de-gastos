@@ -2,22 +2,9 @@
    Tokens de diseño
    ========================================================= */
 :root {
-    --fondo-app: #ffffff;
-    --superficie: #ffffff;
-    --superficie-2: #f3f4f6;
-    --segmento-activo: #ffffff;
-    --borde: #ececee;
-    --borde-fuerte: #dcdde1;
-    --texto-principal: #111214;
-    --texto-secundario: #5d626b;
-    --texto-terciario: #9a9ea6;
-    --primario: #111214;
-    --primario-texto: #ffffff;
-    --acento: #2f6fed;
-
-    --ingreso: #0e8a5f;
+    --ingreso: #0d7f57;
     --ingreso-suave: #ecfdf3;
-    --gasto: #d92d20;
+    --gasto: #d52c1f;
     --gasto-suave: #fef3f2;
     --hogar: #2563eb;
     --hogar-suave: #eff4ff;
@@ -27,10 +14,14 @@
     --activos-suave: #f0fdf9;
     --ultima: #dc6803;
     --ultima-suave: #fffaeb;
+    --sobre-color: #ffffff;
+    --perilla: #ffffff;
+    --velo: rgba(16, 24, 40, 0.5);
 
     --sombra-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
     --sombra-md: 0 4px 12px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
     --sombra-lg: 0 20px 40px -8px rgba(16, 24, 40, 0.18);
+    --sombra-segmento: 0 1px 3px rgba(0, 0, 0, 0.1);
 
     --radio-sm: 8px;
     --radio: 12px;
@@ -42,19 +33,6 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --fondo-app: #0e0f11;
-        --superficie: #17181b;
-        --superficie-2: #202226;
-        --segmento-activo: #34373d;
-        --borde: #26282d;
-        --borde-fuerte: #34373d;
-        --texto-principal: #f3f4f6;
-        --texto-secundario: #a3a7b0;
-        --texto-terciario: #6c7079;
-        --primario: #f3f4f6;
-        --primario-texto: #0e0f11;
-        --acento: #7aa2ff;
-
         --ingreso: #3ccb7f;
         --ingreso-suave: rgba(60, 203, 127, 0.12);
         --gasto: #f97066;
@@ -71,24 +49,12 @@
         --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
         --sombra-md: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
         --sombra-lg: 0 20px 40px -8px rgba(0, 0, 0, 0.6);
+        --sombra-segmento: 0 1px 3px rgba(0, 0, 0, 0.3);
 
         color-scheme: dark;
     }
 }
 :root[data-theme="dark"] {
-    --fondo-app: #0e0f11;
-    --superficie: #17181b;
-    --superficie-2: #202226;
-    --segmento-activo: #34373d;
-    --borde: #26282d;
-    --borde-fuerte: #34373d;
-    --texto-principal: #f3f4f6;
-    --texto-secundario: #a3a7b0;
-    --texto-terciario: #6c7079;
-    --primario: #f3f4f6;
-    --primario-texto: #0e0f11;
-    --acento: #7aa2ff;
-
     --ingreso: #3ccb7f;
     --ingreso-suave: rgba(60, 203, 127, 0.12);
     --gasto: #f97066;
@@ -105,8 +71,608 @@
     --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --sombra-md: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
     --sombra-lg: 0 20px 40px -8px rgba(0, 0, 0, 0.6);
+    --sombra-segmento: 0 1px 3px rgba(0, 0, 0, 0.3);
 
     color-scheme: dark;
+}
+
+/* =========================================================
+   Paletas de color (Ajustes > Apariencia > Paleta de color)
+   Cada paleta tiene versión clara y oscura; cuál se usa depende del tema (Claro / Oscuro / Sistema).
+   Todos los colores de la interfaz salen de estas variables:
+     --fondo-app / --superficie: fondo de la app y de las tarjetas
+     --superficie-2: campos, controles segmentados y zonas grises dentro de las tarjetas
+     --texto-principal / --texto-secundario / --texto-terciario
+     --borde / --borde-fuerte: líneas
+     --primario / --primario-texto: botón oscuro (avisos, botones neutros)
+     --acento: enlaces, foco, campos al escribir; --marca / --marca-texto: botón +, pestaña activa,
+       Guardar, chips activos, casillas e interruptores (en las paletas es el mismo acento)
+     --tono-suave: fondos suaves del acento; --toast-enlace: "Deshacer" del aviso
+     --r-*: las mismas, con los nombres que usa la pantalla Resumen
+   Los colores con significado (ingresos, gastos, hogar, inversiones y gráficos) son iguales en todas.
+   Todas cumplen WCAG AA (4,5:1) en el texto normal; en Terracota claro el acento es un punto más
+   oscuro (#b6522d en lugar de #c4572f) para que el texto blanco encima lo cumpla.
+   Salvia es la de por defecto (también sin data-paleta). Grafito mantiene sus colores de siempre, salvo
+   el gris terciario, oscurecido (#9a9ea6 -> #696c71; en oscuro #6c7079 -> #8a8d94) para llegar a 4,5:1.
+   Ingresos y gastos en claro también son un punto más oscuros (#0e8a5f -> #0d7f57, #d92d20 -> #d52c1f)
+   para leerse sobre los fondos tintados.
+   ========================================================= */
+/* Salvia */
+:root, :root[data-paleta="salvia"] {
+    --fondo-app: #f2f5f0;
+    --superficie: #ffffff;
+    --superficie-2: #e8ede8;
+    --segmento-activo: #ffffff;
+    --borde: #dde5df;
+    --borde-fuerte: #ced6d0;
+    --texto-principal: #1c2420;
+    --texto-secundario: #56625b;
+    --texto-terciario: #626d66;
+    --primario: #1c2420;
+    --primario-texto: #ffffff;
+    --acento: #2f7d5b;
+    --marca: #2f7d5b;
+    --marca-texto: #ffffff;
+    --color-interruptor: #2f7d5b;
+    --tono-suave: #c6dfd1;
+    --toast-enlace: #6cc39a;
+    --r-fondo: #f2f5f0;
+    --r-tarjeta: #ffffff;
+    --r-texto: #1c2420;
+    --r-texto-2: #56625b;
+    --r-texto-3: #626d66;
+    --r-linea: #dde5df;
+    --r-gris: #e8ede8;
+    --r-oscuro: #1c2420;
+    --r-oscuro-texto: #ffffff;
+    --r-acento: #2f7d5b;
+    --r-acento-texto: #ffffff;
+    --r-acento-claro: #c6dfd1;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-paleta="salvia"]:not([data-theme="light"]), :root:not([data-paleta]):not([data-theme="light"]) {
+        --fondo-app: #111613;
+        --superficie: #1a211d;
+        --superficie-2: #222a25;
+        --segmento-activo: #383e3a;
+        --borde: #27302b;
+        --borde-fuerte: #37403b;
+        --texto-principal: #eef2ee;
+        --texto-secundario: #a2b0a7;
+        --texto-terciario: #85928a;
+        --primario: #eef2ee;
+        --primario-texto: #111613;
+        --acento: #6cc39a;
+        --marca: #6cc39a;
+        --marca-texto: #111613;
+        --color-interruptor: #6cc39a;
+        --tono-suave: #2c4a3b;
+        --toast-enlace: #2e7b5a;
+        --r-fondo: #111613;
+        --r-tarjeta: #1a211d;
+        --r-texto: #eef2ee;
+        --r-texto-2: #a2b0a7;
+        --r-texto-3: #85928a;
+        --r-linea: #27302b;
+        --r-gris: #222a25;
+        --r-oscuro: #eef2ee;
+        --r-oscuro-texto: #111613;
+        --r-acento: #6cc39a;
+        --r-acento-texto: #111613;
+        --r-acento-claro: #2c4a3b;
+    }
+}
+:root[data-paleta="salvia"][data-theme="dark"], :root:not([data-paleta])[data-theme="dark"] {
+    --fondo-app: #111613;
+    --superficie: #1a211d;
+    --superficie-2: #222a25;
+    --segmento-activo: #383e3a;
+    --borde: #27302b;
+    --borde-fuerte: #37403b;
+    --texto-principal: #eef2ee;
+    --texto-secundario: #a2b0a7;
+    --texto-terciario: #85928a;
+    --primario: #eef2ee;
+    --primario-texto: #111613;
+    --acento: #6cc39a;
+    --marca: #6cc39a;
+    --marca-texto: #111613;
+    --color-interruptor: #6cc39a;
+    --tono-suave: #2c4a3b;
+    --toast-enlace: #2e7b5a;
+    --r-fondo: #111613;
+    --r-tarjeta: #1a211d;
+    --r-texto: #eef2ee;
+    --r-texto-2: #a2b0a7;
+    --r-texto-3: #85928a;
+    --r-linea: #27302b;
+    --r-gris: #222a25;
+    --r-oscuro: #eef2ee;
+    --r-oscuro-texto: #111613;
+    --r-acento: #6cc39a;
+    --r-acento-texto: #111613;
+    --r-acento-claro: #2c4a3b;
+}
+/* Índigo */
+:root[data-paleta="indigo"] {
+    --fondo-app: #f7f6f2;
+    --superficie: #ffffff;
+    --superficie-2: #eeece6;
+    --segmento-activo: #ffffff;
+    --borde: #e4e2db;
+    --borde-fuerte: #d4d2cc;
+    --texto-principal: #16181b;
+    --texto-secundario: #5f646b;
+    --texto-terciario: #656a71;
+    --primario: #16181b;
+    --primario-texto: #ffffff;
+    --acento: #4f5bd5;
+    --marca: #4f5bd5;
+    --marca-texto: #ffffff;
+    --color-interruptor: #4f5bd5;
+    --tono-suave: #c9ccf2;
+    --toast-enlace: #8b95ff;
+    --r-fondo: #f7f6f2;
+    --r-tarjeta: #ffffff;
+    --r-texto: #16181b;
+    --r-texto-2: #5f646b;
+    --r-texto-3: #656a71;
+    --r-linea: #e4e2db;
+    --r-gris: #eeece6;
+    --r-oscuro: #16181b;
+    --r-oscuro-texto: #ffffff;
+    --r-acento: #4f5bd5;
+    --r-acento-texto: #ffffff;
+    --r-acento-claro: #c9ccf2;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-paleta="indigo"]:not([data-theme="light"]) {
+        --fondo-app: #121417;
+        --superficie: #1d2025;
+        --superficie-2: #262a30;
+        --segmento-activo: #3b3d41;
+        --borde: #2c3037;
+        --borde-fuerte: #3c3f46;
+        --texto-principal: #f1f1ee;
+        --texto-secundario: #a3a7ad;
+        --texto-terciario: #8e9197;
+        --primario: #f1f1ee;
+        --primario-texto: #121417;
+        --acento: #8b95ff;
+        --marca: #8b95ff;
+        --marca-texto: #121417;
+        --color-interruptor: #8b95ff;
+        --tono-suave: #3a4170;
+        --toast-enlace: #4f5bd5;
+        --r-fondo: #121417;
+        --r-tarjeta: #1d2025;
+        --r-texto: #f1f1ee;
+        --r-texto-2: #a3a7ad;
+        --r-texto-3: #8e9197;
+        --r-linea: #2c3037;
+        --r-gris: #262a30;
+        --r-oscuro: #f1f1ee;
+        --r-oscuro-texto: #121417;
+        --r-acento: #8b95ff;
+        --r-acento-texto: #121417;
+        --r-acento-claro: #3a4170;
+    }
+}
+:root[data-paleta="indigo"][data-theme="dark"] {
+    --fondo-app: #121417;
+    --superficie: #1d2025;
+    --superficie-2: #262a30;
+    --segmento-activo: #3b3d41;
+    --borde: #2c3037;
+    --borde-fuerte: #3c3f46;
+    --texto-principal: #f1f1ee;
+    --texto-secundario: #a3a7ad;
+    --texto-terciario: #8e9197;
+    --primario: #f1f1ee;
+    --primario-texto: #121417;
+    --acento: #8b95ff;
+    --marca: #8b95ff;
+    --marca-texto: #121417;
+    --color-interruptor: #8b95ff;
+    --tono-suave: #3a4170;
+    --toast-enlace: #4f5bd5;
+    --r-fondo: #121417;
+    --r-tarjeta: #1d2025;
+    --r-texto: #f1f1ee;
+    --r-texto-2: #a3a7ad;
+    --r-texto-3: #8e9197;
+    --r-linea: #2c3037;
+    --r-gris: #262a30;
+    --r-oscuro: #f1f1ee;
+    --r-oscuro-texto: #121417;
+    --r-acento: #8b95ff;
+    --r-acento-texto: #121417;
+    --r-acento-claro: #3a4170;
+}
+/* Terracota */
+:root[data-paleta="terracota"] {
+    --fondo-app: #faf5ef;
+    --superficie: #ffffff;
+    --superficie-2: #f3ece4;
+    --segmento-activo: #ffffff;
+    --borde: #ece2d8;
+    --borde-fuerte: #dcd2c9;
+    --texto-principal: #2a1f1a;
+    --texto-secundario: #6b5a50;
+    --texto-terciario: #77675e;
+    --primario: #2a1f1a;
+    --primario-texto: #ffffff;
+    --acento: #b6522d;
+    --marca: #b6522d;
+    --marca-texto: #ffffff;
+    --color-interruptor: #b6522d;
+    --tono-suave: #f1cfbc;
+    --toast-enlace: #ec8a62;
+    --r-fondo: #faf5ef;
+    --r-tarjeta: #ffffff;
+    --r-texto: #2a1f1a;
+    --r-texto-2: #6b5a50;
+    --r-texto-3: #77675e;
+    --r-linea: #ece2d8;
+    --r-gris: #f3ece4;
+    --r-oscuro: #2a1f1a;
+    --r-oscuro-texto: #ffffff;
+    --r-acento: #b6522d;
+    --r-acento-texto: #ffffff;
+    --r-acento-claro: #f1cfbc;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-paleta="terracota"]:not([data-theme="light"]) {
+        --fondo-app: #17120f;
+        --superficie: #221a16;
+        --superficie-2: #2c221b;
+        --segmento-activo: #403833;
+        --borde: #33271f;
+        --borde-fuerte: #43372f;
+        --texto-principal: #f5eee8;
+        --texto-secundario: #b5a398;
+        --texto-terciario: #98887e;
+        --primario: #f5eee8;
+        --primario-texto: #17120f;
+        --acento: #ec8a62;
+        --marca: #ec8a62;
+        --marca-texto: #17120f;
+        --color-interruptor: #ec8a62;
+        --tono-suave: #5a3424;
+        --toast-enlace: #b14f2b;
+        --r-fondo: #17120f;
+        --r-tarjeta: #221a16;
+        --r-texto: #f5eee8;
+        --r-texto-2: #b5a398;
+        --r-texto-3: #98887e;
+        --r-linea: #33271f;
+        --r-gris: #2c221b;
+        --r-oscuro: #f5eee8;
+        --r-oscuro-texto: #17120f;
+        --r-acento: #ec8a62;
+        --r-acento-texto: #17120f;
+        --r-acento-claro: #5a3424;
+    }
+}
+:root[data-paleta="terracota"][data-theme="dark"] {
+    --fondo-app: #17120f;
+    --superficie: #221a16;
+    --superficie-2: #2c221b;
+    --segmento-activo: #403833;
+    --borde: #33271f;
+    --borde-fuerte: #43372f;
+    --texto-principal: #f5eee8;
+    --texto-secundario: #b5a398;
+    --texto-terciario: #98887e;
+    --primario: #f5eee8;
+    --primario-texto: #17120f;
+    --acento: #ec8a62;
+    --marca: #ec8a62;
+    --marca-texto: #17120f;
+    --color-interruptor: #ec8a62;
+    --tono-suave: #5a3424;
+    --toast-enlace: #b14f2b;
+    --r-fondo: #17120f;
+    --r-tarjeta: #221a16;
+    --r-texto: #f5eee8;
+    --r-texto-2: #b5a398;
+    --r-texto-3: #98887e;
+    --r-linea: #33271f;
+    --r-gris: #2c221b;
+    --r-oscuro: #f5eee8;
+    --r-oscuro-texto: #17120f;
+    --r-acento: #ec8a62;
+    --r-acento-texto: #17120f;
+    --r-acento-claro: #5a3424;
+}
+/* Océano */
+:root[data-paleta="oceano"] {
+    --fondo-app: #f1f5f7;
+    --superficie: #ffffff;
+    --superficie-2: #e6eef1;
+    --segmento-activo: #ffffff;
+    --borde: #dce6eb;
+    --borde-fuerte: #ccd6dc;
+    --texto-principal: #14212b;
+    --texto-secundario: #52626e;
+    --texto-terciario: #5e6d78;
+    --primario: #14212b;
+    --primario-texto: #ffffff;
+    --acento: #1d6a8a;
+    --marca: #1d6a8a;
+    --marca-texto: #ffffff;
+    --color-interruptor: #1d6a8a;
+    --tono-suave: #bddae5;
+    --toast-enlace: #5fb4d6;
+    --r-fondo: #f1f5f7;
+    --r-tarjeta: #ffffff;
+    --r-texto: #14212b;
+    --r-texto-2: #52626e;
+    --r-texto-3: #5e6d78;
+    --r-linea: #dce6eb;
+    --r-gris: #e6eef1;
+    --r-oscuro: #14212b;
+    --r-oscuro-texto: #ffffff;
+    --r-acento: #1d6a8a;
+    --r-acento-texto: #ffffff;
+    --r-acento-claro: #bddae5;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-paleta="oceano"]:not([data-theme="light"]) {
+        --fondo-app: #0f1519;
+        --superficie: #182128;
+        --superficie-2: #202b33;
+        --segmento-activo: #363e45;
+        --borde: #26323a;
+        --borde-fuerte: #364149;
+        --texto-principal: #edf3f6;
+        --texto-secundario: #9fb1bc;
+        --texto-terciario: #83939d;
+        --primario: #edf3f6;
+        --primario-texto: #0f1519;
+        --acento: #5fb4d6;
+        --marca: #5fb4d6;
+        --marca-texto: #0f1519;
+        --color-interruptor: #5fb4d6;
+        --tono-suave: #20485a;
+        --toast-enlace: #1d6a8a;
+        --r-fondo: #0f1519;
+        --r-tarjeta: #182128;
+        --r-texto: #edf3f6;
+        --r-texto-2: #9fb1bc;
+        --r-texto-3: #83939d;
+        --r-linea: #26323a;
+        --r-gris: #202b33;
+        --r-oscuro: #edf3f6;
+        --r-oscuro-texto: #0f1519;
+        --r-acento: #5fb4d6;
+        --r-acento-texto: #0f1519;
+        --r-acento-claro: #20485a;
+    }
+}
+:root[data-paleta="oceano"][data-theme="dark"] {
+    --fondo-app: #0f1519;
+    --superficie: #182128;
+    --superficie-2: #202b33;
+    --segmento-activo: #363e45;
+    --borde: #26323a;
+    --borde-fuerte: #364149;
+    --texto-principal: #edf3f6;
+    --texto-secundario: #9fb1bc;
+    --texto-terciario: #83939d;
+    --primario: #edf3f6;
+    --primario-texto: #0f1519;
+    --acento: #5fb4d6;
+    --marca: #5fb4d6;
+    --marca-texto: #0f1519;
+    --color-interruptor: #5fb4d6;
+    --tono-suave: #20485a;
+    --toast-enlace: #1d6a8a;
+    --r-fondo: #0f1519;
+    --r-tarjeta: #182128;
+    --r-texto: #edf3f6;
+    --r-texto-2: #9fb1bc;
+    --r-texto-3: #83939d;
+    --r-linea: #26323a;
+    --r-gris: #202b33;
+    --r-oscuro: #edf3f6;
+    --r-oscuro-texto: #0f1519;
+    --r-acento: #5fb4d6;
+    --r-acento-texto: #0f1519;
+    --r-acento-claro: #20485a;
+}
+/* Lavanda */
+:root[data-paleta="lavanda"] {
+    --fondo-app: #f6f4fa;
+    --superficie: #ffffff;
+    --superficie-2: #eeeaf5;
+    --segmento-activo: #ffffff;
+    --borde: #e6e1f0;
+    --borde-fuerte: #d6d1e0;
+    --texto-principal: #1f1a2b;
+    --texto-secundario: #5f5872;
+    --texto-terciario: #6d677f;
+    --primario: #1f1a2b;
+    --primario-texto: #ffffff;
+    --acento: #6a47b8;
+    --marca: #6a47b8;
+    --marca-texto: #ffffff;
+    --color-interruptor: #6a47b8;
+    --tono-suave: #dacff2;
+    --toast-enlace: #a98bf0;
+    --r-fondo: #f6f4fa;
+    --r-tarjeta: #ffffff;
+    --r-texto: #1f1a2b;
+    --r-texto-2: #5f5872;
+    --r-texto-3: #6d677f;
+    --r-linea: #e6e1f0;
+    --r-gris: #eeeaf5;
+    --r-oscuro: #1f1a2b;
+    --r-oscuro-texto: #ffffff;
+    --r-acento: #6a47b8;
+    --r-acento-texto: #ffffff;
+    --r-acento-claro: #dacff2;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-paleta="lavanda"]:not([data-theme="light"]) {
+        --fondo-app: #141219;
+        --superficie: #1f1b27;
+        --superficie-2: #272331;
+        --segmento-activo: #3d3944;
+        --borde: #2d2838;
+        --borde-fuerte: #3d3847;
+        --texto-principal: #f2eff8;
+        --texto-secundario: #aaa3bb;
+        --texto-terciario: #90899f;
+        --primario: #f2eff8;
+        --primario-texto: #141219;
+        --acento: #a98bf0;
+        --marca: #a98bf0;
+        --marca-texto: #141219;
+        --color-interruptor: #a98bf0;
+        --tono-suave: #3d3166;
+        --toast-enlace: #6a47b8;
+        --r-fondo: #141219;
+        --r-tarjeta: #1f1b27;
+        --r-texto: #f2eff8;
+        --r-texto-2: #aaa3bb;
+        --r-texto-3: #90899f;
+        --r-linea: #2d2838;
+        --r-gris: #272331;
+        --r-oscuro: #f2eff8;
+        --r-oscuro-texto: #141219;
+        --r-acento: #a98bf0;
+        --r-acento-texto: #141219;
+        --r-acento-claro: #3d3166;
+    }
+}
+:root[data-paleta="lavanda"][data-theme="dark"] {
+    --fondo-app: #141219;
+    --superficie: #1f1b27;
+    --superficie-2: #272331;
+    --segmento-activo: #3d3944;
+    --borde: #2d2838;
+    --borde-fuerte: #3d3847;
+    --texto-principal: #f2eff8;
+    --texto-secundario: #aaa3bb;
+    --texto-terciario: #90899f;
+    --primario: #f2eff8;
+    --primario-texto: #141219;
+    --acento: #a98bf0;
+    --marca: #a98bf0;
+    --marca-texto: #141219;
+    --color-interruptor: #a98bf0;
+    --tono-suave: #3d3166;
+    --toast-enlace: #6a47b8;
+    --r-fondo: #141219;
+    --r-tarjeta: #1f1b27;
+    --r-texto: #f2eff8;
+    --r-texto-2: #aaa3bb;
+    --r-texto-3: #90899f;
+    --r-linea: #2d2838;
+    --r-gris: #272331;
+    --r-oscuro: #f2eff8;
+    --r-oscuro-texto: #141219;
+    --r-acento: #a98bf0;
+    --r-acento-texto: #141219;
+    --r-acento-claro: #3d3166;
+}
+
+/* Grafito: el aspecto de siempre (negro y blanco, enlaces azules, interruptores verdes) */
+:root[data-paleta="grafito"] {
+    --fondo-app: #ffffff;
+    --superficie: #ffffff;
+    --superficie-2: #f3f4f6;
+    --segmento-activo: #ffffff;
+    --borde: #ececee;
+    --borde-fuerte: #dcdde1;
+    --texto-principal: #111214;
+    --texto-secundario: #5d626b;
+    --texto-terciario: #696c71;
+    --primario: #111214;
+    --primario-texto: #ffffff;
+    --acento: #2f6fed;
+    --marca: #111214;
+    --marca-texto: #ffffff;
+    --color-interruptor: var(--ingreso);
+    --tono-suave: color-mix(in srgb, #4f5bd5 22%, #ffffff);
+    --toast-enlace: #8fb2ff;
+    --r-fondo: #f7f6f2;
+    --r-tarjeta: #ffffff;
+    --r-texto: #16181b;
+    --r-texto-2: #5f646b;
+    --r-texto-3: #696c71;
+    --r-linea: #eeede8;
+    --r-gris: #efeee9;
+    --r-oscuro: #16181b;
+    --r-oscuro-texto: #ffffff;
+    --r-acento: #4f5bd5;
+    --r-acento-texto: #ffffff;
+    --r-acento-claro: color-mix(in srgb, #4f5bd5 22%, #ffffff);
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-paleta="grafito"]:not([data-theme="light"]) {
+        --fondo-app: #0e0f11;
+        --superficie: #17181b;
+        --superficie-2: #202226;
+        --segmento-activo: #34373d;
+        --borde: #26282d;
+        --borde-fuerte: #34373d;
+        --texto-principal: #f3f4f6;
+        --texto-secundario: #a3a7b0;
+        --texto-terciario: #8a8d94;
+        --primario: #f3f4f6;
+        --primario-texto: #0e0f11;
+        --acento: #7aa2ff;
+        --marca: #f3f4f6;
+        --marca-texto: #0e0f11;
+        --color-interruptor: var(--ingreso);
+        --tono-suave: color-mix(in srgb, #9ea6f5 22%, #17181b);
+        --toast-enlace: #1f5bd8;
+        --r-fondo: #0e0f11;
+        --r-tarjeta: #17181b;
+        --r-texto: #f3f4f6;
+        --r-texto-2: #a3a7b0;
+        --r-texto-3: #8a8d94;
+        --r-linea: #26282d;
+        --r-gris: #24262b;
+        --r-oscuro: #f3f4f6;
+        --r-oscuro-texto: #0e0f11;
+        --r-acento: #9ea6f5;
+        --r-acento-texto: #0e0f11;
+        --r-acento-claro: color-mix(in srgb, #9ea6f5 22%, #17181b);
+    }
+}
+:root[data-paleta="grafito"][data-theme="dark"] {
+    --fondo-app: #0e0f11;
+    --superficie: #17181b;
+    --superficie-2: #202226;
+    --segmento-activo: #34373d;
+    --borde: #26282d;
+    --borde-fuerte: #34373d;
+    --texto-principal: #f3f4f6;
+    --texto-secundario: #a3a7b0;
+    --texto-terciario: #8a8d94;
+    --primario: #f3f4f6;
+    --primario-texto: #0e0f11;
+    --acento: #7aa2ff;
+    --marca: #f3f4f6;
+    --marca-texto: #0e0f11;
+    --color-interruptor: var(--ingreso);
+    --tono-suave: color-mix(in srgb, #9ea6f5 22%, #17181b);
+    --toast-enlace: #1f5bd8;
+    --r-fondo: #0e0f11;
+    --r-tarjeta: #17181b;
+    --r-texto: #f3f4f6;
+    --r-texto-2: #a3a7b0;
+    --r-texto-3: #8a8d94;
+    --r-linea: #26282d;
+    --r-gris: #24262b;
+    --r-oscuro: #f3f4f6;
+    --r-oscuro-texto: #0e0f11;
+    --r-acento: #9ea6f5;
+    --r-acento-texto: #0e0f11;
+    --r-acento-claro: color-mix(in srgb, #9ea6f5 22%, #17181b);
 }
 
 /* =========================================================
@@ -653,7 +1219,7 @@ svg {
 .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(16, 24, 40, 0.5);
+    background: var(--velo);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     display: flex;
@@ -750,7 +1316,7 @@ input::placeholder { color: var(--texto-terciario); }
 input:focus, select:focus {
     outline: none;
     border-color: var(--acento);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent);
 }
 
@@ -1378,9 +1944,9 @@ input:focus, select:focus {
 
 /* Modo oscuro con Grafito: el botón + con el color de las tarjetas (en lugar de blanco) */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-color]) .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
+    :root[data-paleta="grafito"]:not([data-theme="light"]) .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
 }
-:root[data-theme="dark"]:not([data-color]) .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
+:root[data-paleta="grafito"][data-theme="dark"] .btn-flotante { background: var(--superficie); color: var(--texto-principal); border: 1px solid var(--borde); }
 
 /* =========================================================
    Rentabilidad (verde si se gana, rojo si se pierde)
@@ -1542,7 +2108,7 @@ textarea {
     resize: vertical;
     width: 100%;
 }
-textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent); }
+textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent); }
 .grupo-segmentado { margin-bottom: 16px; }
 
 /* Listas de configuración (apartados, categorías, recurrentes, cuentas) */
@@ -1613,7 +2179,7 @@ textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3
 .interruptor { position: relative; display: inline-block; width: 46px; height: 28px; flex-shrink: 0; margin: 0; cursor: pointer; }
 .interruptor input { position: absolute; opacity: 0; width: 0; height: 0; }
 .interruptor span { position: absolute; inset: 0; border-radius: 14px; background: var(--borde-fuerte); transition: background 0.2s; }
-.interruptor span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: var(--sombra-sm); transition: transform 0.2s; }
+.interruptor span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--perilla); box-shadow: var(--sombra-sm); transition: transform 0.2s; }
 .interruptor input:checked + span { background: var(--color-interruptor, var(--ingreso)); }
 .interruptor input:checked + span::after { transform: translateX(18px); }
 
@@ -1669,7 +2235,7 @@ html.bloqueada main, html.bloqueada .barra-navegacion, html.bloqueada .btn-flota
     padding: 10px 4px;
     border: none;
     background: transparent;
-    color: #8fb2ff;
+    color: var(--toast-enlace);
     font-family: inherit;
     font-size: 14px;
     font-weight: 700;
@@ -1678,9 +2244,6 @@ html.bloqueada main, html.bloqueada .barra-navegacion, html.bloqueada .btn-flota
     cursor: pointer;
     white-space: nowrap;
 }
-/* En modo oscuro el aviso es claro: el enlace necesita un azul más oscuro */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toast-accion { color: #1f5bd8; } }
-:root[data-theme="dark"] .toast-accion { color: #1f5bd8; }
 
 /* =========================================================
    Móvil
@@ -1826,7 +2389,7 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .btn-importar-ordenes:active { opacity: 0.6; }
 .btn-importar-ordenes:focus-visible { outline: 2px solid var(--color-tarjeta); outline-offset: 2px; }
-.btn-importar-ordenes .total-icono { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--color-tarjeta); color: #fff; }
+.btn-importar-ordenes .total-icono { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--color-tarjeta); color: var(--sobre-color); }
 .btn-importar-ordenes .total-icono svg { width: 18px; height: 18px; }
 .btn-importar-ordenes-texto { flex: 1; min-width: 0; }
 .btn-importar-ordenes-texto b { display: block; font-size: 15px; font-weight: 700; }
@@ -1846,62 +2409,66 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 .separador-o::before, .separador-o::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
 
 /* =========================================================
-   Color principal (Ajustes > Apariencia > Color)
-   --marca: botón +, pestaña activa, Guardar, chips y filtros activos, casillas, interruptores y ojo discreto.
-   --acento: enlaces, "‹ Ajustes", campos al escribir y contornos de foco.
-   Grafito (por defecto, sin data-color) es el aspecto de siempre: negro/blanco, enlaces azules e
-   interruptores verdes. Cada color tiene versión clara (texto blanco encima) y oscura (texto oscuro),
-   todas con contraste de al menos 4,5:1. Los colores de las categorías no cambian.
+   Ajustes > Apariencia > Paleta de color: una tarjeta por paleta con 4 muestras
+   (fondo, tono suave, acento y texto) en su versión clara u oscura según el modo activo.
+   Los colores de cada tarjeta los pone ajustes.js (PALETAS) en --m-*-claro / --m-*-oscuro.
    ========================================================= */
-:root { --marca: var(--primario); --marca-texto: var(--primario-texto); }
-:root[data-color="azul"] { --marca: #2f6fed; --marca-texto: #ffffff; --acento: #2f6fed; --color-interruptor: #2f6fed; }
-:root[data-color="indigo"] { --marca: #4f46e5; --marca-texto: #ffffff; --acento: #4f46e5; --color-interruptor: #4f46e5; }
-:root[data-color="violeta"] { --marca: #7c3aed; --marca-texto: #ffffff; --acento: #7c3aed; --color-interruptor: #7c3aed; }
-:root[data-color="rosa"] { --marca: #c0266d; --marca-texto: #ffffff; --acento: #c0266d; --color-interruptor: #c0266d; }
-:root[data-color="naranja"] { --marca: #c2410c; --marca-texto: #ffffff; --acento: #c2410c; --color-interruptor: #c2410c; }
-:root[data-color="turquesa"] { --marca: #0f766e; --marca-texto: #ffffff; --acento: #0f766e; --color-interruptor: #0f766e; }
-@media (prefers-color-scheme: dark) {
-    :root[data-color="azul"]:not([data-theme="light"]) { --marca: #7aa2ff; --marca-texto: #0e0f11; --acento: #7aa2ff; --color-interruptor: #7aa2ff; }
-    :root[data-color="indigo"]:not([data-theme="light"]) { --marca: #a5b4fc; --marca-texto: #0e0f11; --acento: #a5b4fc; --color-interruptor: #a5b4fc; }
-    :root[data-color="violeta"]:not([data-theme="light"]) { --marca: #c4b5fd; --marca-texto: #0e0f11; --acento: #c4b5fd; --color-interruptor: #c4b5fd; }
-    :root[data-color="rosa"]:not([data-theme="light"]) { --marca: #f9a8d4; --marca-texto: #0e0f11; --acento: #f9a8d4; --color-interruptor: #f9a8d4; }
-    :root[data-color="naranja"]:not([data-theme="light"]) { --marca: #fdba74; --marca-texto: #0e0f11; --acento: #fdba74; --color-interruptor: #fdba74; }
-    :root[data-color="turquesa"]:not([data-theme="light"]) { --marca: #5eead4; --marca-texto: #0e0f11; --acento: #5eead4; --color-interruptor: #5eead4; }
+.ajuste-fila-paletas { flex-direction: column; align-items: stretch; }
+.selector-paleta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .selector-paleta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tarjeta-paleta {
+    --m-fondo: var(--m-fondo-claro); --m-suave: var(--m-suave-claro); --m-acento: var(--m-acento-claro); --m-texto: var(--m-texto-claro);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 76px;
+    padding: 12px 14px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    color: var(--texto-principal);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
 }
-:root[data-color="azul"][data-theme="dark"] { --marca: #7aa2ff; --marca-texto: #0e0f11; --acento: #7aa2ff; --color-interruptor: #7aa2ff; }
-:root[data-color="indigo"][data-theme="dark"] { --marca: #a5b4fc; --marca-texto: #0e0f11; --acento: #a5b4fc; --color-interruptor: #a5b4fc; }
-:root[data-color="violeta"][data-theme="dark"] { --marca: #c4b5fd; --marca-texto: #0e0f11; --acento: #c4b5fd; --color-interruptor: #c4b5fd; }
-:root[data-color="rosa"][data-theme="dark"] { --marca: #f9a8d4; --marca-texto: #0e0f11; --acento: #f9a8d4; --color-interruptor: #f9a8d4; }
-:root[data-color="naranja"][data-theme="dark"] { --marca: #fdba74; --marca-texto: #0e0f11; --acento: #fdba74; --color-interruptor: #fdba74; }
-:root[data-color="turquesa"][data-theme="dark"] { --marca: #5eead4; --marca-texto: #0e0f11; --acento: #5eead4; --color-interruptor: #5eead4; }
-
-/* Ajustes > Apariencia: círculos para elegir el color (cada uno con su tono claro u oscuro) */
-.selector-color { display: flex; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
-.muestra-color {
-    --muestra: var(--muestra-claro);
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tarjeta-paleta { --m-fondo: var(--m-fondo-oscuro); --m-suave: var(--m-suave-oscuro); --m-acento: var(--m-acento-oscuro); --m-texto: var(--m-texto-oscuro); }
+}
+:root[data-theme="dark"] .tarjeta-paleta { --m-fondo: var(--m-fondo-oscuro); --m-suave: var(--m-suave-oscuro); --m-acento: var(--m-acento-oscuro); --m-texto: var(--m-texto-oscuro); }
+.tarjeta-paleta:active { transform: scale(0.97); }
+.tarjeta-paleta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.paleta-muestras { display: flex; gap: 6px; }
+.paleta-muestras i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--borde-fuerte); }
+.paleta-muestras i:nth-child(1) { background: var(--m-fondo); }
+.paleta-muestras i:nth-child(2) { background: var(--m-suave); }
+.paleta-muestras i:nth-child(3) { background: var(--m-acento); }
+.paleta-muestras i:nth-child(4) { background: var(--m-texto); }
+.paleta-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: var(--muestra);
-    color: #ffffff;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 0.12s, box-shadow 0.15s;
+    background: var(--m-acento);
+    color: var(--m-fondo);
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.15s, transform 0.15s;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .muestra-color { --muestra: var(--muestra-oscuro); color: #0e0f11; } }
-:root[data-theme="dark"] .muestra-color { --muestra: var(--muestra-oscuro); color: #0e0f11; }
-.muestra-color:active { transform: scale(0.9); }
-.muestra-color:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
-.muestra-color svg { width: 16px; height: 16px; stroke-width: 3; opacity: 0; transform: scale(0.5); transition: opacity 0.15s, transform 0.15s; }
-/* El elegido: la marca y un anillo de su color separado por el fondo */
-.muestra-color[aria-checked="true"] { box-shadow: 0 0 0 2px var(--fondo-app), 0 0 0 4px var(--muestra); }
-.muestra-color[aria-checked="true"] svg { opacity: 1; transform: none; }
-@media (max-width: 560px) { .selector-color { gap: 12px; } .muestra-color { width: 34px; height: 34px; } }
+.paleta-check svg { width: 13px; height: 13px; stroke-width: 3.5; }
+/* La elegida: borde en su color de acento y el check */
+.tarjeta-paleta[aria-checked="true"] { border-color: var(--m-acento); box-shadow: inset 0 0 0 1px var(--m-acento); }
+.tarjeta-paleta[aria-checked="true"] .paleta-check { opacity: 1; transform: none; }
 
 /* Modo discreto: botón del ojo junto a la cifra principal de Resumen, Gastos e Inversiones */
 .balance-mes, .tarjeta-total.tarjeta-principal { position: relative; }
@@ -2072,7 +2639,7 @@ body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 .selector-grafico button.activo { background: var(--segmento-activo); }
 .control-segmentado { border: 0; border-radius: 12px; padding: 4px; }
 .control-segmentado button { border-radius: 9px; font-weight: 600; }
-.control-segmentado button.activo { background: var(--segmento-activo); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+.control-segmentado button.activo { background: var(--segmento-activo); font-weight: 700; box-shadow: var(--sombra-segmento); }
 #selector-tipo button { height: 40px; font-size: 14px; }
 
 /* Ventanas tipo hoja */
@@ -2264,7 +2831,7 @@ input:focus, select:focus, textarea:focus {
 }
 .mov-accion svg, .mov-accion span { transform: scale(calc(0.6 + 0.4 * var(--progreso, 0))); }
 .mov-accion svg { width: 18px; height: 18px; }
-.mov-accion-eliminar { background: var(--gasto); color: #fff; }
+.mov-accion-eliminar { background: var(--gasto); color: var(--sobre-color); }
 @media (prefers-reduced-motion: reduce) { .mov-fila { transition: none; } }
 .lista-movimientos-modal { padding: 0 24px 16px; }
 
@@ -2566,41 +3133,23 @@ input:focus, select:focus, textarea:focus {
 /* =========================================================
    Resumen (resumen.js)
    Estética clara y aireada: fondo cálido, tarjetas blancas muy redondeadas y sin bordes,
-   cifras grandes. El acento es el color elegido en Ajustes (con Grafito, un índigo suave).
+   cifras grandes. Los colores salen de la paleta elegida en Ajustes (con Grafito, un índigo suave).
    ========================================================= */
 :root {
-    --r-fondo: #f7f6f2;
-    --r-tarjeta: #ffffff;
-    --r-texto: #16181b;
-    --r-texto-2: #5f646b;
-    --r-texto-3: #9a9ea6;
-    --r-linea: #eeede8;
-    --r-gris: #efeee9;
-    --r-oscuro: #16181b;
-    --r-oscuro-texto: #ffffff;
+    /* El resto de --r-* (fondo, tarjeta, textos, líneas, acento) vienen de la paleta */
     --r-verde: #0e7a52;
     --r-verde-suave: #e5f4ec;
     --r-rojo: #c8331f;
     --r-rojo-suave: #fbe9e6;
-    --r-acento: #4f5bd5;
-    --r-acento-texto: #ffffff;
 }
-:root[data-color] { --r-acento: var(--marca); --r-acento-texto: var(--marca-texto); }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --r-fondo: #0e0f11; --r-tarjeta: #17181b; --r-texto: #f3f4f6; --r-texto-2: #a3a7b0; --r-texto-3: #6c7079;
-        --r-linea: #26282d; --r-gris: #24262b; --r-oscuro: #f3f4f6; --r-oscuro-texto: #0e0f11;
         --r-verde: #3ccb7f; --r-verde-suave: rgba(60, 203, 127, 0.14); --r-rojo: #f97066; --r-rojo-suave: rgba(249, 112, 102, 0.14);
     }
-    :root:not([data-theme="light"]):not([data-color]) { --r-acento: #9ea6f5; --r-acento-texto: #0e0f11; }
 }
 :root[data-theme="dark"] {
-    --r-fondo: #0e0f11; --r-tarjeta: #17181b; --r-texto: #f3f4f6; --r-texto-2: #a3a7b0; --r-texto-3: #6c7079;
-    --r-linea: #26282d; --r-gris: #24262b; --r-oscuro: #f3f4f6; --r-oscuro-texto: #0e0f11;
     --r-verde: #3ccb7f; --r-verde-suave: rgba(60, 203, 127, 0.14); --r-rojo: #f97066; --r-rojo-suave: rgba(249, 112, 102, 0.14);
 }
-:root[data-theme="dark"]:not([data-color]) { --r-acento: #9ea6f5; --r-acento-texto: #0e0f11; }
-:root { --r-acento-claro: color-mix(in srgb, var(--r-acento) 22%, var(--r-tarjeta)); }
 
 body { transition: background-color 0.25s ease; }
 body.en-resumen { background-color: var(--r-fondo); }
@@ -2645,8 +3194,8 @@ body.en-resumen { background-color: var(--r-fondo); }
     font-weight: 700;
     cursor: pointer;
 }
-:root:not([data-color]) .r-enlace { color: color-mix(in srgb, var(--r-acento) 88%, var(--r-texto)); }
-.r-enlace-peligro, :root:not([data-color]) .r-enlace-peligro { color: var(--r-rojo); }
+:root[data-paleta="grafito"] .r-enlace { color: color-mix(in srgb, var(--r-acento) 88%, var(--r-texto)); }
+.r-enlace-peligro, :root[data-paleta="grafito"] .r-enlace-peligro { color: var(--r-rojo); }
 .r-enlace-centrado { display: block; margin: 8px auto 0; }
 .r-icono-btn {
     display: inline-flex; align-items: center; justify-content: center;
@@ -2685,7 +3234,7 @@ body.en-resumen { background-color: var(--r-fondo); }
     min-height: 40px; border: 0; border-radius: 999px; background: transparent;
     color: var(--r-texto-2); font-size: 14px; font-weight: 700; cursor: pointer;
 }
-.r-segmentado button.activo { background: var(--r-tarjeta); color: var(--r-texto); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.r-segmentado button.activo { background: var(--r-tarjeta); color: var(--r-texto); box-shadow: var(--sombra-segmento); }
 .r-panel-anio { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0 2px; }
 .r-panel-anio b { min-width: 52px; text-align: center; font-size: 15px; font-weight: 800; }
 .r-meses-elegidos { margin: 0 0 8px; text-align: center; font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
