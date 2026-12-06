@@ -12,15 +12,15 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=57';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=58';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=57';
-import { obtenerMovimientos } from './gastos.js?v=57';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=57';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=57';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=57';
+} from './utils.js?v=58';
+import { obtenerMovimientos } from './gastos.js?v=58';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=58';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=58';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=58';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',

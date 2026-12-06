@@ -7,11 +7,11 @@
 // Lo asignado de un movimiento es la suma de esos importes, así que si se borra la compra el dinero vuelve
 // a quedar pendiente. Los movimientos de inversión llevan un id (gastos.js se lo pone al guardarlos).
 
-import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=57';
-import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte } from './utils.js?v=57';
-import { carteraDeActivo } from './carteras.js?v=57';
-import { leerDato } from './datos.js?v=57';
-import { eurosCortos } from './grupos.js?v=57';
+import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=58';
+import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte } from './utils.js?v=58';
+import { carteraDeActivo } from './carteras.js?v=58';
+import { leerDato } from './datos.js?v=58';
+import { eurosCortos } from './grupos.js?v=58';
 
 const $ = id => document.getElementById(id);
 const redondear = n => Math.round(n * 100) / 100;

@@ -1,4 +1,4 @@
-// Filas que se deslizan hacia la izquierda para mostrar "Eliminar" (historial de gastos,
+// Filas que se deslizan hacia la izquierda para mostrar "Eliminar" (o Duplicar, Editar y Eliminar) (historial de gastos,
 // desglose y operaciones de inversión). Estructura de cada fila:
 //
 //   <div class="mov" data-indice="3">
@@ -9,20 +9,21 @@
 // Al deslizar, la fila se mueve y el botón de debajo aparece poco a poco. Tocar la fila
 // (sin deslizar) llama a alTocar; si estaba abierta, se cierra.
 
-const ANCHO_ACCIONES = 76; // el botón "Eliminar"
+// Ancho de los botones de debajo: 76 (solo "Eliminar") o el que diga la fila en data-ancho-acciones
+const anchoAcciones = mov => Number(mov.getAttribute('data-ancho-acciones')) || 76;
 
 function moverFila(mov, desplazamiento, conTransicion) {
     const fila = mov.querySelector('.mov-fila');
     fila.style.transition = conTransicion ? '' : 'none';
     fila.style.transform = desplazamiento ? `translateX(${desplazamiento}px)` : '';
     // El botón aparece poco a poco según se desliza (0 = oculto, 1 = del todo)
-    mov.style.setProperty('--progreso', Math.min(1, -desplazamiento / ANCHO_ACCIONES).toFixed(3));
+    mov.style.setProperty('--progreso', Math.min(1, -desplazamiento / anchoAcciones(mov)).toFixed(3));
 }
 
 function abrirFila(mov) {
     mov.classList.add('abierto');
     mov.querySelectorAll('.mov-accion').forEach(b => b.removeAttribute('tabindex'));
-    moverFila(mov, -ANCHO_ACCIONES, true);
+    moverFila(mov, -anchoAcciones(mov), true);
 }
 
 function cerrarFila(mov) {
@@ -42,7 +43,7 @@ function conectarFila(mov, alTocar) {
 
     fila.addEventListener('pointerdown', e => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        gesto = { x: e.clientX, y: e.clientY, inicio: mov.classList.contains('abierto') ? -ANCHO_ACCIONES : 0, desplazamiento: 0, horizontal: null, id: e.pointerId };
+        gesto = { x: e.clientX, y: e.clientY, inicio: mov.classList.contains('abierto') ? -anchoAcciones(mov) : 0, desplazamiento: 0, horizontal: null, id: e.pointerId };
     });
     fila.addEventListener('pointermove', e => {
         if (!gesto || e.pointerId !== gesto.id) return;
@@ -56,8 +57,9 @@ function conectarFila(mov, alTocar) {
             try { fila.setPointerCapture(e.pointerId); } catch (error) { /* sin captura */ }
         }
         // Hacia la izquierda hasta el ancho del botón (y un poco más, frenando); hacia la derecha, nada
+        const ancho = anchoAcciones(mov);
         let x = gesto.inicio + dx;
-        if (x < -ANCHO_ACCIONES) x = -ANCHO_ACCIONES + (x + ANCHO_ACCIONES) * 0.3;
+        if (x < -ancho) x = -ancho + (x + ancho) * 0.3;
         gesto.desplazamiento = Math.min(0, x);
         moverFila(mov, gesto.desplazamiento, false);
     });
@@ -66,7 +68,7 @@ function conectarFila(mov, alTocar) {
         if (gesto.horizontal) {
             ignorarClic = true; // el navegador manda un clic al soltar: no debe contar como toque
             setTimeout(() => { ignorarClic = false; }, 50);
-            if (gesto.desplazamiento < -ANCHO_ACCIONES / 2.5) abrirFila(mov); else cerrarFila(mov);
+            if (gesto.desplazamiento < -anchoAcciones(mov) / 2.5) abrirFila(mov); else cerrarFila(mov);
         }
         gesto = null;
     };

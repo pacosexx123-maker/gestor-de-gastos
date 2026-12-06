@@ -1,29 +1,29 @@
-// Gastos e ingresos: tarjetas del mes (con comparación con el mes anterior), apartados
-// (gastos que van aparte, como "Hogar"), gráficos, historial con filtros,
+// Gastos e ingresos: periodo (uno o varios meses), tarjetas (con comparación con el mes anterior), apartados
+// (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=57';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=58';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesCorto, nombreMesLargo, formatoFechaES,
-    formatoNumero, formatoEuros, formatoEurosVisible, formatoPorcentaje, escaparHTML, formatoImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=57';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=57';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=57';
-import { iniciarReglas } from './reglas.js?v=57';
-import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=57';
-import { chipsDesdeSelect } from './selectores.js?v=57';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=57';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=57';
-import { iconoCategoria } from './iconos-categoria.js?v=57';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=57';
-import { comprobarAvisosGrupos } from './grupos.js?v=57';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=57';
+    formatoNumero, formatoEuros, formatoEurosVisible, formatoPorcentaje, escaparHTML, formatoImporte, modoDiscreto, diasDelMes
+} from './utils.js?v=58';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=58';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=58';
+import { iniciarReglas } from './reglas.js?v=58';
+import { chipsDesdeSelect } from './selectores.js?v=58';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=58';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=58';
+import { iconoCategoria } from './iconos-categoria.js?v=58';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=58';
+import { comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo } from './grupos.js?v=58';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=58';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
     duplicar: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     hogar: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
     apartado: '<svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+    editar: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     flecha: '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>',
     repetir: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>'
 };
@@ -40,10 +40,7 @@ const modalDetalle = $('modal-detalle');
 let movimientos = leerDato('movimientos');
 let presupuestos = leerDato('presupuestos');
 let detalleAbierto = null; // { tipo: 'personal' | 'ingresos' | 'apartado', id }
-const MODOS_ANALISIS = ['categorias', 'calendario', 'meses'];
-let modoAnalisis = MODOS_ANALISIS.includes(localStorage.getItem('modoAnalisisGastos')) ? localStorage.getItem('modoAnalisisGastos') : 'categorias';
 let ambitoAnalisis = localStorage.getItem('ambitoAnalisisGastos') || 'personal'; // 'personal', 'todo' o el id de un apartado
-let diaFiltrado = null; // 'AAAA-MM-DD' elegido en el calendario de Análisis: filtra el historial
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, alCambiar
 
 // --- DATOS ---
@@ -120,19 +117,6 @@ function personalesDelMes(mes) {
     return movimientos.filter(m => !m.apartado && mesDe(m) === mes);
 }
 
-function movimientosApartado(apartado, mes) {
-    return movimientos.filter(m => m.apartado === apartado.id && (apartado.acumulado ? mesDe(m) <= mes : mesDe(m) === mes));
-}
-
-function gastoPorCategoria(mes) {
-    const totales = {};
-    personalesDelMes(mes).filter(m => !esIngreso(m)).forEach(m => {
-        const categoria = m.categoria || 'Otros';
-        totales[categoria] = (totales[categoria] || 0) + importe(m);
-    });
-    return totales;
-}
-
 // Para la pantalla de Resumen: ingresos y gastos de un mes, incluidos los apartados
 // (en los apartados cuenta lo gastado ese mes menos lo devuelto ese mes)
 export function resumenMes(mes) {
@@ -144,7 +128,118 @@ export function resumenMes(mes) {
     return { ingresos, gastos: gastosPersonales + gastosApartados, gastosPersonales, gastosApartados };
 }
 
-// --- TARJETAS DEL MES ---
+// --- PERIODO: UNO O VARIOS MESES (como en Resumen) ---
+// mesesVista es lo elegido; el input oculto guarda el último mes (lo usan el desglose y quien cambia de mes desde fuera).
+
+const MESES_NOMBRE = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const MESES_CORTOS_MAY = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+let mesesVista = [obtenerMesActual()];
+const panelMeses = { abierto: false, modo: 'uno', borrador: [], anio: 0 };
+const VISTAS = ['lista', 'calendario', 'meses', 'categorias'];
+let vista = VISTAS.includes(localStorage.getItem('vistaGastos')) ? localStorage.getItem('vistaGastos') : 'lista';
+let grupoFiltro = ''; // pastilla de grupo en la Lista ('' = Todos)
+let diaElegido = null; // día tocado en el Calendario
+
+const nombreMes = mes => {
+    const [anio, numero] = mes.split('-');
+    return `${MESES_NOMBRE[Number(numero) - 1]}${anio !== obtenerMesActual().substring(0, 4) ? ` ${anio}` : ''}`;
+};
+const seguidosMeses = meses => meses.every((m, i) => i === 0 || sumarMeses(meses[i - 1], 1) === m);
+
+function textoPeriodo() {
+    if (mesesVista.length === 1) return nombreMes(mesesVista[0]);
+    const corto = m => MESES_CORTOS_MAY[Number(m.split('-')[1]) - 1];
+    if (seguidosMeses(mesesVista)) return `${corto(mesesVista[0])} – ${corto(mesesVista[mesesVista.length - 1])}`;
+    return `${mesesVista.length} meses`;
+}
+
+function elegirMesesGastos(meses) {
+    const actual = obtenerMesActual();
+    mesesVista = [...new Set(meses)].filter(m => m <= actual).sort();
+    if (!mesesVista.length) mesesVista = [actual];
+    inputMes.value = mesesVista[mesesVista.length - 1];
+    panelMeses.abierto = false;
+    diaElegido = null;
+    renderizarGastos();
+}
+
+function pintarPeriodo() {
+    tituloMes.textContent = textoPeriodo();
+    const uno = mesesVista.length === 1;
+    $('g-mes-anterior').disabled = !uno;
+    $('g-mes-siguiente').disabled = !uno || mesesVista[0] >= obtenerMesActual();
+    $('g-periodo-boton').setAttribute('aria-expanded', String(panelMeses.abierto));
+    $('g-periodo-boton').classList.toggle('abierto', panelMeses.abierto);
+    $('g-panel-meses').classList.toggle('oculto', !panelMeses.abierto);
+    if (panelMeses.abierto) pintarPanelMeses();
+}
+
+function pintarPanelMeses() {
+    const varios = panelMeses.modo === 'varios';
+    const marcados = varios ? panelMeses.borrador : mesesVista;
+    const actual = obtenerMesActual();
+    document.querySelectorAll('[data-g-modo-meses]').forEach(b => {
+        const activo = b.getAttribute('data-g-modo-meses') === panelMeses.modo;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    $('g-anio-texto').textContent = panelMeses.anio;
+    $('g-anio-siguiente').disabled = String(panelMeses.anio) >= actual.substring(0, 4);
+    $('g-rejilla-meses').innerHTML = MESES_CORTOS_MAY.map((nombre, i) => {
+        const mes = `${panelMeses.anio}-${String(i + 1).padStart(2, '0')}`;
+        const marcado = marcados.includes(mes);
+        return `<button type="button" data-mes="${mes}" class="${marcado ? 'activo' : ''}${mes === actual ? ' actual' : ''}" aria-pressed="${marcado}" ${mes > actual ? 'disabled' : ''}>${nombre.toLowerCase()}</button>`;
+    }).join('');
+    $('g-meses-elegidos').classList.toggle('oculto', !varios);
+    $('g-meses-elegidos').textContent = panelMeses.borrador.length === 1 ? '1 mes elegido' : `${panelMeses.borrador.length} meses elegidos`;
+    $('g-acciones-meses').classList.toggle('oculto', !varios);
+    $('g-meses-aceptar').textContent = `Aceptar (${panelMeses.borrador.length})`;
+    $('g-meses-aceptar').disabled = panelMeses.borrador.length === 0;
+}
+
+function abrirPanelMesesGastos(abrir) {
+    panelMeses.abierto = abrir;
+    if (abrir) {
+        panelMeses.modo = mesesVista.length > 1 ? 'varios' : 'uno';
+        panelMeses.borrador = [...mesesVista];
+        panelMeses.anio = Number(mesesVista[mesesVista.length - 1].substring(0, 4));
+    }
+    pintarPeriodo();
+}
+
+function conectarPeriodo() {
+    $('g-periodo-boton').addEventListener('click', () => abrirPanelMesesGastos(!panelMeses.abierto));
+    $('g-mes-anterior').addEventListener('click', () => { if (mesesVista.length === 1) elegirMesesGastos([sumarMeses(mesesVista[0], -1)]); });
+    $('g-mes-siguiente').addEventListener('click', () => {
+        if (mesesVista.length === 1 && mesesVista[0] < obtenerMesActual()) elegirMesesGastos([sumarMeses(mesesVista[0], 1)]);
+    });
+    document.querySelectorAll('[data-g-modo-meses]').forEach(b => b.addEventListener('click', () => {
+        panelMeses.modo = b.getAttribute('data-g-modo-meses');
+        if (panelMeses.modo === 'varios') panelMeses.borrador = [...mesesVista];
+        pintarPanelMeses();
+    }));
+    $('g-anio-anterior').addEventListener('click', () => { panelMeses.anio -= 1; pintarPanelMeses(); });
+    $('g-anio-siguiente').addEventListener('click', () => {
+        if (String(panelMeses.anio) < obtenerMesActual().substring(0, 4)) { panelMeses.anio += 1; pintarPanelMeses(); }
+    });
+    $('g-rejilla-meses').addEventListener('click', e => {
+        const boton = e.target.closest('[data-mes]');
+        if (!boton || boton.disabled) return;
+        const mes = boton.getAttribute('data-mes');
+        if (panelMeses.modo === 'uno') return elegirMesesGastos([mes]);
+        panelMeses.borrador = panelMeses.borrador.includes(mes) ? panelMeses.borrador.filter(m => m !== mes) : [...panelMeses.borrador, mes].sort();
+        pintarPanelMeses();
+    });
+    $('g-meses-borrar').addEventListener('click', () => { panelMeses.borrador = []; pintarPanelMeses(); });
+    $('g-meses-cancelar').addEventListener('click', () => abrirPanelMesesGastos(false));
+    $('g-meses-aceptar').addEventListener('click', () => { if (panelMeses.borrador.length) elegirMesesGastos(panelMeses.borrador); });
+}
+
+const enPeriodo = m => mesesVista.includes(mesDe(m));
+
+// --- TARJETAS DEL PERIODO (ingresos, gasto personal y una por apartado) ---
 
 function comparacion(elemento, actual, anterior, mesAnterior, subirEsMalo) {
     if (!(anterior > 0)) { elemento.textContent = ''; elemento.className = 'comparacion'; return; }
@@ -157,24 +252,29 @@ function comparacion(elemento, actual, anterior, mesAnterior, subirEsMalo) {
     elemento.className = `comparacion ${malo ? 'comparacion-mala' : bueno ? 'comparacion-buena' : ''}`;
 }
 
-function renderizarTarjetas(mes) {
-    const mesAnterior = sumarMeses(mes, -1);
-    const personales = personalesDelMes(mes);
-    const anteriores = personalesDelMes(mesAnterior);
+function renderizarTarjetas() {
+    const personales = movimientos.filter(m => !m.apartado && enPeriodo(m));
     const ingresos = sumar(personales.filter(esIngreso));
     const gastos = sumar(personales.filter(m => !esIngreso(m)));
-
     $('ingresos-totales').textContent = formatoImporte(ingresos);
     $('gasto-total').textContent = formatoImporte(gastos);
-    comparacion($('comparacion-ingresos'), ingresos, sumar(anteriores.filter(esIngreso)), mesAnterior, false);
-    comparacion($('comparacion-gastos'), gastos, sumar(anteriores.filter(m => !esIngreso(m))), mesAnterior, true);
-    renderizarBalance(mes, ingresos, gastos, anteriores.length ? sumar(anteriores.filter(esIngreso)) - sumar(anteriores.filter(m => !esIngreso(m))) : null);
+    const uno = mesesVista.length === 1;
+    const pie = uno ? 'Del mes' : 'Del periodo';
+    document.querySelectorAll('#btn-ver-ingresos .total-pie, #btn-ver-personal .total-pie').forEach(p => { p.firstChild.textContent = `${pie} · Ver desglose `; });
+    if (uno) {
+        const mesAnterior = sumarMeses(mesesVista[0], -1);
+        const anteriores = personalesDelMes(mesAnterior);
+        comparacion($('comparacion-ingresos'), ingresos, sumar(anteriores.filter(esIngreso)), mesAnterior, false);
+        comparacion($('comparacion-gastos'), gastos, sumar(anteriores.filter(m => !esIngreso(m))), mesAnterior, true);
+    } else {
+        ['comparacion-ingresos', 'comparacion-gastos'].forEach(id => { $(id).textContent = ''; $(id).className = 'comparacion'; });
+    }
 
-    // Una tarjeta por apartado
+    // Una tarjeta por apartado (los acumulados suman todo hasta el último mes elegido)
     const contenedor = $('totales-gastos');
     contenedor.querySelectorAll('.tarjeta-apartado').forEach(t => t.remove());
     obtenerApartados().forEach((apartado, indice) => {
-        const lista = movimientosApartado(apartado, mes);
+        const lista = movimientosDeApartado(apartado);
         const saldo = sumar(lista.filter(m => !esIngreso(m))) - sumar(lista.filter(esIngreso));
         const [color, suave] = COLORES_APARTADO[indice % COLORES_APARTADO.length];
         const tarjeta = document.createElement('div');
@@ -188,82 +288,19 @@ function renderizarTarjetas(mes) {
                 <h3>${escaparHTML(apartado.nombre)}</h3>
             </div>
             <p class="total-importe">${formatoEuros(saldo)}</p>
-            <span class="total-pie">${apartado.acumulado ? 'Acumulado' : 'Del mes'} · Ver desglose ${ICONO.flecha}</span>`;
+            <span class="total-pie">${apartado.acumulado ? 'Acumulado' : pie} · Ver desglose ${ICONO.flecha}</span>`;
         tarjeta.addEventListener('click', () => abrirDetalle({ tipo: 'apartado', id: apartado.id }));
         contenedor.appendChild(tarjeta);
     });
 }
 
-// Cifra principal: ingresos − gasto personal, y una barra con el gasto de cada categoría
-// sobre los ingresos (o sobre el gasto, si se ha gastado más de lo ingresado)
-// balanceAnterior: el del mes anterior, o null si ese mes no tiene movimientos
-function renderizarBalance(mes, ingresos, gastos, balanceAnterior) {
-    const balance = ingresos - gastos;
-    const texto = formatoNumero(balance);
-    const coma = texto.lastIndexOf(',');
-    const cifra = $('balance-cifra');
-    cifra.innerHTML = modoDiscreto()
-        ? `${IMPORTE_OCULTO}<span> €</span>`
-        : `${escaparHTML(texto.substring(0, coma).replace('-', '−'))}<span>${escaparHTML(texto.substring(coma))} €</span>`;
-    cifra.classList.toggle('negativo', balance < 0);
-
-    // Comparación con el mes anterior: "▲ 120,00 € más que en octubre"
-    const comparacionBalance = $('balance-comparacion');
-    const diferencia = balanceAnterior === null ? 0 : balance - balanceAnterior;
-    const mesAnterior = nombreMesLargo(sumarMeses(mes, -1)).split(' ')[0].toLowerCase();
-    if (balanceAnterior === null) {
-        comparacionBalance.textContent = '';
-    } else if (Math.abs(diferencia) < 0.005) {
-        comparacionBalance.textContent = `Igual que en ${mesAnterior}`;
-    } else {
-        comparacionBalance.textContent = `${diferencia > 0 ? '▲' : '▼'} ${formatoEuros(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en ${mesAnterior}`;
-    }
-    comparacionBalance.className = `balance-comparacion ${balanceAnterior === null || Math.abs(diferencia) < 0.005 ? '' : diferencia > 0 ? 'comparacion-buena' : 'comparacion-mala'}`;
-
-    const base = Math.max(ingresos, gastos);
-    $('balance-barra').innerHTML = base > 0 ? Object.entries(gastoPorCategoria(mes))
-        .sort((a, b) => b[1] - a[1])
-        .map(([nombre, valor]) => `<i style="width:${(valor / base) * 100}%;background:${colorSerieCategoria(nombre)}" title="${escaparHTML(nombre)}"></i>`)
-        .join('') : '';
-
-    $('balance-texto').textContent = ingresos > 0
-        ? `Has gastado el ${formatoPorcentaje((gastos / ingresos) * 100, 0)} de tus ingresos del mes`
-        : gastos > 0 ? 'Aún no has apuntado ingresos este mes' : 'Aún no hay movimientos este mes';
+// Movimientos de un apartado en el periodo: acumulado, todo hasta el último mes; si no, los meses elegidos
+function movimientosDeApartado(apartado) {
+    const ultimo = mesesVista[mesesVista.length - 1];
+    return movimientos.filter(m => m.apartado === apartado.id && (apartado.acumulado ? mesDe(m) <= ultimo : enPeriodo(m)));
 }
 
-// --- ANÁLISIS (gráficos) ---
-// Se puede analizar lo personal, cada apartado (mes a mes, aunque sea acumulado) o todo junto.
-
-const AMBITO_PERSONAL = 'personal';
-const AMBITO_TODO = 'todo';
-
-// El ámbito guardado, si sigue existiendo (un apartado borrado vuelve a "Personal")
-function ambitoActual() {
-    if (ambitoAnalisis === AMBITO_PERSONAL || ambitoAnalisis === AMBITO_TODO || apartadoPorId(ambitoAnalisis)) return ambitoAnalisis;
-    return AMBITO_PERSONAL;
-}
-
-// Movimientos de un ámbito en un mes. En los apartados, solo los de ese mes (no el acumulado)
-function movimientosDelAmbito(ambito, mes) {
-    if (ambito === AMBITO_PERSONAL) return personalesDelMes(mes);
-    if (ambito === AMBITO_TODO) return movimientos.filter(m => mesDe(m) === mes);
-    return movimientosApartado({ ...apartadoPorId(ambito), acumulado: false }, mes);
-}
-
-const gastosDelAmbito = (ambito, mes) => movimientosDelAmbito(ambito, mes).filter(m => !esIngreso(m));
-
-// "diciembre" este año; "diciembre de 2025" otros años
-function mesEnTexto(mes) {
-    const [anio] = mes.split('-');
-    const nombre = nombreMesLargo(mes).split(' ')[0].toLowerCase();
-    return anio === obtenerMesActual().substring(0, 4) ? nombre : `${nombre} de ${anio}`;
-}
-
-function textoSinGastos(ambito, mes) {
-    if (ambito === AMBITO_PERSONAL) return `No hay gastos personales en ${mesEnTexto(mes)}`;
-    if (ambito === AMBITO_TODO) return `No hay gastos en ${mesEnTexto(mes)}`;
-    return `No hay gastos de ${escaparHTML(apartadoPorId(ambito).nombre)} en ${mesEnTexto(mes)}`;
-}
+// --- FILAS DE MOVIMIENTOS (Lista, Calendario y desglose) ---
 
 // Color de un apartado: el mismo que su tarjeta
 function colorApartado(id) {
@@ -271,231 +308,65 @@ function colorApartado(id) {
     return indice >= 0 ? COLORES_APARTADO[indice % COLORES_APARTADO.length][0] : 'var(--serie-otros)';
 }
 
-// Trozos del gráfico de categorías. En "Todo", cada apartado es un único trozo con su nombre y su color,
-// para que sus categorías no se mezclen con las personales.
-function elementosCategorias(ambito, mes) {
-    const grupos = new Map();
-    gastosDelAmbito(ambito, mes).forEach(m => {
-        const apartado = ambito === AMBITO_TODO && m.apartado ? apartadoPorId(m.apartado) : null;
-        const clave = apartado ? `apartado:${apartado.id}` : `categoria:${m.categoria || 'Otros'}`;
-        if (!grupos.has(clave)) {
-            grupos.set(clave, apartado
-                ? { nombre: apartado.nombre, total: 0, color: colorApartado(apartado.id) }
-                : { nombre: m.categoria || 'Otros', total: 0, color: colorSerieCategoria(m.categoria || 'Otros') });
-        }
-        grupos.get(clave).total += importe(m);
-    });
-    return [...grupos.values()];
-}
-
-// Nombres de la gráfica de 12 meses: en un apartado los ingresos son devoluciones (p. ej. Bizum del Hogar)
-// y en vez de ahorro se muestra el saldo (lo gastado menos lo devuelto), como en su desglose
-function textosEvolucion(ambito) {
-    if (ambito === AMBITO_PERSONAL) return {};
-    if (ambito === AMBITO_TODO) return { ingresos: 'Ingresos y devoluciones' };
-    return { ingresos: 'Devoluciones', saldo: (ingresos, gastos) => `Saldo ${formatoEuros(gastos - ingresos)}` };
-}
-
-function pintarSelectorAmbito(ambito) {
-    const opciones = [
-        { valor: AMBITO_PERSONAL, nombre: 'Personal' },
-        ...obtenerApartados().map(a => ({ valor: a.id, nombre: a.nombre })),
-        { valor: AMBITO_TODO, nombre: 'Todo' }
-    ];
-    const selector = $('selector-ambito-analisis');
-    selector.innerHTML = opciones.map(o => `<button type="button" data-ambito="${escaparHTML(o.valor)}" class="${o.valor === ambito ? 'activo' : ''}" aria-pressed="${o.valor === ambito}">${escaparHTML(o.nombre)}</button>`).join('');
-    selector.querySelectorAll('button').forEach(boton => boton.addEventListener('click', () => {
-        ambitoAnalisis = boton.getAttribute('data-ambito');
-        try { localStorage.setItem('ambitoAnalisisGastos', ambitoAnalisis); } catch (error) { /* sin acceso */ }
-        if (diaFiltrado) filtrarPorDia(null); // el día elegido era de otro ámbito
-        renderizarAnalisis(inputMes.value);
-    }));
-    // Que el elegido quede a la vista si los chips se desplazan de lado
-    const activo = selector.querySelector('button.activo');
-    if (activo && selector.scrollWidth > selector.clientWidth) {
-        selector.scrollLeft = Math.max(0, activo.offsetLeft - (selector.clientWidth - activo.offsetWidth) / 2);
-    }
-}
-
-// Aviso en los apartados acumulados: el análisis es solo de ese mes
-function notaAcumulado(ambito, mes) {
-    const apartado = ambito !== AMBITO_PERSONAL && ambito !== AMBITO_TODO ? apartadoPorId(ambito) : null;
-    if (!apartado || !apartado.acumulado) return '';
-    const texto = modoAnalisis === 'meses'
-        ? `Cada mes, solo lo de ese mes. La tarjeta de ${escaparHTML(apartado.nombre)} suma todo hasta ${mesEnTexto(mes)}.`
-        : `Solo ${mesEnTexto(mes)}. La tarjeta de ${escaparHTML(apartado.nombre)} suma todo hasta ${mesEnTexto(mes)}.`;
-    return `<p class="nota-analisis">${texto}</p>`;
-}
-
-function renderizarAnalisis(mes) {
-    document.querySelectorAll('#selector-analisis button').forEach(btn => {
-        const activo = btn.getAttribute('data-modo') === modoAnalisis;
-        btn.classList.toggle('activo', activo);
-        btn.setAttribute('aria-pressed', activo);
-    });
-    const ambito = ambitoActual();
-    pintarSelectorAmbito(ambito);
-    const contenedor = $('grafico-gastos');
-    const nota = notaAcumulado(ambito, mes);
-
-    if (modoAnalisis === 'calendario') {
-        contenedor.innerHTML = dibujarCalendario(mes, ambito) + nota;
-        contenedor.querySelectorAll('.cal-dia[data-fecha]').forEach(boton => boton.addEventListener('click', () => {
-            const fecha = boton.getAttribute('data-fecha');
-            filtrarPorDia(fecha === diaFiltrado ? null : fecha);
-        }));
-        return;
-    }
-
-    if (modoAnalisis === 'categorias') {
-        const lista = elementosCategorias(ambito, mes);
-        const total = lista.reduce((suma, e) => suma + e.total, 0);
-        if (total <= 0) {
-            contenedor.innerHTML = `<p class="estado-vacio">${textoSinGastos(ambito, mes)}.</p>` + nota;
-            return;
-        }
-        // El color sigue a la categoría (su posición en la lista de categorías), no a su importe
-        const elementos = agruparOtros(lista
-            .map(e => ({ ...e, porcentaje: (e.total / total) * 100 }))
-            .sort((a, b) => b.total - a.total));
-        contenedor.innerHTML = dibujarTarta(elementos, total, escaparHTML, ['categoría', 'categorías']) + nota;
-        conectarInteraccion(contenedor, elementos);
-        return;
-    }
-
-    const meses = [];
-    for (let i = 11; i >= 0; i--) {
-        const m = sumarMeses(mes, -i);
-        const delMes = movimientosDelAmbito(ambito, m);
-        meses.push({ mes: m, etiqueta: nombreMesCorto(m), ingresos: sumar(delMes.filter(esIngreso)), gastos: sumar(delMes.filter(x => !esIngreso(x))) });
-    }
-    const textos = textosEvolucion(ambito);
-    contenedor.innerHTML = dibujarEvolucionMensual(meses, textos) + nota;
-    conectarEvolucion(contenedor, meses, textos);
-}
-
-// --- CALENDARIO (modo de Análisis) ---
-// Los mismos datos que "Categorías": gastos del ámbito en el mes, así que la suma de los días coincide.
-
-function gastoPorDia(mes, ambito) {
-    const totales = {};
-    gastosDelAmbito(ambito, mes).forEach(m => { totales[m.fecha] = (totales[m.fecha] || 0) + importe(m); });
-    return totales;
-}
-
-// Importe corto para que quepa en la casilla (el exacto va en el title)
-function importeCorto(valor) {
-    if (modoDiscreto()) return '•••';
-    if (valor >= 10000) return `${formatoNumero(valor / 1000, 0)}k`;
-    return formatoNumero(valor, valor >= 100 || Number.isInteger(valor) ? 0 : 2).replace(/,00$/, '');
-}
-
-const DIAS_CABECERA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const TONOS_CALENDARIO = 4;
-
-function dibujarCalendario(mes, ambito) {
-    const [anio, numMes] = mes.split('-').map(Number);
-    const diasDelMes = new Date(anio, numMes, 0).getDate();
-    const hueco = (new Date(anio, numMes - 1, 1).getDay() + 6) % 7; // lunes = 0
-    const hoy = obtenerFechaHoy();
-    const totales = gastoPorDia(mes, ambito);
-    const maximo = Math.max(0, ...Object.values(totales));
-    const total = Object.values(totales).reduce((a, b) => a + b, 0);
-
-    const casillas = [];
-    for (let i = 0; i < hueco; i++) casillas.push('<span class="cal-dia cal-vacio" aria-hidden="true"></span>');
-    for (let dia = 1; dia <= diasDelMes; dia++) {
-        const fecha = `${mes}-${String(dia).padStart(2, '0')}`;
-        const gastado = totales[fecha] || 0;
-        const futuro = fecha > hoy;
-        // Tono de 1 a 4 según lo gastado frente al día que más se gastó del mes
-        const tono = gastado > 0 ? Math.max(1, Math.ceil((gastado / maximo) * TONOS_CALENDARIO)) : 0;
-        const clases = ['cal-dia', futuro && !gastado ? 'cal-futuro' : '', fecha === hoy ? 'cal-hoy' : '', fecha === diaFiltrado ? 'cal-elegido' : '', tono ? `cal-tono-${tono}` : ''].filter(Boolean).join(' ');
-        const texto = futuro && !gastado ? '' : gastado > 0 ? importeCorto(gastado) : '—';
-        const descripcion = `${etiquetaDia(fecha, true)}: ${gastado > 0 ? formatoEuros(gastado) : futuro ? 'aún no ha llegado' : 'sin gasto'}`;
-        casillas.push(`<button type="button" class="${clases}" data-fecha="${fecha}" title="${descripcion}" aria-label="${descripcion}" aria-pressed="${fecha === diaFiltrado}">
-            <span class="cal-num">${dia}</span><span class="cal-importe">${texto}</span></button>`);
-    }
-    const diasConGasto = Object.values(totales).filter(v => v > 0).length;
-    return `<div class="calendario-gastos">
-        <div class="cal-semana" aria-hidden="true">${DIAS_CABECERA.map(d => `<span>${d}</span>`).join('')}</div>
-        <div class="cal-rejilla">${casillas.join('')}</div>
-        <div class="cal-pie">
-            <span>${total > 0 ? `<b>${formatoEuros(total)}</b> en ${diasConGasto} ${diasConGasto === 1 ? 'día' : 'días'}` : textoSinGastos(ambito, mes)}</span>
-            <span class="cal-leyenda" aria-hidden="true">Menos${[1, 2, 3, 4].map(t => `<i class="cal-tono-${t}"></i>`).join('')}Más</span>
-        </div>
-    </div>`;
-}
-
-// Al elegir un día del calendario, el historial se filtra por el día, por el ámbito del Análisis y por
-// Tipo: Gastos, para que la lista sume lo mismo que el día. Al quitar el día se deshacen esos filtros
-// (solo si siguen como los dejó el calendario).
-let filtrosDelDia = null; // { ambito, tipo, ambitoAntes, tipoAntes }
-
-function soltarFiltrosDelDia() {
-    if (!filtrosDelDia) return;
-    const selectAmbito = $('filtro-mov-ambito');
-    const selectTipo = $('filtro-mov-tipo');
-    if (selectAmbito.value === filtrosDelDia.ambito) selectAmbito.value = filtrosDelDia.ambitoAntes;
-    if (selectTipo.value === filtrosDelDia.tipo) selectTipo.value = filtrosDelDia.tipoAntes;
-    filtrosDelDia = null;
-}
-
-// Elegir (o quitar) el día con el que se filtra el historial
-function filtrarPorDia(fecha) {
-    soltarFiltrosDelDia();
-    diaFiltrado = fecha;
-    if (fecha) {
-        const ambito = ambitoActual();
-        const selectAmbito = $('filtro-mov-ambito');
-        const selectTipo = $('filtro-mov-tipo');
-        filtrosDelDia = { ambito: ambito === AMBITO_TODO ? '' : ambito, tipo: 'gasto', ambitoAntes: selectAmbito.value, tipoAntes: selectTipo.value };
-        selectAmbito.value = filtrosDelDia.ambito;
-        selectTipo.value = filtrosDelDia.tipo;
-        // Se abre el historial si estaba plegado
-        $('contenedor-acordeon').classList.add('abierto');
-        $('icono-flecha').style.transform = 'rotate(180deg)';
-    }
-    if (modoAnalisis === 'calendario') renderizarAnalisis(inputMes.value);
-    pintarFiltros();
-    renderizarHistorial(inputMes.value);
-}
-
-// --- HISTORIAL CON FILTROS ---
-
-// Color de una categoría de gasto: el mismo que en el gráfico de Análisis
-function colorSerieCategoria(nombre) {
-    const indice = obtenerCategorias('gasto').indexOf(nombre);
-    return indice >= 0 && indice < 8 ? `var(--serie-${indice + 1})` : 'var(--serie-otros)';
-}
-
-const colorMovimiento = m => esIngreso(m) ? 'var(--ingreso)' : colorSerieCategoria(m.categoria || 'Otros');
-
-// Un movimiento: al tocarlo se edita y deslizándolo hacia la izquierda aparece "Eliminar"
-function filaMovimiento(m, indice) {
+// Color y nombre del "grupo" de un movimiento: su grupo de gasto, "Ingreso" o su apartado
+function grupoVisible(m) {
     const apartado = m.apartado ? apartadoPorId(m.apartado) : null;
-    const nombreCategoria = !apartado || (m.categoria && m.categoria !== apartado.nombre) ? m.categoria || 'Otros' : '';
-    const categoria = escaparHTML([nombreCategoria, m.subcategoria].filter(Boolean).join(' · '));
+    if (apartado) return { nombre: apartado.nombre, color: colorApartado(apartado.id) };
+    if (esIngreso(m)) return { nombre: 'Ingreso', color: 'var(--ingreso)' };
+    const grupo = grupoPorId(grupoDeMovimiento(m));
+    return grupo ? { nombre: grupo.nombre, color: grupo.color } : { nombre: '', color: 'var(--serie-otros)' };
+}
+
+// Un movimiento: tocarlo lo edita; deslizándolo a la izquierda aparecen Duplicar, Editar y Eliminar
+function filaMovimiento(m, indice) {
+    const grupo = grupoVisible(m);
+    const categoria = m.categoria || 'Otros';
+    const nombreCategoria = m.subcategoria ? `${categoria} › ${m.subcategoria}` : categoria;
+    const linea = [nombreCategoria !== grupo.nombre ? nombreCategoria : '', grupo.nombre].filter(Boolean).join(' · ');
+    const ingreso = esIngreso(m);
     return `
-        <div class="mov" data-indice="${indice}">
-            <div class="mov-acciones">
+        <div class="mov" data-indice="${indice}" data-ancho-acciones="216">
+            <div class="mov-acciones g-mov-acciones">
+                <button type="button" class="mov-accion mov-accion-duplicar" data-accion="duplicar" data-indice="${indice}" tabindex="-1">${ICONO.duplicar}<span>Duplicar</span></button>
+                <button type="button" class="mov-accion mov-accion-editar" data-accion="editar" data-indice="${indice}" tabindex="-1">${ICONO.editar}<span>Editar</span></button>
                 <button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${indice}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button>
             </div>
-            <button type="button" class="mov-fila" title="Editar (desliza a la izquierda para eliminar)">
-                <span class="mov-icono" style="--color-categoria:${colorMovimiento(m)}" aria-hidden="true">${iconoCategoria(m.categoria || 'Otros')}</span>
-                <span class="mov-texto">
-                    <b>${escaparHTML(m.concepto || 'Sin concepto')}</b>
-                    <small>${categoria}${apartado ? `<span class="pildora pildora-apartado">${escaparHTML(apartado.nombre)}</span>` : ''}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
+            <button type="button" class="mov-fila g-mov-fila" title="Editar (desliza a la izquierda para más opciones)">
+                <span class="g-mov-icono" style="--color-grupo:${grupo.color}" aria-hidden="true">${iconoCategoria(categoria)}</span>
+                <span class="mov-texto g-mov-texto">
+                    <b>${escaparHTML(m.concepto || nombreCategoria)}</b>
+                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${escaparHTML(linea)}</span>${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
                     ${m.nota ? `<small class="nota-movimiento">${escaparHTML(m.nota)}</small>` : ''}
                 </span>
-                <span class="mov-importe ${esIngreso(m) ? 'monto-positivo' : ''}">${esIngreso(m) ? '+' : '−'}${formatoEuros(importe(m))}</span>
+                <span class="mov-importe g-mov-importe${ingreso ? ' g-importe-ingreso' : ''}">${ingreso ? '+' : '−'}${formatoEuros(importe(m))}</span>
             </button>
         </div>`;
 }
 
-// filas: [{ m, indice }] ya ordenadas de la más reciente a la más antigua.
-// Cada día lleva a la derecha lo gastado (e ingresado) ese día entre los movimientos de la lista.
-function listaPorDias(filas, conMes) {
+function fechaRelativa(dias) {
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() + dias);
+    return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+}
+
+// "Hoy · viernes 5", "Ayer · jueves 4" o "Sáb 28 nov"
+function tituloDia(fecha) {
+    const [a, mm, d] = fecha.split('-').map(Number);
+    const semana = DIAS_LARGOS[new Date(a, mm - 1, d).getDay()];
+    if (fecha === fechaRelativa(0)) return `Hoy · ${semana} ${d}`;
+    if (fecha === fechaRelativa(-1)) return `Ayer · ${semana} ${d}`;
+    return etiquetaDia(fecha, true);
+}
+
+// "Sábado 28 de noviembre"
+function fechaLarga(fecha) {
+    const [a, mm, d] = fecha.split('-').map(Number);
+    const semana = DIAS_LARGOS[new Date(a, mm - 1, d).getDay()];
+    return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${d} de ${MESES_NOMBRE[mm - 1].toLowerCase()}${a !== new Date().getFullYear() ? ` de ${a}` : ''}`;
+}
+
+// filas: [{ m, indice }] de la más reciente a la más antigua, agrupadas por día con lo que suma cada día
+function listaPorDias(filas) {
     const dias = [];
     filas.forEach(fila => {
         const fecha = fila.m.fecha || obtenerFechaHoy();
@@ -507,10 +378,10 @@ function listaPorDias(filas, conMes) {
         const ingresado = sumar(delDia.filter(({ m }) => esIngreso(m)).map(({ m }) => m));
         const totales = [
             gastado > 0 ? `<span>−${formatoEuros(gastado)}</span>` : '',
-            ingresado > 0 ? `<span class="monto-positivo">+${formatoEuros(ingresado)}</span>` : ''
+            ingresado > 0 ? `<span class="g-importe-ingreso">+${formatoEuros(ingresado)}</span>` : ''
         ].join('');
         return `<div class="mov-dia">
-            <h4 class="mov-dia-titulo"><span>${etiquetaDia(fecha, conMes)}</span><span class="mov-dia-total">${totales}</span></h4>
+            <h4 class="mov-dia-titulo"><span>${tituloDia(fecha)}</span><span class="mov-dia-total">${totales}</span></h4>
             ${delDia.map(({ m, indice }) => filaMovimiento(m, indice)).join('')}
         </div>`;
     }).join('');
@@ -520,10 +391,14 @@ function conectarAcciones(contenedor) {
     conectarFilasDeslizables(contenedor, {
         alTocar: indice => { ayudas.cerrarModal(modalDetalle); abrirFormularioGasto({ indice }); },
         alAccion: (accion, indice) => {
-            if (accion === 'eliminar') eliminarMovimiento(indice);
+            if (accion === 'editar') { ayudas.cerrarModal(modalDetalle); abrirFormularioGasto({ indice }); }
+            if (accion === 'duplicar') { ayudas.cerrarModal(modalDetalle); abrirFormularioGasto({ plantilla: movimientos[indice] }); }
+            if (accion === 'eliminar' && confirm('¿Eliminar este movimiento?')) eliminarMovimiento(indice);
         }
     });
 }
+
+// --- LISTA ---
 
 function rellenarFiltros() {
     const selectCat = $('filtro-mov-categoria');
@@ -537,61 +412,340 @@ function rellenarFiltros() {
     selectAmbito.innerHTML = '<option value="">Todo</option><option value="personal">Personal</option>' +
         obtenerApartados().map(a => `<option value="${a.id}">${escaparHTML(a.nombre)}</option>`).join('');
     selectAmbito.value = [...selectAmbito.options].some(o => o.value === ambito) ? ambito : '';
+
+    // Cuenta: solo si hay cuentas en Resumen
+    const cuentas = leerDato('cuentas');
+    const selectCuenta = $('filtro-mov-cuenta');
+    const cuenta = selectCuenta.value;
+    selectCuenta.innerHTML = '<option value="">Todas</option>' + cuentas.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)}</option>`).join('');
+    selectCuenta.value = cuentas.some(c => c.id === cuenta) ? cuenta : '';
+    $('grupo-filtro-cuenta').classList.toggle('oculto', !cuentas.length);
     pintarFiltros();
 }
 
 // Botones del panel de filtros (los <select> ocultos guardan el valor)
-const FILTROS_MOV = ['filtro-mov-periodo', 'filtro-mov-tipo', 'filtro-mov-ambito', 'filtro-mov-categoria'];
+const FILTROS_MOV = ['filtro-mov-periodo', 'filtro-mov-tipo', 'filtro-mov-ambito', 'filtro-mov-categoria', 'filtro-mov-cuenta'];
 const pintoresFiltros = [
     chipsDesdeSelect($('filtro-mov-periodo'), $('chips-filtro-periodo')),
     chipsDesdeSelect($('filtro-mov-tipo'), $('chips-filtro-tipo')),
     chipsDesdeSelect($('filtro-mov-ambito'), $('chips-filtro-ambito')),
     chipsDesdeSelect($('filtro-mov-categoria'), $('chips-filtro-categoria'), {
-        color: valor => !valor ? null : obtenerCategorias('ingreso').includes(valor) && !obtenerCategorias('gasto').includes(valor) ? 'var(--ingreso)' : colorSerieCategoria(valor)
-    })
+        color: valor => {
+            if (!valor) return null;
+            if (obtenerCategorias('ingreso').includes(valor) && !obtenerCategorias('gasto').includes(valor)) return 'var(--ingreso)';
+            const grupo = grupoPorId(valor === 'Inversión' ? 'inversion' : grupoDeCategoria(valor));
+            return grupo ? grupo.color : null;
+        }
+    }),
+    chipsDesdeSelect($('filtro-mov-cuenta'), $('chips-filtro-cuenta'))
 ];
 
 function pintarFiltros() {
     pintoresFiltros.forEach(pintar => pintar());
-    const activos = FILTROS_MOV.filter(id => $(id).value).length + (diaFiltrado ? 1 : 0);
-    $('filtro-dia-mov').classList.toggle('oculto', !diaFiltrado);
-    if (diaFiltrado) $('filtro-dia-texto').textContent = etiquetaDia(diaFiltrado, true);
+    const activos = FILTROS_MOV.filter(id => $(id).value).length;
     const contador = $('num-filtros-mov');
     contador.textContent = activos;
     contador.classList.toggle('oculto', activos === 0);
+    $('btn-filtros-mov').classList.toggle('con-filtros', activos > 0);
+    $('btn-filtros-mov').setAttribute('aria-label', activos ? `Filtros (${activos} activos)` : 'Filtros');
     $('btn-quitar-filtros-mov').classList.toggle('oculto', activos === 0);
 }
 
-function renderizarHistorial(mes) {
-    const texto = $('filtro-mov-texto').value.trim().toLowerCase();
+function pintarPildorasGrupos() {
+    if (grupoFiltro && !grupoPorId(grupoFiltro)) grupoFiltro = '';
+    const opciones = [{ id: '', nombre: 'Todos' }, ...obtenerGrupos()];
+    $('g-pildoras-grupos').innerHTML = opciones.map(g => {
+        const activo = g.id === grupoFiltro;
+        return `<button type="button" class="g-pildora${activo ? ' activo' : ''}" data-grupo-filtro="${escaparHTML(g.id)}" aria-pressed="${activo}">${g.color ? `<i class="g-punto" style="background:${g.color}" aria-hidden="true"></i>` : ''}${escaparHTML(g.nombre)}</button>`;
+    }).join('');
+}
+
+function pasaFiltros(m) {
+    const tipo = $('filtro-mov-tipo').value;
     const categoria = $('filtro-mov-categoria').value;
     const ambito = $('filtro-mov-ambito').value;
-    const tipo = $('filtro-mov-tipo').value;
+    const cuenta = $('filtro-mov-cuenta').value;
+    const texto = $('filtro-mov-texto').value.trim().toLowerCase();
+    if (grupoFiltro && (!esSalidaPersonal(m) || grupoDeMovimiento(m) !== grupoFiltro)) return false;
+    if (tipo === 'ingreso' && !esIngreso(m)) return false;
+    if (tipo === 'inversion' && m.tipo !== 'inversion') return false;
+    if (tipo === 'gasto' && (esIngreso(m) || m.tipo === 'inversion')) return false;
+    if (categoria && m.categoria !== categoria) return false;
+    if (ambito === 'personal' && m.apartado) return false;
+    if (ambito && ambito !== 'personal' && m.apartado !== ambito) return false;
+    if (cuenta && m.cuentaId !== cuenta) return false;
+    if (texto && !`${m.concepto || ''} ${m.nota || ''} ${m.categoria || ''} ${m.subcategoria || ''}`.toLowerCase().includes(texto)) return false;
+    return true;
+}
+
+function renderizarLista() {
+    pintarPildorasGrupos();
+    const texto = $('filtro-mov-texto').value.trim();
     // Al buscar se mira en todos los meses: lo normal es querer encontrarlo esté donde esté
     const todos = $('filtro-mov-periodo').value === 'todos' || texto !== '';
-
-    const base = movimientos.map((m, indice) => ({ m, indice })).filter(({ m }) => todos || mesDe(m) === mes);
-    const filtrados = base.filter(({ m }) => {
-        if (diaFiltrado && (m.fecha || obtenerFechaHoy()) !== diaFiltrado) return false;
-        if (tipo && (tipo === 'ingreso') !== esIngreso(m)) return false;
-        if (categoria && m.categoria !== categoria) return false;
-        if (ambito === 'personal' && m.apartado) return false;
-        if (ambito && ambito !== 'personal' && m.apartado !== ambito) return false;
-        if (texto && !`${m.concepto || ''} ${m.nota || ''} ${m.categoria || ''} ${m.subcategoria || ''}`.toLowerCase().includes(texto)) return false;
-        return true;
-    }).sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
-
+    const base = movimientos.map((m, indice) => ({ m, indice })).filter(({ m }) => todos || enPeriodo(m));
+    const filtrados = base.filter(({ m }) => pasaFiltros(m))
+        .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
     const n = base.length;
-    const textoTotal = `${n} ${n === 1 ? 'movimiento' : 'movimientos'}${todos ? ' en total' : ' este mes'}`;
-    $('resumen-historial').textContent = texto
+    const resumen = $('resumen-historial');
+    resumen.textContent = texto
         ? `${filtrados.length} ${filtrados.length === 1 ? 'resultado' : 'resultados'} en todos los meses`
-        : filtrados.length === n ? textoTotal : `${filtrados.length} de ${textoTotal}`;
-
+        : filtrados.length === n ? '' : `${filtrados.length} de ${n} movimientos`;
+    resumen.classList.toggle('oculto', !resumen.textContent);
     const lista = $('lista-gastos');
     lista.innerHTML = filtrados.length
-        ? listaPorDias(filtrados, todos)
-        : `<p class="estado-vacio">${n === 0 ? 'No hay movimientos este mes' : 'Ningún movimiento coincide con el filtro'}</p>`;
+        ? listaPorDias(filtrados)
+        : `<p class="estado-vacio">${n === 0 ? 'No hay movimientos en este periodo' : 'Ningún movimiento coincide con el filtro'}</p>`;
     conectarAcciones(lista);
+}
+
+// --- CALENDARIO ---
+// Lo que sale cada día del gasto personal (gastos e inversiones, sin apartados), como los grupos.
+
+const DIAS_CABECERA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const TONOS_CALENDARIO = 4;
+
+// Importe corto para que quepa en la casilla
+function importeCorto(valor) {
+    if (modoDiscreto()) return '•••';
+    if (valor >= 10000) return `${formatoNumero(valor / 1000, 0)}k`;
+    return formatoNumero(valor, valor >= 100 || Number.isInteger(valor) ? 0 : 2).replace(/,00$/, '');
+}
+
+// Días ya vividos del periodo (el mes en curso, hasta hoy)
+function diasDelPeriodo() {
+    const actual = obtenerMesActual();
+    return mesesVista.reduce((s, mes) => s + (mes < actual ? diasDelMes(mes) : mes === actual ? Number(obtenerFechaHoy().substring(8)) : 0), 0);
+}
+
+function renderizarCalendario() {
+    const totales = {};
+    movimientos.forEach(m => {
+        if (esSalidaPersonal(m) && enPeriodo(m)) totales[m.fecha] = (totales[m.fecha] || 0) + importe(m);
+    });
+    const total = Object.values(totales).reduce((a, b) => a + b, 0);
+    const maximo = Math.max(0, ...Object.values(totales));
+    const dias = diasDelPeriodo();
+    const hoy = obtenerFechaHoy();
+    if (diaElegido && !mesesVista.includes(diaElegido.substring(0, 7))) diaElegido = null;
+
+    const mesHTML = mes => {
+        const [anio, numMes] = mes.split('-').map(Number);
+        const hueco = (new Date(anio, numMes - 1, 1).getDay() + 6) % 7; // lunes = 0
+        const casillas = [];
+        for (let i = 0; i < hueco; i++) casillas.push('<span class="cal-dia cal-vacio" aria-hidden="true"></span>');
+        for (let dia = 1; dia <= diasDelMes(mes); dia++) {
+            const fecha = `${mes}-${String(dia).padStart(2, '0')}`;
+            const gastado = totales[fecha] || 0;
+            const futuro = fecha > hoy;
+            const tono = gastado > 0 ? Math.max(1, Math.ceil((gastado / maximo) * TONOS_CALENDARIO)) : 0;
+            const clases = ['cal-dia', futuro && !gastado ? 'cal-futuro' : '', fecha === hoy ? 'cal-hoy' : '', fecha === diaElegido ? 'cal-elegido' : '', tono ? `cal-tono-${tono}` : ''].filter(Boolean).join(' ');
+            const texto = futuro && !gastado ? '' : gastado > 0 ? importeCorto(gastado) : '—';
+            const descripcion = `${fechaLarga(fecha)}: ${gastado > 0 ? formatoEuros(gastado) : futuro ? 'aún no ha llegado' : 'sin gasto'}`;
+            casillas.push(`<button type="button" class="${clases}" data-fecha="${fecha}" aria-label="${descripcion}" aria-pressed="${fecha === diaElegido}">
+                <span class="cal-num">${dia}</span><span class="cal-importe">${texto}</span></button>`);
+        }
+        return `${mesesVista.length > 1 ? `<h3 class="g-cal-mes">${nombreMes(mes)}</h3>` : ''}
+            <div class="cal-semana" aria-hidden="true">${DIAS_CABECERA.map(d => `<span>${d}</span>`).join('')}</div>
+            <div class="cal-rejilla">${casillas.join('')}</div>`;
+    };
+
+    let detalle = '';
+    if (diaElegido) {
+        const delDia = movimientos.map((m, indice) => ({ m, indice }))
+            .filter(({ m }) => esSalidaPersonal(m) && m.fecha === diaElegido)
+            .sort((a, b) => b.indice - a.indice);
+        detalle = `<section class="g-tarjeta g-cal-detalle" aria-live="polite">
+            <div class="g-cal-detalle-cabecera"><b>${fechaLarga(diaElegido)}</b><span>${formatoEuros(totales[diaElegido] || 0)}</span></div>
+            ${delDia.length ? `<div class="lista-movimientos g-lista">${delDia.map(({ m, indice }) => filaMovimiento(m, indice)).join('')}</div>` : '<p class="estado-vacio">Este día no hay gastos.</p>'}
+        </section>`;
+    }
+
+    const contenedor = $('g-vista-calendario');
+    contenedor.innerHTML = `
+        <div class="g-cifras">
+            <div class="g-cifra"><span>Total</span><b>${formatoEuros(total)}</b></div>
+            <div class="g-cifra"><span>Media al día</span><b>${formatoEuros(dias ? total / dias : 0)}</b></div>
+        </div>
+        <section class="g-tarjeta calendario-gastos">
+            ${mesesVista.map(mesHTML).join('')}
+            <div class="cal-pie"><span class="cal-leyenda" aria-hidden="true">Menos${[1, 2, 3, 4].map(t => `<i class="cal-tono-${t}"></i>`).join('')}Más</span></div>
+        </section>
+        ${detalle}`;
+    contenedor.querySelectorAll('.cal-dia[data-fecha]').forEach(boton => boton.addEventListener('click', () => {
+        const fecha = boton.getAttribute('data-fecha');
+        diaElegido = fecha === diaElegido ? null : fecha;
+        renderizarCalendario();
+        const caja = contenedor.querySelector('.g-cal-detalle');
+        if (caja && caja.scrollIntoView) caja.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }));
+    const lista = contenedor.querySelector('.g-cal-detalle .g-lista');
+    if (lista) conectarAcciones(lista);
+}
+
+// --- 12 MESES ---
+// Barras de los 12 meses hasta el último elegido, apiladas por grupo, con la media y un mensaje.
+
+function mensajeDoceMeses(meses) {
+    const ultimo = meses[meses.length - 1];
+    const enCurso = ultimo.mes === obtenerMesActual();
+    const candidatos = [];
+    obtenerGrupos().forEach(g => {
+        if (!(g.limite > 0)) return;
+        const desde = g.limiteDesde || '';
+        let encima = 0, debajo = 0;
+        for (let i = meses.length - 1; i >= 0 && meses[i].mes >= desde; i--) {
+            if ((meses[i].porGrupo[g.id] || 0) > g.limite + 0.005) { if (debajo) break; encima++; } else { if (encima) break; debajo++; }
+        }
+        if (encima >= 2) candidatos.push({ prioridad: 3, texto: `${g.nombre} lleva ${encima} meses por encima del límite` });
+        if (debajo >= 3) candidatos.push({ prioridad: 2, texto: `En ${g.nombre} llevas ${debajo} meses seguidos por debajo de tu límite` });
+    });
+    const anteriores = meses.slice(0, -1).filter(m => m.total > 0);
+    if (anteriores.length >= 2) {
+        const media = anteriores.reduce((s, m) => s + m.total, 0) / anteriores.length;
+        const diferencia = Math.round(((ultimo.total - media) / media) * 100);
+        if (Math.abs(diferencia) >= 1) {
+            const comparado = `un ${Math.abs(diferencia)} % ${diferencia < 0 ? 'menos' : 'más'} que la media`;
+            candidatos.push({ prioridad: 1, texto: enCurso ? `Este mes llevas ${comparado}` : `En ${nombreMes(ultimo.mes).toLowerCase()} gastaste ${comparado}` });
+        }
+    }
+    candidatos.sort((a, b) => b.prioridad - a.prioridad);
+    return candidatos.length ? candidatos[0].texto : '';
+}
+
+function renderizarDoceMeses() {
+    const fin = mesesVista[mesesVista.length - 1];
+    const meses = [];
+    for (let i = 11; i >= 0; i--) {
+        const mes = sumarMeses(fin, -i);
+        const porGrupo = gastoPorGrupo(movimientos, [mes]);
+        meses.push({ mes, porGrupo, total: Object.values(porGrupo).reduce((a, b) => a + b, 0) });
+    }
+    const conDatos = meses.filter(m => m.total > 0);
+    const contenedor = $('g-vista-meses');
+    if (!conDatos.length) {
+        contenedor.innerHTML = '<section class="g-tarjeta"><p class="estado-vacio">Aún no hay gastos en estos 12 meses.</p></section>';
+        return;
+    }
+    const media = conDatos.reduce((s, m) => s + m.total, 0) / conDatos.length;
+    const maximo = Math.max(...meses.map(m => m.total), media);
+    const grupos = obtenerGrupos().filter(g => meses.some(m => (m.porGrupo[g.id] || 0) > 0));
+    const mensaje = mensajeDoceMeses(meses);
+    const elegidos = new Set(mesesVista);
+    contenedor.innerHTML = `
+        <section class="g-tarjeta g-meses">
+            <div class="g-meses-cabecera"><span>Media al mes</span><b>${formatoEuros(media)}</b></div>
+            <div class="g-barras" role="img" aria-label="${escaparHTML(meses.map(m => `${nombreMes(m.mes)}: ${formatoEuros(m.total)}`).join(', '))}">
+                <i class="g-linea-media" style="bottom:${(media / maximo) * 100}%" aria-hidden="true"></i>
+                ${meses.map((m, i) => {
+                    const ultimo = i === meses.length - 1;
+                    return `<div class="g-barra-col${ultimo ? ' ultimo' : ''}${elegidos.has(m.mes) ? ' elegido' : ''}">
+                        ${ultimo && m.total > 0 ? `<span class="g-barra-valor">${importeCorto(m.total)}</span>` : ''}
+                        <div class="g-barra" style="height:${(m.total / maximo) * 100}%">
+                            ${grupos.filter(g => m.porGrupo[g.id] > 0).reverse().map(g => `<i style="flex-grow:${m.porGrupo[g.id]};background:${g.color}"></i>`).join('')}
+                        </div>
+                    </div>`;
+                }).join('')}
+            </div>
+            <div class="g-barras-meses" aria-hidden="true">${meses.map((m, i) => `<span class="${i === meses.length - 1 ? 'ultimo' : ''}">${MESES_CORTOS_MAY[Number(m.mes.split('-')[1]) - 1].charAt(0)}</span>`).join('')}</div>
+            <ul class="g-leyenda">${grupos.map(g => `<li><i class="g-punto" style="background:${g.color}"></i>${escaparHTML(g.nombre)}</li>`).join('')}</ul>
+        </section>
+        ${mensaje ? `<p class="g-mensaje">${escaparHTML(mensaje)}</p>` : ''}`;
+}
+
+// --- CATEGORÍAS ---
+// Lo personal, cada apartado (mes a mes, aunque sea acumulado) o todo junto, en los meses elegidos.
+
+const AMBITO_PERSONAL = 'personal';
+const AMBITO_TODO = 'todo';
+
+function ambitoActual() {
+    if (ambitoAnalisis === AMBITO_PERSONAL || ambitoAnalisis === AMBITO_TODO || apartadoPorId(ambitoAnalisis)) return ambitoAnalisis;
+    return AMBITO_PERSONAL;
+}
+
+function gastosDelAmbito(ambito) {
+    return movimientos.filter(m => {
+        if (!enPeriodo(m) || esIngreso(m)) return false;
+        if (ambito === AMBITO_PERSONAL) return !m.apartado;
+        if (ambito === AMBITO_TODO) return true;
+        return m.apartado === ambito;
+    });
+}
+
+function pintarSelectorAmbito(ambito) {
+    const opciones = [
+        { valor: AMBITO_PERSONAL, nombre: 'Personal' },
+        ...obtenerApartados().map(a => ({ valor: a.id, nombre: a.nombre })),
+        { valor: AMBITO_TODO, nombre: 'Todo' }
+    ];
+    const selector = $('selector-ambito-analisis');
+    selector.innerHTML = opciones.map(o => `<button type="button" data-ambito="${escaparHTML(o.valor)}" class="${o.valor === ambito ? 'activo' : ''}" aria-pressed="${o.valor === ambito}">${escaparHTML(o.nombre)}</button>`).join('');
+    selector.querySelectorAll('button').forEach(boton => boton.addEventListener('click', () => {
+        ambitoAnalisis = boton.getAttribute('data-ambito');
+        try { localStorage.setItem('ambitoAnalisisGastos', ambitoAnalisis); } catch (error) { /* sin acceso */ }
+        renderizarCategorias();
+    }));
+}
+
+function renderizarCategorias() {
+    const ambito = ambitoActual();
+    pintarSelectorAmbito(ambito);
+    // En "Todo", cada apartado es una sola fila con su nombre y su color
+    const filas = new Map();
+    gastosDelAmbito(ambito).forEach(m => {
+        const apartado = ambito === AMBITO_TODO && m.apartado ? apartadoPorId(m.apartado) : null;
+        const clave = apartado ? `apartado:${apartado.id}` : `categoria:${m.categoria || 'Otros'}`;
+        if (!filas.has(clave)) {
+            const grupo = grupoVisible(m);
+            filas.set(clave, apartado
+                ? { nombre: apartado.nombre, total: 0, color: colorApartado(apartado.id), icono: apartado.id === 'hogar' ? ICONO.hogar : ICONO.apartado, detalle: 'Apartado' }
+                : { nombre: m.categoria || 'Otros', total: 0, color: grupo.color, icono: iconoCategoria(m.categoria || 'Otros'), detalle: m.apartado ? '' : grupo.nombre });
+        }
+        filas.get(clave).total += importe(m);
+    });
+    const lista = [...filas.values()].filter(f => f.total > 0).sort((a, b) => b.total - a.total);
+    const total = lista.reduce((s, f) => s + f.total, 0);
+    const contenedor = $('grafico-gastos');
+    if (!(total > 0)) {
+        contenedor.innerHTML = '<section class="g-tarjeta"><p class="estado-vacio">No hay gastos en este periodo.</p></section>';
+        return;
+    }
+    const maximo = lista[0].total;
+    contenedor.innerHTML = `<section class="g-tarjeta g-categorias">
+        <div class="g-meses-cabecera"><span>Total</span><b>${formatoEuros(total)}</b></div>
+        <ul class="g-cat-lista">${lista.map(f => `
+            <li class="g-cat-fila">
+                <span class="g-mov-icono" style="--color-grupo:${f.color}" aria-hidden="true">${f.icono}</span>
+                <span class="g-cat-texto">
+                    <span class="g-cat-linea"><b>${escaparHTML(f.nombre)}</b><span class="g-cat-importe">${formatoEuros(f.total)}</span></span>
+                    <span class="g-cat-barra" aria-hidden="true"><i style="width:${(f.total / maximo) * 100}%;background:${f.color}"></i></span>
+                    <small>${formatoPorcentaje((f.total / total) * 100, 0)}${f.detalle ? ` · ${escaparHTML(f.detalle)}` : ''}</small>
+                </span>
+            </li>`).join('')}
+        </ul>
+    </section>`;
+}
+
+// --- VISTA ELEGIDA ---
+
+function pintarVista() {
+    document.querySelectorAll('#selector-vista-gastos [data-vista]').forEach(b => {
+        const activo = b.getAttribute('data-vista') === vista;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    VISTAS.forEach(v => $(`g-vista-${v}`).classList.toggle('oculto', v !== vista));
+    if (vista === 'lista') renderizarLista();
+    if (vista === 'calendario') renderizarCalendario();
+    if (vista === 'meses') renderizarDoceMeses();
+    if (vista === 'categorias') renderizarCategorias();
+}
+
+function elegirVista(nueva) {
+    vista = VISTAS.includes(nueva) ? nueva : 'lista';
+    try { localStorage.setItem('vistaGastos', vista); } catch (error) { /* sin acceso */ }
+    pintarVista();
 }
 
 // --- DETALLE (al pulsar una tarjeta) ---
@@ -599,20 +753,21 @@ function renderizarHistorial(mes) {
 function abrirDetalle(detalle) {
     detalleAbierto = detalle;
     const mes = inputMes.value;
+    const periodo = mesesVista.length === 1 ? nombreMesLargo(mes) : textoPeriodo();
     let titulo, lista, resumen;
 
     if (detalle.tipo === 'apartado') {
         const apartado = apartadoPorId(detalle.id);
         if (!apartado) return;
-        lista = movimientosApartado(apartado, mes);
+        lista = movimientosDeApartado(apartado);
         const gastos = sumar(lista.filter(m => !esIngreso(m)));
         const devoluciones = sumar(lista.filter(esIngreso));
-        titulo = `${apartado.nombre} · ${apartado.acumulado ? `hasta ${nombreMesLargo(mes)}` : nombreMesLargo(mes)}`;
+        titulo = `${apartado.nombre} · ${apartado.acumulado ? `hasta ${nombreMesLargo(mes)}` : periodo}`;
         resumen = [[apartado.acumulado ? 'Gastos acumulados' : 'Gastos', gastos], ['Devoluciones', devoluciones], ['Saldo', gastos - devoluciones]];
     } else {
         const ingresos = detalle.tipo === 'ingresos';
-        lista = personalesDelMes(mes).filter(m => esIngreso(m) === ingresos);
-        titulo = `${ingresos ? 'Ingresos' : 'Gasto personal'} · ${nombreMesLargo(mes)}`;
+        lista = movimientos.filter(m => !m.apartado && enPeriodo(m) && esIngreso(m) === ingresos);
+        titulo = `${ingresos ? 'Ingresos' : 'Gasto personal'} · ${periodo}`;
         const porCategoria = {};
         lista.forEach(m => { porCategoria[m.categoria || 'Otros'] = (porCategoria[m.categoria || 'Otros'] || 0) + importe(m); });
         resumen = Object.entries(porCategoria).sort((a, b) => b[1] - a[1]);
@@ -623,9 +778,8 @@ function abrirDetalle(detalle) {
     $('resumen-categorias').innerHTML = resumen.map(([nombre, valor]) => `<span class="resumen-badge">${escaparHTML(nombre)}: ${formatoEuros(valor)}</span>`).join('');
     const filas = lista.map(m => ({ m, indice: movimientos.indexOf(m) }))
         .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
-    const variosMeses = new Set(filas.map(({ m }) => mesDe(m))).size > 1;
     const cuerpo = $('lista-detalle');
-    cuerpo.innerHTML = filas.length ? listaPorDias(filas, variosMeses) : '<p class="estado-vacio">No hay movimientos</p>';
+    cuerpo.innerHTML = filas.length ? listaPorDias(filas) : '<p class="estado-vacio">No hay movimientos</p>';
     conectarAcciones(cuerpo);
     ayudas.abrirModal(modalDetalle);
 }
@@ -676,8 +830,8 @@ export function abrirFormularioGasto(opciones = {}) {
 
 function trasCambiarMovimientos(mesVisible) {
     guardar();
-    if (mesVisible) inputMes.value = mesVisible;
-    renderizarGastos();
+    // Si lo guardado es de un mes que no se está viendo, se pasa a ese mes
+    if (mesVisible && !mesesVista.includes(mesVisible)) elegirMesesGastos([mesVisible]); else renderizarGastos();
     ayudas.alCambiar();
 }
 
@@ -708,24 +862,23 @@ function quitarMovimiento(movimiento) {
 
 // Desde Resumen ("En qué se ha ido"): Gastos en el mismo periodo (y, si se da, filtrado por ese grupo)
 export function mostrarGastos({ meses = [], grupo = '' } = {}) {
-    if (meses.length) inputMes.value = meses[meses.length - 1];
-    renderizarGastos();
+    grupoFiltro = grupo && grupoPorId(grupo) ? grupo : '';
+    vista = 'lista';
+    try { localStorage.setItem('vistaGastos', vista); } catch (error) { /* sin acceso */ }
+    elegirMesesGastos(meses.length ? meses : mesesVista);
+    window.scrollTo(0, 0);
 }
 
 // --- PINTAR TODO ---
 
 export function renderizarGastos() {
+    // Si alguien ha cambiado el mes del input oculto (Resumen, al guardar…), se sigue a ese mes
     const mes = inputMes.value || obtenerMesActual();
-    if (diaFiltrado && diaFiltrado.substring(0, 7) !== mes) { soltarFiltrosDelDia(); diaFiltrado = null; } // al cambiar de mes se quita el día
-    tituloMes.textContent = nombreMesLargo(mes);
-    // Con el.animate la animación solo se ve al pintar: una clase de CSS se repetiría cada vez que se vuelve a la pestaña
-    [tituloMes, $('totales-gastos'), document.querySelector('.balance-mes')].forEach(el => {
-        el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 350, easing: 'ease-out' });
-    });
-    renderizarTarjetas(mes);
-    renderizarAnalisis(mes);
+    if (mesesVista[mesesVista.length - 1] !== mes) mesesVista = [mes];
+    pintarPeriodo();
+    renderizarTarjetas();
     rellenarFiltros();
-    renderizarHistorial(mes);
+    pintarVista();
     if (ayudas.alCambiar) ayudas.alCambiar();
 }
 
@@ -1073,8 +1226,9 @@ export function hojasExcelGastos(rango = null) {
 // --- INICIO ---
 
 function cambiarMes(incremento) {
-    inputMes.value = sumarMeses(inputMes.value || obtenerMesActual(), incremento);
-    renderizarGastos();
+    if (mesesVista.length !== 1) return;
+    const nuevo = sumarMeses(mesesVista[0], incremento);
+    if (nuevo <= obtenerMesActual()) elegirMesesGastos([nuevo]);
 }
 
 export function iniciarGastos(funcionesAyuda) {
@@ -1088,9 +1242,8 @@ export function iniciarGastos(funcionesAyuda) {
         localStorage.setItem('migracionApartados', '1');
     }
 
-    // Cambiar de mes: flechas, selector y deslizar sobre el título
-    $('btn-mes-anterior').addEventListener('click', () => cambiarMes(-1));
-    $('btn-mes-siguiente').addEventListener('click', () => cambiarMes(1));
+    // Periodo: flechas, panel de meses y deslizar sobre la cabecera
+    conectarPeriodo();
     inputMes.addEventListener('change', renderizarGastos);
     let inicioX = null;
     const zona = $('zona-swipe-mes');
@@ -1106,52 +1259,43 @@ export function iniciarGastos(funcionesAyuda) {
     $('btn-ver-personal').addEventListener('click', () => abrirDetalle({ tipo: 'personal' }));
     $('btn-ver-ingresos').addEventListener('click', () => abrirDetalle({ tipo: 'ingresos' }));
 
-    // Desplegables
-    [['cabecera-historial', 'contenedor-acordeon', 'icono-flecha']].forEach(([cabecera, contenedor, flecha]) => {
-        $(cabecera).addEventListener('click', () => {
-            const abierto = $(contenedor).classList.toggle('abierto');
-            $(flecha).style.transform = abierto ? 'rotate(180deg)' : 'rotate(0deg)';
-        });
-    });
+    // Vistas
+    document.querySelectorAll('#selector-vista-gastos [data-vista]').forEach(b => b.addEventListener('click', () => elegirVista(b.getAttribute('data-vista'))));
 
-    // Filtros del historial
-    $('filtro-mov-texto').addEventListener('input', () => renderizarHistorial(inputMes.value));
-    FILTROS_MOV.forEach(id => $(id).addEventListener('change', () => { pintarFiltros(); renderizarHistorial(inputMes.value); }));
+    // Buscar
+    $('btn-buscar-gastos').addEventListener('click', () => {
+        const abrir = $('g-buscador').classList.contains('oculto');
+        $('g-buscador').classList.toggle('oculto', !abrir);
+        $('btn-buscar-gastos').setAttribute('aria-expanded', String(abrir));
+        $('btn-buscar-gastos').classList.toggle('activo', abrir);
+        if (abrir) {
+            if (vista !== 'lista') elegirVista('lista');
+            $('filtro-mov-texto').focus();
+        } else if ($('filtro-mov-texto').value) {
+            $('filtro-mov-texto').value = '';
+            renderizarLista();
+        }
+    });
+    $('filtro-mov-texto').addEventListener('input', () => { if (vista !== 'lista') elegirVista('lista'); else renderizarLista(); });
+
+    // Pastillas de grupo y filtros
+    $('g-pildoras-grupos').addEventListener('click', e => {
+        const boton = e.target.closest('[data-grupo-filtro]');
+        if (!boton) return;
+        grupoFiltro = boton.getAttribute('data-grupo-filtro');
+        renderizarLista();
+    });
+    FILTROS_MOV.forEach(id => $(id).addEventListener('change', () => { pintarFiltros(); renderizarLista(); }));
     $('btn-filtros-mov').addEventListener('click', () => {
         const abierto = $('panel-filtros-mov').classList.toggle('oculto') === false;
-        $('btn-filtros-mov').classList.toggle('activo', abierto);
+        $('btn-filtros-mov').classList.toggle('abierto', abierto);
         $('btn-filtros-mov').setAttribute('aria-expanded', String(abierto));
     });
-    // Botón "Totales": muestra u oculta lo gastado e ingresado cada día (oculto al principio; se recuerda)
-    const botonTotales = $('btn-totales-dia');
-    const fijarTotales = ver => {
-        document.documentElement.classList.toggle('ver-totales-dia', ver);
-        botonTotales.classList.toggle('activo', ver);
-        botonTotales.setAttribute('aria-pressed', String(ver));
-    };
-    let verTotales = false;
-    try { verTotales = localStorage.getItem('totalesPorDia') === '1'; } catch (error) { /* sin acceso */ }
-    fijarTotales(verTotales);
-    botonTotales.addEventListener('click', () => {
-        verTotales = !verTotales;
-        fijarTotales(verTotales);
-        try { verTotales ? localStorage.setItem('totalesPorDia', '1') : localStorage.removeItem('totalesPorDia'); } catch (error) { /* sin acceso */ }
-    });
-
     $('btn-quitar-filtros-mov').addEventListener('click', () => {
         FILTROS_MOV.forEach(id => { $(id).value = ''; });
-        filtrosDelDia = null; // ya se han quitado todos
-        filtrarPorDia(null);
+        pintarFiltros();
+        renderizarLista();
     });
-    $('btn-quitar-filtro-dia').addEventListener('click', () => filtrarPorDia(null));
-
-
-    // Análisis
-    document.querySelectorAll('#selector-analisis button').forEach(btn => btn.addEventListener('click', () => {
-        modoAnalisis = btn.getAttribute('data-modo');
-        localStorage.setItem('modoAnalisisGastos', modoAnalisis);
-        renderizarAnalisis(inputMes.value);
-    }));
 
     // Formulario
     iniciarFormularioMovimiento({

@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=57">
-    <link rel="manifest" href="manifest.json?v=57">
+    <link rel="stylesheet" href="css/style.css?v=58">
+    <link rel="manifest" href="manifest.json?v=58">
 </head>
 <body>
 
@@ -171,35 +171,58 @@
       <!-- ================= SECCIÓN GASTOS ================= -->
       <div id="seccion-gastos" class="seccion">
 
-        <!-- Selector de mes -->
-        <div class="selector-mes-contenedor" id="zona-swipe-mes">
-            <button type="button" id="btn-mes-anterior" class="btn-mes" title="Mes anterior" aria-label="Mes anterior">
-                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
-            <div class="mes-centro">
-                <span class="mes-etiqueta">Periodo</span>
-                <div class="mes-titulo-envoltorio">
-                    <input type="month" id="selector-mes-activo" class="input-mes-oculto">
-                    <h1 id="titulo-mes-actual" class="titulo-mes">Cargando mes...</h1>
-                </div>
-            </div>
-            <button type="button" id="btn-mes-siguiente" class="btn-mes" title="Mes siguiente" aria-label="Mes siguiente">
-                <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-        </div>
-
-        <!-- Cifra principal: balance personal del mes y en qué se va -->
-        <section class="balance-mes">
-            <span class="balance-etiqueta">Balance personal del mes</span>
-            <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
+        <!-- Cabecera: título, buscar y ojo del modo discreto -->
+        <div class="g-cabecera" id="zona-swipe-mes">
+            <h1 class="g-titulo">Gastos</h1>
+            <div class="g-cabecera-botones">
+                <button type="button" id="btn-buscar-gastos" class="g-icono-btn" aria-label="Buscar" title="Buscar" aria-expanded="false" aria-controls="g-buscador">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+                <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
                     <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
-            <p class="balance-cifra" id="balance-cifra">0<span>,00 €</span></p>
-            <span class="balance-comparacion" id="balance-comparacion"></span>
-            <div class="balance-barra" id="balance-barra" aria-hidden="true"></div>
-            <span class="balance-texto" id="balance-texto"></span>
-        </section>
+            </div>
+        </div>
+
+        <!-- Periodo: uno o varios meses, como en Resumen (el último elegido se guarda en el input oculto) -->
+        <input type="month" id="selector-mes-activo" class="input-mes-oculto" tabindex="-1" aria-hidden="true">
+        <div class="r-periodo g-periodo" role="group" aria-label="Periodo">
+            <button type="button" id="g-mes-anterior" class="r-periodo-flecha" aria-label="Mes anterior" title="Mes anterior">
+                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" id="g-periodo-boton" class="r-periodo-boton" aria-expanded="false" aria-controls="g-panel-meses">
+                <span id="titulo-mes-actual">Este mes</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button type="button" id="g-mes-siguiente" class="r-periodo-flecha" aria-label="Mes siguiente" title="Mes siguiente">
+                <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+        <div id="g-panel-meses" class="r-tarjeta r-panel-meses oculto">
+            <div class="r-segmentado" role="group" aria-label="Cuántos meses">
+                <button type="button" data-g-modo-meses="uno">Un mes</button>
+                <button type="button" data-g-modo-meses="varios">Varios meses</button>
+            </div>
+            <div class="r-panel-anio">
+                <button type="button" id="g-anio-anterior" class="r-icono-btn" aria-label="Año anterior"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <b id="g-anio-texto">2026</b>
+                <button type="button" id="g-anio-siguiente" class="r-icono-btn" aria-label="Año siguiente"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </div>
+            <p id="g-meses-elegidos" class="r-meses-elegidos oculto"></p>
+            <div id="g-rejilla-meses" class="r-rejilla-meses"></div>
+            <div id="g-acciones-meses" class="r-acciones-meses oculto">
+                <button type="button" id="g-meses-borrar" class="r-btn r-btn-texto">Borrar</button>
+                <button type="button" id="g-meses-cancelar" class="r-btn r-btn-suave">Cancelar</button>
+                <button type="button" id="g-meses-aceptar" class="r-btn r-btn-oscuro">Aceptar</button>
+            </div>
+        </div>
+
+        <!-- Buscar (concepto, categoría o nota) -->
+        <div id="g-buscador" class="g-buscador oculto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="filtro-mov-texto" placeholder="Buscar concepto, categoría o nota" autocomplete="off" aria-label="Buscar concepto, categoría o nota">
+        </div>
 
         <!-- Totales: ingresos, gasto personal y una tarjeta por apartado (Hogar, etc.) -->
         <section class="contenedor-totales" id="totales-gastos">
@@ -227,76 +250,34 @@
             </div>
         </section>
 
-        <!-- Análisis de gastos -->
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta estatica">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta">
-                        <svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                    </span>
-                    <div>
-                        <b>Análisis</b>
-                    </div>
-                </div>
-                <div class="control-segmentado control-pequeno" id="selector-analisis" role="group" aria-label="Tipo de análisis">
-                    <button type="button" data-modo="categorias">Categorías</button>
-                    <button type="button" data-modo="calendario" title="Calendario del mes">Días</button>
-                    <button type="button" data-modo="meses">12 meses</button>
-                </div>
-            </div>
-            <!-- Qué se analiza: Personal, cada apartado o Todo (gastos.js); se desplaza de lado si no cabe -->
-            <div class="chips chips-ambito" id="selector-ambito-analisis" role="group" aria-label="Qué analizar"></div>
-            <div id="grafico-gastos"></div>
-        </section>
 
-        <!-- Historial (desplegable, con filtros) -->
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta" id="cabecera-historial">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta">
-                        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                    </span>
-                    <div>
-                        <b>Historial de movimientos</b>
-                        <small id="resumen-historial">Movimientos del mes seleccionado</small>
-                    </div>
-                </div>
-                <svg id="icono-flecha" class="icono-flecha" viewBox="0 0 24 24" style="transform: rotate(180deg)"><polyline points="6 9 12 15 18 9"/></svg>
+        <!-- Vista: Lista, Calendario, 12 meses o Categorías (se recuerda la última) -->
+        <div class="control-segmentado g-vistas" id="selector-vista-gastos" role="group" aria-label="Vista">
+            <button type="button" data-vista="lista">Lista</button>
+            <button type="button" data-vista="calendario">Calendario</button>
+            <button type="button" data-vista="meses">12 meses</button>
+            <button type="button" data-vista="categorias">Categorías</button>
+        </div>
+
+        <!-- Lista -->
+        <div id="g-vista-lista" class="g-vista">
+            <div class="g-filtros">
+                <div id="g-pildoras-grupos" class="g-pildoras" role="group" aria-label="Grupo"></div>
+                <button type="button" id="btn-filtros-mov" class="g-pildora g-pildora-filtros" aria-expanded="false" aria-controls="panel-filtros-mov">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                    <span>Filtros</span>
+                    <em id="num-filtros-mov" class="oculto">0</em>
+                </button>
             </div>
-            <div id="contenedor-acordeon" class="acordeon-contenido abierto">
-                <div class="acordeon-interior">
-                    <div class="filtros-historial">
-                        <div class="filtros-barra">
-                            <div class="filtro-busqueda">
-                                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                <input type="search" id="filtro-mov-texto" placeholder="Buscar" autocomplete="off" aria-label="Buscar concepto o nota">
-                            </div>
-                            <button type="button" id="btn-filtros-mov" class="btn-filtros" aria-expanded="false" aria-controls="panel-filtros-mov">
-                                <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-                                <span>Filtros</span>
-                                <em id="num-filtros-mov" class="oculto">0</em>
-                            </button>
-                            <button type="button" id="btn-totales-dia" class="btn-filtros" aria-pressed="false" title="Mostrar lo gastado cada día">
-                                <svg viewBox="0 0 24 24"><path d="M18 4H6l6 8-6 8h12"/></svg>
-                                <span>Totales</span>
-                            </button>
-                        </div>
-                        <!-- Día elegido en el calendario de Análisis (se quita con la X o con "Quitar filtros") -->
-                        <div id="filtro-dia-mov" class="filtro-dia oculto">
-                            <span>Día: <b id="filtro-dia-texto"></b></span>
-                            <button type="button" id="btn-quitar-filtro-dia" class="filtro-dia-quitar" aria-label="Quitar el filtro de día" title="Quitar el filtro de día">
-                                <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            </button>
-                        </div>
-                        <div id="panel-filtros-mov" class="panel-filtros oculto">
+            <div id="panel-filtros-mov" class="panel-filtros g-panel-filtros oculto">
                             <div class="filtro-grupo">
                                 <span class="filtro-titulo">Periodo</span>
-                                <select id="filtro-mov-periodo" class="select-oculto" tabindex="-1" aria-hidden="true"><option value="">Este mes</option><option value="todos">Todos los meses</option></select>
+                                <select id="filtro-mov-periodo" class="select-oculto" tabindex="-1" aria-hidden="true"><option value="">Meses elegidos</option><option value="todos">Todos los meses</option></select>
                                 <div class="chips chips-filtro" id="chips-filtro-periodo" role="group" aria-label="Periodo"></div>
                             </div>
                             <div class="filtro-grupo">
                                 <span class="filtro-titulo">Tipo</span>
-                                <select id="filtro-mov-tipo" class="select-oculto" tabindex="-1" aria-hidden="true"><option value="">Todo</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option></select>
+                                <select id="filtro-mov-tipo" class="select-oculto" tabindex="-1" aria-hidden="true"><option value="">Todo</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option><option value="inversion">Inversiones</option></select>
                                 <div class="chips chips-filtro" id="chips-filtro-tipo" role="group" aria-label="Tipo"></div>
                             </div>
                             <div class="filtro-grupo">
@@ -309,13 +290,28 @@
                                 <select id="filtro-mov-categoria" class="select-oculto" tabindex="-1" aria-hidden="true"></select>
                                 <div class="chips chips-filtro" id="chips-filtro-categoria" role="group" aria-label="Categoría"></div>
                             </div>
+                            <div class="filtro-grupo" id="grupo-filtro-cuenta">
+                                <span class="filtro-titulo">Cuenta</span>
+                                <select id="filtro-mov-cuenta" class="select-oculto" tabindex="-1" aria-hidden="true"></select>
+                                <div class="chips chips-filtro" id="chips-filtro-cuenta" role="group" aria-label="Cuenta"></div>
+                            </div>
                             <button type="button" id="btn-quitar-filtros-mov" class="enlace oculto">Quitar filtros</button>
-                        </div>
-                    </div>
-                    <div id="lista-gastos" class="lista-movimientos"></div>
-                </div>
             </div>
-        </section>
+            <p id="resumen-historial" class="g-resumen-lista"></p>
+            <div id="lista-gastos" class="lista-movimientos g-lista"></div>
+        </div>
+
+        <!-- Calendario -->
+        <div id="g-vista-calendario" class="g-vista oculto"></div>
+
+        <!-- 12 meses -->
+        <div id="g-vista-meses" class="g-vista oculto"></div>
+
+        <!-- Categorías: lo personal, cada apartado o todo -->
+        <div id="g-vista-categorias" class="g-vista oculto">
+            <div class="chips chips-ambito" id="selector-ambito-analisis" role="group" aria-label="Qué analizar"></div>
+            <div id="grafico-gastos"></div>
+        </div>
       </div>
 
       <!-- ================= SECCIÓN INVERSIONES ================= -->
@@ -1749,6 +1745,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=57"></script>
+    <script type="module" src="js/main.js?v=58"></script>
 </body>
 </html>

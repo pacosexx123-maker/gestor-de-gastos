@@ -3824,3 +3824,175 @@ i.r-ido-sobra { background: color-mix(in srgb, var(--r-texto) 12%, var(--r-tarje
 .r-ido-pista i.pasado { background: var(--r-rojo); }
 .r-ido-progreso small { flex: none; font-size: 12.5px; font-weight: 700; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
 .r-ido-progreso small.r-ido-pasa { color: var(--r-rojo); }
+
+/* =========================================================
+   GASTOS: mismo estilo que Resumen (Manrope, tarjetas blancas de esquinas grandes, botones de 44px).
+   Cuatro vistas: Lista, Calendario, 12 meses y Categorías.
+   ========================================================= */
+body.en-gastos { background-color: var(--r-fondo); }
+#seccion-gastos { color: var(--r-texto); font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#seccion-gastos button, #seccion-gastos input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+#seccion-gastos > * + * { margin-top: 16px; }
+#seccion-gastos > .r-panel-meses, #seccion-gastos > .g-buscador { margin-top: 10px; }
+#seccion-gastos :focus-visible { outline: 2px solid var(--r-acento); outline-offset: 2px; }
+
+/* Cabecera: título, buscar y ojo */
+.g-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.g-titulo { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--r-texto); }
+.g-cabecera-botones { display: flex; gap: 8px; }
+.g-icono-btn, #seccion-gastos .btn-discreto {
+    position: static; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: var(--r-tarjeta); color: var(--r-texto-2); cursor: pointer;
+}
+.g-icono-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.g-icono-btn.activo { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
+.discreto #seccion-gastos .btn-discreto { background: var(--marca); color: var(--marca-texto); }
+.g-periodo { display: flex; width: fit-content; max-width: 100%; }
+
+/* Buscador */
+.g-buscador { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--r-tarjeta); }
+.g-buscador svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: var(--r-texto-2); stroke-width: 2.2; stroke-linecap: round; }
+.g-buscador input { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; background: transparent; color: var(--r-texto); font-size: 15px; font-weight: 600; box-shadow: none; }
+.g-buscador input::placeholder { color: var(--r-texto-3); }
+.g-buscador input:focus { outline: none; box-shadow: none; }
+
+/* Tarjetas de totales, dentro de una tarjeta blanca */
+#seccion-gastos .contenedor-totales { padding: 2px 18px; border: 0; border-radius: 22px; background: var(--r-tarjeta); margin-bottom: 0; }
+#seccion-gastos .tarjeta-total { border-top: 1px solid var(--r-linea); background: transparent; color: var(--r-texto); }
+#seccion-gastos .tarjeta-total:first-child { border-top: 0; }
+#seccion-gastos .tarjeta-total h3 { color: var(--r-texto); }
+#seccion-gastos .total-pie, #seccion-gastos .tarjeta-total.clicable .total-pie { color: var(--r-texto-2); }
+#seccion-gastos #btn-ver-ingresos .total-importe { color: var(--r-verde); }
+#seccion-gastos .comparacion { color: var(--r-texto-2); }
+#seccion-gastos .comparacion-buena { color: var(--r-verde); }
+#seccion-gastos .comparacion-mala { color: var(--r-rojo); }
+
+/* Selector de vista: cuatro botones en una píldora */
+#seccion-gastos .g-vistas {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+    padding: 4px; border: 0; border-radius: 999px; background: var(--r-gris);
+}
+#seccion-gastos .g-vistas button {
+    height: auto; min-height: 40px; padding: 0 4px; border-radius: 999px;
+    color: var(--r-texto-2); font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#seccion-gastos .g-vistas button.activo { background: var(--r-tarjeta); color: var(--r-texto); font-weight: 800; box-shadow: var(--sombra-segmento); }
+@media (max-width: 370px) { #seccion-gastos .g-vistas button { font-size: 12px; padding: 0 2px; } }
+.g-vista > * + * { margin-top: 12px; }
+.g-tarjeta { padding: 18px; border-radius: 22px; background: var(--r-tarjeta); color: var(--r-texto); }
+.g-tarjeta .estado-vacio { margin: 0; padding: 18px 0 !important; color: var(--r-texto-2); }
+
+/* Píldoras de grupo (se desplazan) y botón de filtros */
+.g-filtros { display: flex; align-items: center; gap: 8px; }
+.g-pildoras { display: flex; flex: 1; min-width: 0; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.g-pildoras::-webkit-scrollbar { display: none; }
+.g-pildora {
+    display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+    min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: var(--r-tarjeta); color: var(--r-texto); font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.g-pildora.activo { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
+.g-pildora.activo .g-punto { box-shadow: 0 0 0 2px var(--r-oscuro-texto); }
+.g-pildora-filtros svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.g-pildora-filtros.abierto, .g-pildora-filtros.con-filtros { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
+.g-pildora-filtros em {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: 999px; background: var(--r-oscuro-texto); color: var(--r-oscuro); font-size: 12px; font-style: normal; font-weight: 800;
+}
+.g-pildora-filtros em.oculto { display: none; }
+.g-punto { display: inline-block; width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; }
+.g-panel-filtros { background: var(--r-tarjeta); border-radius: 22px; padding: 16px; }
+.g-panel-filtros .filtro-titulo { color: var(--r-texto-2); }
+.g-resumen-lista { margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+
+/* Lista: un bloque blanco por día */
+.g-lista { gap: 12px; }
+.g-lista .mov-dia { padding: 4px 16px; border-radius: 22px; background: var(--r-tarjeta); }
+.g-lista .mov-dia-titulo, .g-lista .mov-dia:first-child .mov-dia-titulo { margin: 0; padding: 12px 0 6px; font-size: 13px; font-weight: 800; color: var(--r-texto); }
+.g-lista .mov-dia-total { display: inline-flex; color: var(--r-texto-2); font-weight: 700; }
+.g-lista .mov, .g-cal-detalle .mov { border-bottom: 1px solid var(--r-linea); }
+.g-lista .mov:last-child { border-bottom: 0; }
+.g-lista .mov-fila { background: var(--r-tarjeta); }
+.g-mov-fila { min-height: 64px; gap: 12px; }
+.g-mov-icono {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: color-mix(in srgb, var(--color-grupo) 20%, var(--r-tarjeta)); color: var(--r-texto);
+}
+.g-mov-icono svg { width: 18px; height: 18px; }
+.g-mov-icono b { font-size: 15px; font-weight: 800; line-height: 1; }
+.g-mov-texto b { font-size: 15px; font-weight: 700; color: var(--r-texto); }
+.g-mov-texto small { gap: 4px 6px; font-size: 12.5px; font-weight: 600; color: var(--r-texto-2); }
+.g-mov-texto small .g-punto { width: 8px; height: 8px; }
+.g-mov-texto .nota-movimiento { color: var(--r-texto-2); font-weight: 500; }
+.g-mov-importe { font-size: 15px; color: var(--r-texto); }
+.g-importe-ingreso { color: var(--r-verde); }
+.mov-acciones.g-mov-acciones { width: 216px; }
+.mov-accion-duplicar { background: var(--r-gris); color: var(--r-texto); }
+.mov-accion-editar { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
+
+/* Calendario */
+.g-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g-cifra { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 20px; background: var(--r-tarjeta); }
+.g-cifra span { font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+.g-cifra b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--r-texto); }
+#seccion-gastos .calendario-gastos { padding: 16px 12px; }
+.g-cal-mes { margin: 18px 4px 10px; font-size: 15px; font-weight: 800; }
+.g-cal-mes:first-child { margin-top: 0; }
+#seccion-gastos .cal-semana span { color: var(--r-texto-2); font-size: 12px; }
+#seccion-gastos .cal-dia { height: 52px; border-radius: 12px; color: var(--r-texto); }
+#seccion-gastos .cal-importe { color: var(--r-texto-2); font-weight: 700; }
+#seccion-gastos .cal-futuro .cal-num { color: var(--r-texto-3); }
+#seccion-gastos .cal-hoy { box-shadow: inset 0 0 0 2px var(--r-linea); }
+#seccion-gastos .cal-tono-1 { --tono: color-mix(in srgb, var(--r-acento) 12%, var(--r-tarjeta)); }
+#seccion-gastos .cal-tono-2 { --tono: color-mix(in srgb, var(--r-acento) 24%, var(--r-tarjeta)); }
+#seccion-gastos .cal-tono-3 { --tono: color-mix(in srgb, var(--r-acento) 40%, var(--r-tarjeta)); }
+#seccion-gastos .cal-tono-4 { --tono: var(--r-acento); color: var(--r-acento-texto); }
+#seccion-gastos .cal-tono-1 .cal-importe, #seccion-gastos .cal-tono-2 .cal-importe, #seccion-gastos .cal-tono-3 .cal-importe { color: var(--r-texto); }
+#seccion-gastos .cal-tono-4 .cal-importe, #seccion-gastos .cal-tono-4 .cal-num { color: var(--r-acento-texto); }
+#seccion-gastos .cal-elegido { --tono: var(--r-oscuro); box-shadow: none; color: var(--r-oscuro-texto); }
+#seccion-gastos .cal-elegido .cal-num, #seccion-gastos .cal-elegido .cal-importe { color: var(--r-oscuro-texto); }
+#seccion-gastos .cal-pie { justify-content: flex-end; margin-top: 14px; }
+#seccion-gastos .cal-leyenda { gap: 4px; font-size: 12px; font-weight: 600; color: var(--r-texto-2); }
+#seccion-gastos .cal-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
+.g-cal-detalle { padding: 6px 16px 4px; }
+.g-cal-detalle-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0 8px; font-size: 15px; }
+.g-cal-detalle-cabecera b { font-weight: 800; }
+.g-cal-detalle-cabecera span { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-cal-detalle .g-lista { gap: 0; }
+@media (max-width: 380px) { #seccion-gastos .cal-dia { height: 48px; } }
+
+/* 12 meses: barras apiladas por grupo */
+.g-meses-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.g-meses-cabecera span { font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+.g-meses-cabecera b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.g-barras { position: relative; display: flex; align-items: flex-end; gap: 5px; height: 170px; padding-top: 20px; box-sizing: content-box; }
+.g-linea-media { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--r-texto-3); z-index: 1; pointer-events: none; }
+.g-barra-col { position: relative; display: flex; flex: 1 1 0; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
+.g-barra { display: flex; flex-direction: column; width: 100%; max-width: 30px; min-height: 0; border-radius: 6px; overflow: hidden; opacity: 0.45; }
+.g-barra i { display: block; min-height: 2px; }
+.g-barra-col.ultimo .g-barra { opacity: 1; }
+.g-barra-valor { position: absolute; top: -20px; font-size: 11px; font-weight: 800; white-space: nowrap; color: var(--r-texto); font-variant-numeric: tabular-nums; }
+.g-barras-meses { display: flex; gap: 5px; margin-top: 8px; }
+.g-barras-meses span { flex: 1 1 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--r-texto-2); }
+.g-barras-meses span.ultimo { color: var(--r-texto); font-weight: 800; }
+.g-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+.g-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.g-mensaje { margin: 0; padding: 14px 18px; border-radius: 20px; background: var(--r-oscuro); color: var(--r-oscuro-texto); font-size: 14px; font-weight: 700; line-height: 1.4; }
+
+/* Categorías */
+#seccion-gastos .chips-ambito { margin: 0 -16px; }
+#seccion-gastos .chips-ambito button { height: 44px; padding: 0 16px; border: 0; background: var(--r-tarjeta); color: var(--r-texto); font-weight: 700; }
+#seccion-gastos .chips-ambito button.activo { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
+.g-cat-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.g-cat-fila { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--r-linea); }
+.g-cat-fila:first-child { border-top: 0; }
+.g-cat-texto { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
+.g-cat-linea { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; }
+.g-cat-linea b { font-weight: 700; overflow-wrap: anywhere; }
+.g-cat-importe { flex-shrink: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.g-cat-barra { display: block; height: 6px; border-radius: 999px; background: var(--r-gris); overflow: hidden; }
+.g-cat-barra i { display: block; height: 100%; border-radius: 999px; }
+.g-cat-texto small { font-size: 12.5px; font-weight: 600; color: var(--r-texto-2); }
+.mov-accion-eliminar { background: var(--r-rojo); color: var(--r-oscuro-texto); } /* blanco sobre el rojo claro del modo oscuro no llega a AA */

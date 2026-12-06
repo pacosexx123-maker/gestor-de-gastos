@@ -5,12 +5,12 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=57';
-import { formatoNumero } from './utils.js?v=57';
-import { CLAVES_ALMACEN } from './datos.js?v=57';
-import { abrirConfiguracion } from './configuracion.js?v=57';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=57';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=57';
+} from './copia-seguridad.js?v=58';
+import { formatoNumero } from './utils.js?v=58';
+import { CLAVES_ALMACEN } from './datos.js?v=58';
+import { abrirConfiguracion } from './configuracion.js?v=58';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=58';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=58';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -27,7 +27,7 @@ const PALETAS = [
 // Paso del antiguo "Color principal" (colorApp) a la paleta más parecida (lo mismo en el <head> de index.html)
 const PALETA_DE_COLOR_ANTIGUO = { azul: 'indigo', indigo: 'indigo', violeta: 'lavanda', rosa: 'terracota', naranja: 'terracota', turquesa: 'oceano' };
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
-    'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos',
+    'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos', 'vistaGastos',
     'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp', 'paleta'];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
