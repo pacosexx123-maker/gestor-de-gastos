@@ -2,16 +2,16 @@
 //
 // Guarda el movimiento con el formato de siempre:
 //   { tipo: 'gasto' | 'ingreso', cantidad, concepto, categoria, subcategoria?, apartado?, cuentaId?, fecha, nota?, recurrenteId? }
-// cuentaId (opcional) es la cuenta de Resumen de la que sale o a la que llega el dinero; solo se anota,
-// no cambia el saldo de la cuenta. Los movimientos y su historial los lleva gastos.js, que pasa las
+// cuentaId (opcional) es la cuenta de Resumen de la que sale o a la que llega el dinero: desde la fecha del
+// saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato } from './datos.js?v=53';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=53';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=53';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=53';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=53';
-import { iconoCategoria } from './iconos-categoria.js?v=53';
+import { leerDato } from './datos.js?v=54';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=54';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=54';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=54';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=54';
+import { iconoCategoria } from './iconos-categoria.js?v=54';
 
 const $ = id => document.getElementById(id);
 const ventana = $('contenedor-formulario');
@@ -29,7 +29,7 @@ const NUM_FILA_CATEGORIAS = 5;
 const MAX_CIFRAS = 8;
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-let ayudas = {}; // obtenerMovimientos, anadirMovimiento, actualizarMovimiento, quitarMovimiento, eliminarMovimiento, abrirModal, cerrarModal, mostrarToast, alGuardar
+let ayudas = {}; // saldoCuenta, obtenerMovimientos, anadirMovimiento, actualizarMovimiento, quitarMovimiento, eliminarMovimiento, abrirModal, cerrarModal, mostrarToast, alGuardar
 
 // Estado del formulario abierto
 let estado = null;
@@ -239,16 +239,17 @@ function pintarCategorias() {
 }
 
 function pintarSubcategorias() {
-    const lista = estado.categoria ? subcategoriasDe(estado.categoria) : [];
+    // Siempre que haya categoría (aunque aún no tenga subcategorías), para poder crear la primera
     const fila = $('mf-subcategorias');
-    fila.classList.toggle('oculto', !lista.length);
-    if (!lista.length) { fila.innerHTML = ''; return; }
+    fila.classList.toggle('oculto', !estado.categoria);
+    if (!estado.categoria) { fila.innerHTML = ''; return; }
+    const lista = subcategoriasDe(estado.categoria);
     fila.innerHTML = `<span class="mf-etiqueta mf-sub-titulo">${escaparHTML(estado.categoria)} ›</span>` +
         lista.map(s => {
             const activo = s === estado.subcategoria;
             return `<button type="button" class="mf-pildora mf-pildora-pequena${activo ? ' activo' : ''}" data-subcategoria="${escaparHTML(s)}" aria-pressed="${activo}">${escaparHTML(s)}</button>`;
         }).join('') +
-        '<button type="button" class="mf-pildora mf-pildora-pequena mf-pildora-nueva" data-nueva-subcategoria>+ Nueva</button>';
+        '<button type="button" class="mf-pildora mf-pildora-pequena mf-pildora-nueva" data-nueva-subcategoria>+ Subcategoría</button>';
 }
 
 function pintarSugerencias() {
@@ -446,7 +447,8 @@ function cerrar(sinPreguntar) {
 
 function abrirPanelCuenta() {
     const lista = cuentas();
-    const filas = lista.map(c => ({ id: c.id, nombre: c.nombre, detalle: `${formatoNumero(Number(c.saldo) || 0, 2)} €` }));
+    const saldo = c => ayudas.saldoCuenta ? ayudas.saldoCuenta(c.id) : Number(c.saldo) || 0;
+    const filas = lista.map(c => ({ id: c.id, nombre: c.nombre, detalle: `${formatoNumero(saldo(c), 2)} €` }));
     if (!lista.length || !lista.some(c => c.id === estado.cuentaId)) filas.push({ id: '', nombre: 'Sin cuenta', detalle: lista.length ? '' : 'Crea tus cuentas en Resumen' });
     $('mf-lista-cuentas').innerHTML = filas.map(f => {
         const activa = f.id === estado.cuentaId;

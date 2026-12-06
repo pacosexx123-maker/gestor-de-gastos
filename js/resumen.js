@@ -3,21 +3,23 @@
 //
 // Todo sale de los datos de la app:
 // - ingresos y gastos: los movimientos de Gastos (lo personal; los apartados, como Hogar, van aparte)
-// - cuentas: [{ id, nombre, saldo, fecha }]
+// - cuentas: [{ id, nombre, saldoInicial, fechaSaldoInicial, incluidoAlFijar, saldo, fecha }]
+//   El saldo actual se calcula (ver SALDOS DE LAS CUENTAS): saldo inicial + ingresos − gastos − aportaciones
+//   + retiradas de esa cuenta con fecha desde fechaSaldoInicial.
 // - objetivos: [{ id, nombre, meta, ahorrado, fechaLimite }]
 // - aportaciones: [{ id, objetivoId, cuentaId, importe, fecha, tipo: 'aportacion' | 'retirada', recurrenteId? }]
 //   Una aportación pasa dinero de una cuenta a un objetivo (una retirada, al revés). Es un traspaso
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=53';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=54';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=53';
-import { obtenerMovimientos } from './gastos.js?v=53';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=53';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=53';
+} from './utils.js?v=54';
+import { obtenerMovimientos } from './gastos.js?v=54';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=54';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=54';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -53,18 +55,26 @@ let rangoEvo = null; // { desde, hasta } 'AAAA-MM-DD'
 // --- DATOS (copias de seguridad) ---
 
 export function obtenerDatosResumen() {
+    actualizarCopiaSaldos();
     return { cuentas, objetivos, aportaciones };
 }
 
-// Las copias anteriores no traen aportaciones: se quedan sin ninguna (los saldos y lo ahorrado vienen en la copia)
+// Las copias anteriores no traen aportaciones: se quedan sin ninguna (los saldos y lo ahorrado vienen en la copia).
+// Las cuentas sin saldo inicial (copias anteriores a los saldos automáticos) toman el saldo de la copia
+// como saldo inicial con fecha de hoy. Se calcula con los movimientos de la propia copia, que se restauran después.
 export function reemplazarDatosResumen(datos) {
-    cuentas = Array.isArray(datos.cuentas) ? datos.cuentas : [];
+    cuentas = Array.isArray(datos.cuentas) ? datos.cuentas.filter(c => c && typeof c === 'object') : [];
     objetivos = Array.isArray(datos.objetivos) ? datos.objetivos : [];
     aportaciones = Array.isArray(datos.aportaciones) ? datos.aportaciones.filter(a => a && typeof a === 'object') : [];
-    guardarTodo();
+    const movimientosCopia = Array.isArray(datos.movimientos) ? datos.movimientos : [];
+    migrarCuentas(movimientosCopia);
+    guardarDato('cuentas', cuentas);
+    guardarDato('objetivos', objetivos);
+    guardarDato('aportaciones', aportaciones);
 }
 
 function guardarTodo() {
+    actualizarCopiaSaldos();
     guardarDato('cuentas', cuentas);
     guardarDato('objetivos', objetivos);
     guardarDato('aportaciones', aportaciones);
@@ -160,14 +170,74 @@ const signoAportacion = a => (a.tipo === 'retirada' ? -1 : 1) * numero(a.importe
 const objetivoPorId = id => objetivos.find(o => o.id === id);
 const cuentaPorId = id => cuentas.find(c => c.id === id);
 
-// Mueve el dinero de la aportación (signo 1) o lo devuelve (signo -1)
+// Pasa lo de la aportación al objetivo (signo 1) o lo quita (signo -1). En la cuenta no hace falta:
+// su saldo se calcula con las aportaciones (saldoActual)
 function aplicarAportacion(a, signo) {
     const cantidad = signoAportacion(a) * signo;
     const objetivo = objetivoPorId(a.objetivoId);
     if (objetivo) objetivo.ahorrado = redondear(numero(objetivo.ahorrado) + cantidad);
-    const cuenta = cuentaPorId(a.cuentaId);
-    if (cuenta) cuenta.saldo = redondear(numero(cuenta.saldo) - cantidad);
 }
+
+// --- SALDOS DE LAS CUENTAS ---
+// Cada cuenta guarda su saldo inicial (el que se escribió a mano o, la primera vez, el que tenía) y el día en
+// que se fijó. Desde ese día (incluido), los movimientos de Gastos con su cuentaId suman (ingresos) o restan
+// (gastos), y las aportaciones a objetivos desde ella restan (las retiradas suman). Lo anterior a ese día y lo
+// que no tiene cuenta no cambia el saldo. Al editar o borrar cualquiera de ellos, el saldo se recalcula solo.
+// incluidoAlFijar: lo que ya movían, al fijar el saldo, los de ese día en adelante; se descuenta para que,
+// justo al fijarlo, el saldo actual sea exactamente el escrito (y nada cuente dos veces).
+// saldo y fecha: copia del saldo actual y de la fecha del saldo inicial (para versiones anteriores de la app).
+
+const tieneSaldoInicial = c => typeof c.saldoInicial === 'number' && isFinite(c.saldoInicial) && /^\d{4}-\d{2}-\d{2}$/.test(c.fechaSaldoInicial || '');
+
+function movidoEnCuenta(id, desde, movimientos, listaAportaciones) {
+    let total = 0;
+    movimientos.forEach(m => {
+        if (m && id && m.cuentaId === id && (m.fecha || '') >= desde) total += (m.tipo === 'ingreso' ? 1 : -1) * numero(m.cantidad);
+    });
+    listaAportaciones.forEach(a => {
+        if (a && id && a.cuentaId === id && (a.fecha || '') >= desde) total -= signoAportacion(a);
+    });
+    return total;
+}
+
+function saldoActual(cuenta, movimientos = obtenerMovimientos()) {
+    if (!tieneSaldoInicial(cuenta)) return numero(cuenta.saldo);
+    return redondear(cuenta.saldoInicial - numero(cuenta.incluidoAlFijar) + movidoEnCuenta(cuenta.id, cuenta.fechaSaldoInicial, movimientos, aportaciones));
+}
+
+// Saldo actual de una cuenta por su id (para el formulario de movimiento)
+export function saldoCuenta(id) {
+    const cuenta = cuentaPorId(id);
+    return cuenta ? saldoActual(cuenta) : 0;
+}
+
+// El saldo escrito pasa a ser el saldo inicial, con la fecha de hoy
+function fijarSaldo(cuenta, valor, movimientos = obtenerMovimientos()) {
+    const hoy = obtenerFechaHoy();
+    cuenta.saldoInicial = redondear(valor);
+    cuenta.fechaSaldoInicial = hoy;
+    cuenta.incluidoAlFijar = redondear(movidoEnCuenta(cuenta.id, hoy, movimientos, aportaciones));
+    cuenta.saldo = cuenta.saldoInicial;
+    cuenta.fecha = hoy;
+}
+
+// Cuentas de antes de los saldos automáticos: su saldo de ahora es el saldo inicial, con fecha de hoy
+function migrarCuentas(movimientos = obtenerMovimientos()) {
+    let cambiadas = false;
+    cuentas.forEach(c => {
+        if (tieneSaldoInicial(c)) return;
+        fijarSaldo(c, numero(c.saldo), movimientos);
+        cambiadas = true;
+    });
+    return cambiadas;
+}
+
+function actualizarCopiaSaldos() {
+    const movimientos = obtenerMovimientos();
+    cuentas.forEach(c => { if (tieneSaldoInicial(c)) c.saldo = saldoActual(c, movimientos); });
+}
+
+if (migrarCuentas()) guardarDato('cuentas', cuentas);
 
 // Las que apuntan los recurrentes cada mes (recurrentes.js)
 export function anadirAportaciones(lista) {
@@ -557,7 +627,7 @@ function pintarCuentas() {
             <div class="mov-acciones"><button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${i}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button></div>
             <button type="button" class="mov-fila r-fila">
                 <span class="r-fila-nombre">${escaparHTML(c.nombre)}</span>
-                <b class="r-fila-importe">${euros(numero(c.saldo))}</b>
+                <b class="r-fila-importe">${euros(saldoActual(c))}</b>
             </button>
         </div>`).join('');
     conectarFilasDeslizables(contenedor, {
@@ -723,7 +793,7 @@ function abrirCuenta(id = null) {
     editandoCuenta = id;
     const cuenta = cuentaPorId(id);
     $('cuenta-nombre').value = cuenta ? cuenta.nombre : '';
-    $('cuenta-saldo').value = cuenta ? cuenta.saldo : '';
+    $('cuenta-saldo').value = cuenta ? saldoActual(cuenta) : '';
     $('titulo-modal-cuenta').textContent = cuenta ? 'Editar cuenta' : 'Nueva cuenta';
     $('btn-eliminar-cuenta').classList.toggle('oculto', !cuenta);
     ayudas.abrirModal(modalCuenta);
@@ -735,9 +805,16 @@ function guardarCuenta(evento) {
     const nombre = $('cuenta-nombre').value.trim();
     const saldo = leerImporte($('cuenta-saldo').value);
     if (!nombre || !isFinite(saldo)) return;
-    const datos = { nombre, saldo, fecha: obtenerFechaHoy() };
+    // Si se cambia el saldo (o es una cuenta nueva), lo escrito es el nuevo saldo inicial, con fecha de hoy
     const existente = cuentaPorId(editandoCuenta);
-    if (existente) Object.assign(existente, datos); else cuentas.push({ id: nuevoId(), ...datos });
+    if (existente) {
+        existente.nombre = nombre;
+        if (Math.abs(redondear(saldo) - saldoActual(existente)) >= 0.005 || !tieneSaldoInicial(existente)) fijarSaldo(existente, saldo);
+    } else {
+        const nueva = { id: nuevoId(), nombre };
+        fijarSaldo(nueva, saldo);
+        cuentas.push(nueva);
+    }
     guardarTodo();
     ayudas.cerrarModal(modalCuenta);
     renderizarResumen();
@@ -776,7 +853,7 @@ function guardarObjetivo(evento) {
 let formAp = null; // { objetivoId, tipo, editandoId }
 
 function opcionesCuentas(seleccionada) {
-    const opciones = cuentas.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)} · ${euros(numero(c.saldo))}</option>`);
+    const opciones = cuentas.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)} · ${euros(saldoActual(c))}</option>`);
     opciones.push(`<option value="">${cuentas.length ? 'Ninguna (no cambia ningún saldo)' : 'Sin cuentas (añádelas en Resumen)'}</option>`);
     $('ap-cuenta').innerHTML = opciones.join('');
     $('ap-cuenta').value = cuentaPorId(seleccionada) ? seleccionada : cuentas.length && seleccionada === undefined ? cuentas[0].id : '';

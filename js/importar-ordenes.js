@@ -2,11 +2,11 @@
 // Columnas reconocidas: Fecha de la orden, ISIN, Importe, Nº de participaciones, Estado
 // (y opcionalmente Nombre/Fondo y Precio/Valor liquidativo).
 
-import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=53';
-import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=53'; // vista previa: siempre visible
+import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=54';
+import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=54'; // vista previa: siempre visible
 import {
     obtenerInversiones, anadirInversiones, eliminarInversiones, buscarActivo, normalizarIsin, escaparHTML, formatoDecimal
-} from './inversiones.js?v=53';
+} from './inversiones.js?v=54';
 
 const modalImportar = document.getElementById('modal-importar-ordenes');
 const listaOrdenes = document.getElementById('lista-ordenes-importar');
