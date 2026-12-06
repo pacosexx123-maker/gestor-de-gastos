@@ -5,11 +5,11 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=52';
-import { formatoNumero } from './utils.js?v=52';
-import { CLAVES_ALMACEN } from './datos.js?v=52';
-import { abrirConfiguracion } from './configuracion.js?v=52';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=52';
+} from './copia-seguridad.js?v=53';
+import { formatoNumero } from './utils.js?v=53';
+import { CLAVES_ALMACEN } from './datos.js?v=53';
+import { abrirConfiguracion } from './configuracion.js?v=53';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=53';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.

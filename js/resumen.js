@@ -10,14 +10,14 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=52';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=53';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=52';
-import { obtenerMovimientos } from './gastos.js?v=52';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=52';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=52';
+} from './utils.js?v=53';
+import { obtenerMovimientos } from './gastos.js?v=53';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=53';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=53';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -1018,9 +1018,7 @@ function accionVacio(accion) {
     else if (accion === 'objetivo') abrirObjetivo();
     else if (accion === 'movimiento') ayudas.abrirFormularioGasto();
     else if (accion === 'fijo') {
-        ayudas.abrirFormularioGasto();
-        const casilla = $('mov-recurrente');
-        if (casilla) casilla.checked = true;
+        ayudas.abrirFormularioGasto({ repetir: true });
     } else if (accion === 'aportar' && historial && historial.objetivoId) abrirAportar(historial.objetivoId);
 }
 

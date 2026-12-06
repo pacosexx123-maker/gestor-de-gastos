@@ -1,21 +1,21 @@
 // Gastos e ingresos: tarjetas del mes (con comparación con el mes anterior), apartados
 // (gastos que van aparte, como "Hogar"), gráficos, historial con filtros,
-// formulario (con notas y repetición mensual), duplicar y deshacer.
+// y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato } from './datos.js?v=52';
+import { leerDato, guardarDato } from './datos.js?v=53';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesCorto, nombreMesLargo, formatoFechaES,
-    formatoNumero, formatoEuros, formatoPorcentaje, escaparHTML, leerImporte, formatoImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=52';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=52';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, asegurarApartado, abrirConfiguracion } from './configuracion.js?v=52';
-import { crearRecurrente } from './recurrentes.js?v=52';
-import { buscarRegla, aprenderRegla, iniciarReglas } from './reglas.js?v=52';
-import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=52';
-import { chipsDesdeSelect, atajosFecha } from './selectores.js?v=52';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=52';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=52';
-import { iconoCategoria } from './iconos-categoria.js?v=52';
+    formatoNumero, formatoEuros, formatoPorcentaje, escaparHTML, formatoImporte, modoDiscreto, IMPORTE_OCULTO
+} from './utils.js?v=53';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=53';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=53';
+import { iniciarReglas } from './reglas.js?v=53';
+import { dibujarTarta, conectarInteraccion, agruparOtros, dibujarEvolucionMensual, conectarEvolucion } from './graficos.js?v=53';
+import { chipsDesdeSelect } from './selectores.js?v=53';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=53';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=53';
+import { iconoCategoria } from './iconos-categoria.js?v=53';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=53';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -33,32 +33,10 @@ const COLORES_APARTADO = [
 const $ = id => document.getElementById(id);
 const inputMes = $('selector-mes-activo');
 const tituloMes = $('titulo-mes-actual');
-const formulario = $('formulario');
-const modalFormulario = $('contenedor-formulario');
 const modalDetalle = $('modal-detalle');
-const selectTipo = $('tipo-movimiento');
-const selectApartado = $('mov-apartado');
-const selectCategoria = $('categoria');
-const inputConcepto = $('concepto');
-const inputCantidad = $('cantidad');
-const inputFecha = $('fecha');
-const inputNota = $('mov-nota');
-const checkRecurrente = $('mov-recurrente');
-
-// Botones del formulario (los <select> siguen guardando el valor, ocultos)
-const pintarTipo = chipsDesdeSelect(selectTipo, $('selector-tipo'));
-const pintarCategorias = chipsDesdeSelect(selectCategoria, $('chips-categoria'), {
-    // Punto de color en las categorías de gasto (el mismo que en el gráfico)
-    color: valor => selectTipo.value !== 'ingreso' && valor !== '__nueva__' ? colorSerieCategoria(valor) : null
-});
-const pintarApartados = chipsDesdeSelect(selectApartado, $('chips-apartado'));
-const pintarFecha = atajosFecha(inputFecha, $('atajos-fecha'));
 
 let movimientos = leerDato('movimientos');
 let presupuestos = leerDato('presupuestos');
-let indiceEditando = null;
-let categoriaTocada = false; // si el usuario elige la categoría o el apartado, el autocompletado ya no los cambia
-let apartadoTocado = false;
 let detalleAbierto = null; // { tipo: 'personal' | 'ingresos' | 'apartado', id }
 const MODOS_ANALISIS = ['categorias', 'calendario', 'meses'];
 let modoAnalisis = MODOS_ANALISIS.includes(localStorage.getItem('modoAnalisisGastos')) ? localStorage.getItem('modoAnalisisGastos') : 'categorias';
@@ -634,6 +612,7 @@ function abrirDetalle(detalle) {
     }
 
     $('titulo-modal-detalle').textContent = titulo;
+    $('btn-detalle-anadir').classList.toggle('oculto', detalle.tipo !== 'apartado');
     $('resumen-categorias').innerHTML = resumen.map(([nombre, valor]) => `<span class="resumen-badge">${escaparHTML(nombre)}: ${formatoEuros(valor)}</span>`).join('');
     const filas = lista.map(m => ({ m, indice: movimientos.indexOf(m) }))
         .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
@@ -661,205 +640,36 @@ function eliminarMovimiento(indice) {
     });
 }
 
-// --- FORMULARIO ---
+// --- FORMULARIO (formulario-movimiento.js) ---
 
-function rellenarCategorias(seleccionada) {
-    const tipo = selectTipo.value;
-    const lista = [...obtenerCategorias(tipo)];
-    if (seleccionada && !lista.includes(seleccionada)) lista.push(seleccionada);
-    selectCategoria.innerHTML = lista.map(c => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`).join('') +
-        '<option value="__nueva__">+ Nueva categoría…</option>';
-    selectCategoria.value = seleccionada && lista.includes(seleccionada) ? seleccionada : lista[0];
-    pintarCategorias();
-    pintarSubcategorias();
-}
-
-// --- SUBCATEGORÍA (opcional) ---
-// Las de cada categoría son las que ya se han usado en algún movimiento (las más usadas primero),
-// más las que se crean en el formulario. No hace falta gestionarlas aparte.
-
-let subcategoria = '';
-let subcategoriasNuevas = []; // creadas en el formulario abierto, aún sin guardar
-
-function subcategoriasDe(categoria) {
-    const usos = {};
-    movimientos.forEach(m => {
-        if (m.categoria === categoria && m.subcategoria) usos[m.subcategoria] = (usos[m.subcategoria] || 0) + 1;
-    });
-    const lista = Object.keys(usos).sort((a, b) => usos[b] - usos[a] || a.localeCompare(b, 'es'));
-    subcategoriasNuevas.forEach(s => { if (!lista.includes(s)) lista.push(s); });
-    if (subcategoria && !lista.includes(subcategoria)) lista.push(subcategoria);
-    return lista;
-}
-
-function pintarSubcategorias() {
-    const contenedor = $('chips-subcategoria');
-    const categoria = selectCategoria.value;
-    $('grupo-subcategoria').classList.toggle('oculto', !categoria || categoria === '__nueva__');
-    const opciones = ['', ...subcategoriasDe(categoria)];
-    contenedor.innerHTML = opciones.map(s => {
-        const activo = s === subcategoria;
-        return `<button type="button" class="${activo ? 'activo' : ''}" data-subcategoria="${escaparHTML(s)}" aria-pressed="${activo}">${s ? escaparHTML(s) : 'Ninguna'}</button>`;
-    }).join('') + '<button type="button" class="chip-nueva" data-nueva-subcategoria>+ Nueva</button>';
-}
-
-function elegirSubcategoria(valor) {
-    subcategoria = valor;
-    pintarSubcategorias();
-}
-
-// "+ Nueva": se cambia por un campo de texto en la misma fila
-function pedirSubcategoria(boton) {
-    const campo = document.createElement('input');
-    campo.type = 'text';
-    campo.className = 'chip-campo';
-    campo.placeholder = 'Ej. Cine';
-    campo.maxLength = 40;
-    campo.setAttribute('aria-label', 'Nueva subcategoría');
-    boton.replaceWith(campo);
-    campo.focus();
-    let hecho = false;
-    const terminar = guardarla => {
-        if (hecho) return;
-        hecho = true;
-        const nombre = campo.value.trim();
-        if (guardarla && nombre) {
-            const existente = subcategoriasDe(selectCategoria.value).find(s => s.toLowerCase() === nombre.toLowerCase());
-            if (!existente) subcategoriasNuevas.push(nombre);
-            elegirSubcategoria(existente || nombre);
-        } else {
-            pintarSubcategorias();
-        }
-    };
-    campo.addEventListener('keydown', e => {
-        if (e.key === 'Enter') { e.preventDefault(); terminar(true); }
-        if (e.key === 'Escape') { e.preventDefault(); terminar(false); }
-    });
-    campo.addEventListener('blur', () => terminar(true));
-}
-
-function rellenarApartados(seleccionado) {
-    selectApartado.innerHTML = '<option value="">Personal </option>' +
-        obtenerApartados().map(a => `<option value="${a.id}">${escaparHTML(a.nombre)}</option>`).join('');
-    selectApartado.value = seleccionado && apartadoPorId(seleccionado) ? seleccionado : '';
-    actualizarAyudaApartado();
-    pintarApartados();
-}
-
-function actualizarAyudaApartado() {
-    const apartado = apartadoPorId(selectApartado.value);
-    const ayuda = $('ayuda-apartado');
-    if (!apartado) { ayuda.textContent = ''; ayuda.classList.add('oculto'); return; }
-    ayuda.textContent = selectTipo.value === 'ingreso'
-        ? `Se restará de "${apartado.nombre}" (por ejemplo, un Bizum que te devuelven).`
-        : `Irá a "${apartado.nombre}" y no se sumará a tu gasto personal.`;
-    ayuda.classList.remove('oculto');
-}
-
-// --- AUTOCOMPLETAR EL CONCEPTO ---
-
-// Conceptos ya usados de ese tipo (los más recientes primero) como sugerencias
-function rellenarSugerenciasConcepto() {
-    const vistos = new Set();
-    const tipo = selectTipo.value;
-    const opciones = [];
-    ordenarPorFecha(movimientos).reverse().forEach(m => {
-        const concepto = (m.concepto || '').trim();
-        if (!concepto || (tipo === 'ingreso') !== esIngreso(m) || vistos.has(concepto.toLowerCase())) return;
-        vistos.add(concepto.toLowerCase());
-        if (opciones.length < 300) opciones.push(`<option value="${escaparHTML(concepto)}"></option>`);
-    });
-    $('lista-conceptos').innerHTML = opciones.join('');
-}
-
-// Si el concepto ya se usó, se copian su categoría, apartado e importe; si no, se aplica una regla aprendida
-function autocompletarConcepto() {
-    if (indiceEditando !== null) return;
-    const texto = inputConcepto.value.trim().toLowerCase();
-    if (!texto) return;
-    const tipo = selectTipo.value;
-    const anterior = ordenarPorFecha(movimientos).reverse()
-        .find(m => (m.concepto || '').trim().toLowerCase() === texto && (tipo === 'ingreso') === esIngreso(m));
-    const origen = anterior || buscarRegla(texto, tipo);
-    if (!origen) return;
-    if (!categoriaTocada && origen.categoria) {
-        subcategoria = anterior ? anterior.subcategoria || '' : '';
-        rellenarCategorias(origen.categoria);
-    }
-    if (!apartadoTocado) rellenarApartados(origen.apartado || '');
-    if (anterior && !inputCantidad.value) inputCantidad.value = anterior.cantidad;
-}
-
-// opciones: { indice } para editar, { plantilla } para duplicar, o nada para uno nuevo
+// opciones: { indice } para editar, { plantilla } para duplicar, { apartado } para empezar en ese apartado,
+// { repetir: true } para empezar con "Repetir cada mes" puesto
 export function abrirFormularioGasto(opciones = {}) {
-    formulario.reset();
-    indiceEditando = opciones.indice !== undefined ? opciones.indice : null;
-    categoriaTocada = false;
-    apartadoTocado = false;
-    const origen = indiceEditando !== null ? movimientos[indiceEditando] : opciones.plantilla || null;
-
-    selectTipo.value = origen ? (origen.tipo || 'gasto') : 'gasto';
-    rellenarCategorias(origen ? origen.categoria : null);
-    rellenarApartados(origen ? origen.apartado : '');
-    inputConcepto.value = origen ? origen.concepto || '' : '';
-    inputCantidad.value = origen ? origen.cantidad || '' : '';
-    inputNota.value = origen ? origen.nota || '' : '';
-    subcategoriasNuevas = [];
-    subcategoria = origen ? origen.subcategoria || '' : '';
-    pintarSubcategorias();
-    // Al duplicar, la fecha es la de hoy
-    inputFecha.value = indiceEditando !== null && origen.fecha ? origen.fecha : obtenerFechaHoy();
-    $('grupo-recurrente').classList.toggle('oculto', indiceEditando !== null);
-    rellenarSugerenciasConcepto();
-    pintarTipo();
-    pintarFecha();
-
-    $('titulo-formulario-gasto').textContent = indiceEditando !== null ? 'Editar movimiento' : opciones.plantilla ? 'Duplicar movimiento' : 'Nuevo movimiento';
-    $('btn-guardar-gasto').textContent = indiceEditando !== null ? 'Actualizar movimiento' : 'Guardar movimiento';
-    ayudas.abrirModal(modalFormulario);
+    abrirFormularioMovimiento(opciones);
 }
 
-function cerrarFormulario() {
-    indiceEditando = null;
-    ayudas.cerrarModal(modalFormulario);
-}
-
-function guardarFormulario(evento) {
-    evento.preventDefault();
-    const cantidad = leerImporte(inputCantidad.value);
-    if (!(cantidad > 0)) return inputCantidad.focus();
-    const movimiento = {
-        tipo: selectTipo.value,
-        concepto: inputConcepto.value.trim(),
-        cantidad,
-        fecha: inputFecha.value,
-        categoria: selectCategoria.value === '__nueva__' ? obtenerCategorias(selectTipo.value)[0] : selectCategoria.value
-    };
-    if (selectApartado.value) movimiento.apartado = selectApartado.value;
-    if (subcategoria && movimiento.categoria === selectCategoria.value) movimiento.subcategoria = subcategoria;
-    if (inputNota.value.trim()) movimiento.nota = inputNota.value.trim();
-    aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
-
-    let mensaje;
-    if (indiceEditando !== null) {
-        const anterior = movimientos[indiceEditando];
-        if (anterior.recurrenteId) movimiento.recurrenteId = anterior.recurrenteId;
-        movimientos[indiceEditando] = movimiento;
-        mensaje = 'Movimiento actualizado';
-    } else {
-        if (checkRecurrente.checked) {
-            const { fecha, ...plantilla } = movimiento;
-            movimiento.recurrenteId = crearRecurrente({ ambito: 'gasto', datos: plantilla, fecha });
-        }
-        movimientos.push(movimiento);
-        mensaje = checkRecurrente.checked ? 'Movimiento añadido · se repetirá cada mes' : 'Movimiento añadido';
-    }
-
+function trasCambiarMovimientos(mesVisible) {
     guardar();
-    inputMes.value = movimiento.fecha.substring(0, 7);
+    if (mesVisible) inputMes.value = mesVisible;
     renderizarGastos();
-    cerrarFormulario();
-    ayudas.mostrarToast(mensaje);
+    ayudas.alCambiar();
+}
+
+function anadirMovimiento(movimiento) {
+    movimientos.push(movimiento);
+    trasCambiarMovimientos(movimiento.fecha.substring(0, 7));
+}
+
+function actualizarMovimiento(indice, movimiento) {
+    movimientos[indice] = movimiento;
+    trasCambiarMovimientos(movimiento.fecha.substring(0, 7));
+}
+
+// "Deshacer" tras guardar uno nuevo
+function quitarMovimiento(movimiento) {
+    const indice = movimientos.indexOf(movimiento);
+    if (indice !== -1) movimientos.splice(indice, 1);
+    trasCambiarMovimientos();
 }
 
 // --- PINTAR TODO ---
@@ -1304,28 +1114,17 @@ export function iniciarGastos(funcionesAyuda) {
     }));
 
     // Formulario
-    selectTipo.addEventListener('change', () => { subcategoria = ''; rellenarCategorias(null); actualizarAyudaApartado(); rellenarSugerenciasConcepto(); autocompletarConcepto(); });
-    selectApartado.addEventListener('change', () => { apartadoTocado = true; actualizarAyudaApartado(); });
-    inputConcepto.addEventListener('input', autocompletarConcepto);
-    inputConcepto.addEventListener('change', autocompletarConcepto);
-    selectCategoria.addEventListener('change', () => {
-        categoriaTocada = true;
-        subcategoria = '';
-        pintarSubcategorias();
-        if (selectCategoria.value !== '__nueva__') return;
-        const nombre = prompt('Nombre de la nueva categoría:');
-        rellenarCategorias(nombre && nombre.trim() ? asegurarCategoria(selectTipo.value, nombre) : null);
+    iniciarFormularioMovimiento({
+        ...ayudas,
+        obtenerMovimientos: () => movimientos,
+        anadirMovimiento, actualizarMovimiento, quitarMovimiento, eliminarMovimiento
     });
-    $('btn-config-desde-formulario').addEventListener('click', abrirConfiguracion);
-    $('chips-subcategoria').addEventListener('click', e => {
-        const nueva = e.target.closest('[data-nueva-subcategoria]');
-        if (nueva) return pedirSubcategoria(nueva);
-        const boton = e.target.closest('[data-subcategoria]');
-        if (boton) elegirSubcategoria(boton.getAttribute('data-subcategoria'));
+    $('btn-detalle-anadir').addEventListener('click', () => {
+        const apartado = detalleAbierto && detalleAbierto.tipo === 'apartado' ? detalleAbierto.id : '';
+        detalleAbierto = null;
+        ayudas.cerrarModal(modalDetalle);
+        abrirFormularioGasto({ apartado });
     });
-    formulario.addEventListener('submit', guardarFormulario);
-    $('btn-cerrar-formulario').addEventListener('click', cerrarFormulario);
-    modalFormulario.addEventListener('click', (e) => { if (e.target === modalFormulario) cerrarFormulario(); });
     $('btn-cerrar-detalle').addEventListener('click', () => { detalleAbierto = null; ayudas.cerrarModal(modalDetalle); });
     modalDetalle.addEventListener('click', (e) => { if (e.target === modalDetalle) { detalleAbierto = null; ayudas.cerrarModal(modalDetalle); } });
 

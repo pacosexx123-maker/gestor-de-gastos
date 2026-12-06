@@ -39,14 +39,22 @@ export function alCerrarVentana(modal) {
     }, 0);
 }
 
-// Cierra la ventana igual que su X (algunas hacen algo más al cerrarse), bajándola con animación
+// Cierra la ventana igual que su X (algunas hacen algo más al cerrarse), bajándola con animación.
+// Las ventanas con data-pide-confirmar (formulario de movimiento) pueden preguntar antes y quedarse abiertas.
 function cerrarVentanaDeArriba() {
     const ventana = pila.pop();
     cerradasPorAtras.add(ventana);
     const boton = ventana.querySelector('.btn-cerrar');
     conCierreAnimado(() => {
         if (boton) boton.click(); else cerrar(ventana);
-        if (!ventana.classList.contains('oculto') && !ventana.classList.contains('cerrando')) cerrar(ventana);
+        if (ventana.classList.contains('oculto') || ventana.classList.contains('cerrando')) return;
+        if (ventana.hasAttribute('data-pide-confirmar')) {
+            // Ha dicho que no: sigue abierta y atrás la vuelve a cerrar
+            cerradasPorAtras.delete(ventana);
+            pila.push(ventana);
+            return;
+        }
+        cerrar(ventana);
     });
 }
 

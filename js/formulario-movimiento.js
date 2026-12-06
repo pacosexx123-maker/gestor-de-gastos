@@ -1,0 +1,706 @@
+// Formulario "Nuevo movimiento" (gasto / ingreso) a pantalla completa, con su propio teclado numérico.
+//
+// Guarda el movimiento con el formato de siempre:
+//   { tipo: 'gasto' | 'ingreso', cantidad, concepto, categoria, subcategoria?, apartado?, cuentaId?, fecha, nota?, recurrenteId? }
+// cuentaId (opcional) es la cuenta de Resumen de la que sale o a la que llega el dinero; solo se anota,
+// no cambia el saldo de la cuenta. Los movimientos y su historial los lleva gastos.js, que pasa las
+// funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
+
+import { leerDato } from './datos.js?v=53';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=53';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=53';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=53';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=53';
+import { iconoCategoria } from './iconos-categoria.js?v=53';
+
+const $ = id => document.getElementById(id);
+const ventana = $('contenedor-formulario');
+const pantalla = ventana.querySelector('.mf');
+
+const ICONO = {
+    persona: '<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    casa: '<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    carpeta: '<svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
+    cuadricula: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    mas: '<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+};
+const NUM_FILA_CATEGORIAS = 5;
+const MAX_CIFRAS = 8;
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+let ayudas = {}; // obtenerMovimientos, anadirMovimiento, actualizarMovimiento, quitarMovimiento, eliminarMovimiento, abrirModal, cerrarModal, mostrarToast, alGuardar
+
+// Estado del formulario abierto
+let estado = null;
+let indiceEditando = null;
+let instantanea = ''; // estado al abrir o tras guardar: si cambia, hay algo escrito que se perdería al cerrar
+let categoriaTocada = false; // si se elige categoría o "Para" a mano, el concepto ya no los cambia
+let paraTocado = false;
+
+function estadoVacio() {
+    return { tipo: 'gasto', importe: '', concepto: '', categoria: '', subcategoria: '', apartado: '', cuentaId: cuentaPorDefecto(), fecha: obtenerFechaHoy(), nota: '', repetir: false, notaAbierta: false };
+}
+
+const instantaneaDe = e => JSON.stringify([e.tipo, e.importe, e.concepto, e.categoria, e.subcategoria, e.apartado, e.cuentaId, e.fecha, e.nota, e.repetir]);
+
+// --- DATOS ---
+
+function cuentas() {
+    const lista = leerDato('cuentas');
+    return Array.isArray(lista) ? lista : [];
+}
+
+// La principal es la primera de la lista de Resumen
+function cuentaPorDefecto() {
+    const lista = cuentas();
+    return lista.length ? lista[0].id : '';
+}
+
+const esIngreso = m => m.tipo === 'ingreso';
+
+// Categorías del tipo, de la más usada a la menos (las que nunca se usaron, en su orden de Ajustes)
+function categoriasPorUso(tipo) {
+    const lista = obtenerCategorias(tipo);
+    const usos = {};
+    ayudas.obtenerMovimientos().forEach(m => {
+        if ((tipo === 'ingreso') === esIngreso(m) && m.categoria) usos[m.categoria] = (usos[m.categoria] || 0) + 1;
+    });
+    return [...lista].sort((a, b) => (usos[b] || 0) - (usos[a] || 0) || lista.indexOf(a) - lista.indexOf(b));
+}
+
+// Subcategorías ya usadas en esa categoría (las más usadas primero), más las creadas en este formulario
+let subcategoriasNuevas = [];
+function subcategoriasDe(categoria) {
+    const usos = {};
+    ayudas.obtenerMovimientos().forEach(m => {
+        if (m.categoria === categoria && m.subcategoria) usos[m.subcategoria] = (usos[m.subcategoria] || 0) + 1;
+    });
+    const lista = Object.keys(usos).sort((a, b) => usos[b] - usos[a] || a.localeCompare(b, 'es'));
+    subcategoriasNuevas.forEach(s => { if (!lista.includes(s)) lista.push(s); });
+    if (estado.subcategoria && estado.categoria === categoria && !lista.includes(estado.subcategoria)) lista.push(estado.subcategoria);
+    return lista;
+}
+
+// Último movimiento del mismo tipo con ese concepto (sin distinguir mayúsculas)
+function ultimoConConcepto(texto) {
+    const buscado = texto.trim().toLowerCase();
+    if (!buscado) return null;
+    const lista = ayudas.obtenerMovimientos();
+    let mejor = null;
+    lista.forEach(m => {
+        if ((estado.tipo === 'ingreso') !== esIngreso(m) || (m.concepto || '').trim().toLowerCase() !== buscado) return;
+        if (!mejor || (m.fecha || '') >= (mejor.fecha || '')) mejor = m;
+    });
+    return mejor;
+}
+
+// Hasta 3 conceptos ya usados que empiezan (o, si no, contienen) lo escrito; los más recientes primero
+function sugerenciasConcepto(texto) {
+    const buscado = texto.trim().toLowerCase();
+    if (!buscado) return [];
+    const vistos = new Map(); // minúsculas -> { texto, fecha, empieza }
+    ayudas.obtenerMovimientos().forEach(m => {
+        const concepto = (m.concepto || '').trim();
+        const clave = concepto.toLowerCase();
+        if (!concepto || (estado.tipo === 'ingreso') !== esIngreso(m) || clave === buscado || !clave.includes(buscado)) return;
+        const anterior = vistos.get(clave);
+        if (!anterior || (m.fecha || '') > anterior.fecha) vistos.set(clave, { texto: concepto, fecha: m.fecha || '', empieza: clave.startsWith(buscado) });
+    });
+    return [...vistos.values()]
+        .sort((a, b) => (b.empieza - a.empieza) || b.fecha.localeCompare(a.fecha))
+        .slice(0, 3)
+        .map(s => s.texto);
+}
+
+// --- IMPORTE ---
+
+const cifras = texto => texto.replace(/\D/g, '').length;
+const importeNumero = () => parseFloat((estado.importe || '0').replace(',', '.')) || 0;
+
+// "1234,5" -> "1.234,5" (se respeta lo escrito: coma y decimales)
+function importeEnPantalla(texto) {
+    if (!texto) return '0';
+    const [entera, decimales] = texto.split(',');
+    const conPuntos = entera.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return decimales === undefined ? conPuntos : `${conPuntos},${decimales}`;
+}
+
+// Euros para los textos del formulario (siempre visibles, también en modo discreto): sin céntimos si son ,00
+function euros(valor) {
+    return `${formatoNumero(valor, Number.isInteger(valor) ? 0 : 2)} €`;
+}
+
+function pulsarTecla(tecla) {
+    let texto = estado.importe;
+    if (tecla === 'borrar') texto = texto.slice(0, -1);
+    else if (tecla === ',') {
+        if (texto.includes(',')) return vibrar();
+        texto = (texto || '0') + ',';
+    } else {
+        const [, decimales] = texto.split(',');
+        if (decimales !== undefined && decimales.length >= 2) return vibrar();
+        if (cifras(texto) >= MAX_CIFRAS) return vibrar();
+        texto = texto === '0' ? tecla : texto + tecla;
+    }
+    estado.importe = texto;
+    vibrar();
+    pintarImporte();
+}
+
+function vibrar(ms = 8) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (error) { /* sin vibración */ }
+}
+
+// --- FECHAS ---
+
+function fechaRelativa(dias) {
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() + dias);
+    return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+}
+
+function textoFecha(fecha) {
+    if (fecha === fechaRelativa(0)) return 'Hoy';
+    if (fecha === fechaRelativa(-1)) return 'Ayer';
+    if (fecha === fechaRelativa(-2)) return 'Anteayer';
+    const [anio, mes, dia] = fecha.split('-').map(Number);
+    const texto = `${dia} ${MESES_CORTOS[mes - 1]}`;
+    return anio === new Date().getFullYear() ? texto : `${texto} ${anio}`;
+}
+
+// --- PINTAR ---
+
+function pintarTipo() {
+    pantalla.querySelectorAll('[data-tipo]').forEach(boton => {
+        const activo = boton.getAttribute('data-tipo') === estado.tipo;
+        boton.classList.toggle('activo', activo);
+        boton.setAttribute('aria-pressed', activo);
+    });
+}
+
+function pintarImporte() {
+    const cifra = $('mf-cifra');
+    cifra.textContent = importeEnPantalla(estado.importe);
+    const caja = $('mf-importe');
+    caja.classList.toggle('vacio', !estado.importe);
+    caja.classList.toggle('ingreso', estado.tipo === 'ingreso');
+    $('mf-signo').textContent = estado.tipo === 'ingreso' ? '+' : '';
+    caja.setAttribute('aria-label', `Importe: ${estado.importe ? euros(importeNumero()) : 'sin escribir'}`);
+    pintarGuardar();
+}
+
+function pintarGuardar() {
+    const boton = $('btn-guardar-gasto');
+    const valor = importeNumero();
+    boton.disabled = !(valor > 0);
+    if (!(valor > 0)) { boton.textContent = 'Escribe un importe'; return; }
+    if (indiceEditando !== null) { boton.textContent = 'Guardar cambios'; return; }
+    const apartado = apartadoPorId(estado.apartado);
+    boton.textContent = `Guardar ${estado.tipo}${apartado ? ` de ${apartado.nombre}` : ''} · ${euros(valor)}`;
+}
+
+function pintarPara() {
+    const apartados = obtenerApartados();
+    $('mf-para').classList.toggle('oculto', !apartados.length);
+    if (!apartados.length) return;
+    const opciones = [{ id: '', nombre: 'Personal', icono: ICONO.persona },
+        ...apartados.map(a => ({ id: a.id, nombre: a.nombre, icono: /hogar|casa/i.test(a.nombre) ? ICONO.casa : ICONO.carpeta }))];
+    $('mf-para-opciones').innerHTML = opciones.map(o => {
+        const activo = o.id === estado.apartado;
+        return `<button type="button" class="mf-pildora${activo ? ' activo' : ''}" data-para="${escaparHTML(o.id)}" aria-pressed="${activo}">${o.icono}<span>${escaparHTML(o.nombre)}</span></button>`;
+    }).join('');
+}
+
+function botonCategoria(nombre, extra = '') {
+    const activo = nombre === estado.categoria;
+    return `<button type="button" class="mf-cat${activo ? ' activo' : ''}${extra}" data-categoria="${escaparHTML(nombre)}" aria-pressed="${activo}" title="${escaparHTML(nombre)}">
+        <span class="mf-cat-icono" aria-hidden="true">${iconoCategoria(nombre)}</span><span class="mf-cat-nombre">${escaparHTML(nombre)}</span></button>`;
+}
+
+// Fila: las 5 más usadas; si la elegida no está entre ellas, va la primera
+let filaCategorias = [];
+function pintarCategorias() {
+    const porUso = categoriasPorUso(estado.tipo);
+    if (!filaCategorias.length || filaCategorias.tipo !== estado.tipo) {
+        filaCategorias = porUso.slice(0, NUM_FILA_CATEGORIAS);
+        filaCategorias.tipo = estado.tipo;
+    }
+    filaCategorias = filaCategorias.filter(c => porUso.includes(c) || c === estado.categoria);
+    if (estado.categoria && !filaCategorias.includes(estado.categoria)) {
+        const tipo = filaCategorias.tipo;
+        filaCategorias = [estado.categoria, ...filaCategorias].slice(0, NUM_FILA_CATEGORIAS);
+        filaCategorias.tipo = tipo;
+    }
+    $('mf-categorias').innerHTML = filaCategorias.map(c => botonCategoria(c)).join('') +
+        `<button type="button" class="mf-cat mf-cat-todas" id="mf-todas" aria-haspopup="dialog">
+            <span class="mf-cat-icono" aria-hidden="true">${ICONO.cuadricula}</span><span class="mf-cat-nombre">Todas</span></button>`;
+    pintarSubcategorias();
+}
+
+function pintarSubcategorias() {
+    const lista = estado.categoria ? subcategoriasDe(estado.categoria) : [];
+    const fila = $('mf-subcategorias');
+    fila.classList.toggle('oculto', !lista.length);
+    if (!lista.length) { fila.innerHTML = ''; return; }
+    fila.innerHTML = `<span class="mf-etiqueta mf-sub-titulo">${escaparHTML(estado.categoria)} ›</span>` +
+        lista.map(s => {
+            const activo = s === estado.subcategoria;
+            return `<button type="button" class="mf-pildora mf-pildora-pequena${activo ? ' activo' : ''}" data-subcategoria="${escaparHTML(s)}" aria-pressed="${activo}">${escaparHTML(s)}</button>`;
+        }).join('') +
+        '<button type="button" class="mf-pildora mf-pildora-pequena mf-pildora-nueva" data-nueva-subcategoria>+ Nueva</button>';
+}
+
+function pintarSugerencias() {
+    const caja = $('mf-sugerencias');
+    const lista = document.activeElement === $('mf-concepto') ? sugerenciasConcepto(estado.concepto) : [];
+    caja.innerHTML = lista.map(s => `<button type="button" class="mf-pildora mf-pildora-pequena" data-sugerencia="${escaparHTML(s)}">${escaparHTML(s)}</button>`).join('');
+    caja.classList.toggle('oculto', !lista.length);
+}
+
+function pintarOpciones() {
+    const lista = cuentas();
+    const cuenta = lista.find(c => c.id === estado.cuentaId);
+    const opcion = (id, texto, marcada, deshabilitada = false) => {
+        const boton = $(id);
+        boton.querySelector('.mf-op-texto').textContent = texto;
+        boton.classList.toggle('marcada', marcada);
+        boton.disabled = deshabilitada;
+    };
+    opcion('mf-op-cuenta', cuenta ? cuenta.nombre : 'Sin cuenta', estado.cuentaId !== cuentaPorDefecto());
+    opcion('mf-op-fecha', textoFecha(estado.fecha), estado.fecha !== obtenerFechaHoy());
+    const editando = indiceEditando !== null;
+    const recurrente = editando && !!ayudas.obtenerMovimientos()[indiceEditando].recurrenteId;
+    opcion('mf-op-repetir', estado.repetir || recurrente ? 'Cada mes' : 'Repetir', estado.repetir || recurrente, editando);
+    $('mf-op-repetir').setAttribute('aria-pressed', estado.repetir);
+    opcion('mf-op-nota', estado.nota.trim() ? 'Nota ✓' : 'Nota', !!estado.nota.trim());
+    $('mf-op-nota').setAttribute('aria-expanded', estado.notaAbierta);
+    $('mf-nota-grupo').classList.toggle('oculto', !estado.notaAbierta);
+}
+
+function pintarTodo() {
+    pintarTipo();
+    pintarImporte();
+    $('mf-concepto').value = estado.concepto;
+    pintarSugerencias();
+    pintarPara();
+    pintarCategorias();
+    $('mf-nota').value = estado.nota;
+    pintarOpciones();
+    const editando = indiceEditando !== null;
+    $('mf-enlaces').classList.toggle('oculto', !editando);
+    $('mf-titulo').textContent = editando ? 'Editar movimiento' : 'Nuevo movimiento';
+}
+
+// --- ACCIONES ---
+
+function elegirCategoria(nombre) {
+    if (nombre !== estado.categoria) estado.subcategoria = '';
+    estado.categoria = nombre;
+    categoriaTocada = true;
+    pintarCategorias();
+}
+
+function cambiarTipo(tipo) {
+    if (tipo === estado.tipo) return;
+    estado.tipo = tipo;
+    estado.categoria = categoriasPorUso(tipo)[0] || '';
+    estado.subcategoria = '';
+    categoriaTocada = false;
+    filaCategorias = [];
+    pintarTipo();
+    pintarImporte();
+    pintarCategorias();
+    pintarSugerencias();
+}
+
+// Copia la categoría, la subcategoría y el "Para" de la última vez que se usó ese concepto
+// (o de una regla aprendida al importar del banco)
+function aplicarConcepto(forzar) {
+    const anterior = ultimoConConcepto(estado.concepto);
+    const origen = anterior || buscarRegla(estado.concepto.trim().toLowerCase(), estado.tipo);
+    if (!origen) return;
+    if ((forzar || !categoriaTocada) && origen.categoria) {
+        estado.categoria = origen.categoria;
+        estado.subcategoria = anterior ? anterior.subcategoria || '' : '';
+    }
+    if ((forzar || !paraTocado) && (!origen.apartado || apartadoPorId(origen.apartado))) estado.apartado = origen.apartado || '';
+    pintarPara();
+    pintarCategorias();
+    pintarGuardar();
+}
+
+function nuevaSubcategoria(boton) {
+    const campo = document.createElement('input');
+    campo.type = 'text';
+    campo.className = 'mf-sub-campo';
+    campo.placeholder = 'Ej. Cine';
+    campo.maxLength = 40;
+    campo.setAttribute('aria-label', 'Nueva subcategoría');
+    boton.replaceWith(campo);
+    campo.focus();
+    let hecho = false;
+    const terminar = guardarla => {
+        if (hecho) return;
+        hecho = true;
+        const nombre = campo.value.trim();
+        if (guardarla && nombre) {
+            const existente = subcategoriasDe(estado.categoria).find(s => s.toLowerCase() === nombre.toLowerCase());
+            if (!existente) subcategoriasNuevas.push(nombre);
+            estado.subcategoria = existente || nombre;
+        }
+        pintarSubcategorias();
+    };
+    campo.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); terminar(true); }
+        if (e.key === 'Escape') { e.preventDefault(); terminar(false); }
+    });
+    campo.addEventListener('blur', () => terminar(true));
+}
+
+function movimientoDelFormulario() {
+    const movimiento = {
+        tipo: estado.tipo,
+        concepto: estado.concepto.trim(),
+        cantidad: Math.round(importeNumero() * 100) / 100,
+        fecha: estado.fecha,
+        categoria: estado.categoria || categoriasPorUso(estado.tipo)[0] || 'Otros'
+    };
+    if (estado.subcategoria && estado.subcategoria.trim()) movimiento.subcategoria = estado.subcategoria;
+    if (estado.apartado && apartadoPorId(estado.apartado)) movimiento.apartado = estado.apartado;
+    if (estado.cuentaId && cuentas().some(c => c.id === estado.cuentaId)) movimiento.cuentaId = estado.cuentaId;
+    if (estado.nota.trim()) movimiento.nota = estado.nota.trim();
+    return movimiento;
+}
+
+function guardarFormulario() {
+    if (!(importeNumero() > 0)) return;
+    const movimiento = movimientoDelFormulario();
+    aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
+
+    if (indiceEditando !== null) {
+        const anterior = ayudas.obtenerMovimientos()[indiceEditando];
+        if (anterior.recurrenteId) movimiento.recurrenteId = anterior.recurrenteId;
+        ayudas.actualizarMovimiento(indiceEditando, movimiento);
+        vibrar(25);
+        cerrar(true);
+        ayudas.mostrarToast('Movimiento actualizado', { arriba: true });
+        return;
+    }
+
+    if (estado.repetir) {
+        const { fecha, ...plantilla } = movimiento;
+        movimiento.recurrenteId = crearRecurrente({ ambito: 'gasto', datos: plantilla, fecha });
+    }
+    ayudas.anadirMovimiento(movimiento);
+    vibrar(25);
+
+    const apartado = apartadoPorId(movimiento.apartado);
+    const mensaje = `${movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${euros(movimiento.cantidad)} guardado` +
+        (apartado ? ` en ${apartado.nombre}` : '') + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '');
+    ayudas.mostrarToast(mensaje, {
+        arriba: true,
+        accion: 'Deshacer',
+        duracion: 5000,
+        deshacer: () => {
+            ayudas.quitarMovimiento(movimiento);
+            if (movimiento.recurrenteId) eliminarRecurrente(movimiento.recurrenteId);
+        }
+    });
+
+    // Listo para apuntar otro: se conservan el tipo, el "Para", la cuenta y la fecha
+    const { tipo, apartado: para, cuentaId, fecha } = estado;
+    estado = { ...estadoVacio(), tipo, apartado: para, cuentaId, fecha };
+    estado.categoria = categoriasPorUso(tipo)[0] || '';
+    categoriaTocada = false;
+    subcategoriasNuevas = [];
+    filaCategorias = [];
+    instantanea = instantaneaDe(estado);
+    pintarTodo();
+    $('mf-desplazable').scrollTop = 0;
+}
+
+function eliminar() {
+    if (indiceEditando === null || !confirm('¿Eliminar este movimiento?')) return;
+    const indice = indiceEditando;
+    cerrar(true);
+    ayudas.eliminarMovimiento(indice);
+}
+
+function duplicar() {
+    if (indiceEditando === null) return;
+    const original = ayudas.obtenerMovimientos()[indiceEditando];
+    abrirFormularioMovimiento({ plantilla: original });
+}
+
+// Cerrar: si hay algo escrito sin guardar, se pregunta antes
+function cerrar(sinPreguntar) {
+    if (!sinPreguntar && estado && instantaneaDe(estado) !== instantanea && !confirm('¿Descartar este movimiento?')) return false;
+    indiceEditando = null;
+    pantalla.classList.remove('escribiendo');
+    ayudas.cerrarModal(ventana);
+    return true;
+}
+
+// --- PANELES (cuenta, fecha y todas las categorías) ---
+
+function abrirPanelCuenta() {
+    const lista = cuentas();
+    const filas = lista.map(c => ({ id: c.id, nombre: c.nombre, detalle: `${formatoNumero(Number(c.saldo) || 0, 2)} €` }));
+    if (!lista.length || !lista.some(c => c.id === estado.cuentaId)) filas.push({ id: '', nombre: 'Sin cuenta', detalle: lista.length ? '' : 'Crea tus cuentas en Resumen' });
+    $('mf-lista-cuentas').innerHTML = filas.map(f => {
+        const activa = f.id === estado.cuentaId;
+        return `<button type="button" class="mf-panel-fila${activa ? ' activa' : ''}" data-cuenta="${escaparHTML(f.id)}" aria-pressed="${activa}">
+            <span class="mf-panel-texto"><b>${escaparHTML(f.nombre)}</b>${f.detalle ? `<small>${escaparHTML(f.detalle)}</small>` : ''}</span>
+            <span class="mf-panel-check" aria-hidden="true">${ICONO.check}</span></button>`;
+    }).join('');
+    ayudas.abrirModal($('modal-mf-cuenta'));
+}
+
+function abrirPanelFecha() {
+    const opciones = [[0, 'Hoy'], [-1, 'Ayer'], [-2, 'Anteayer']];
+    let alguna = false;
+    $('mf-lista-fechas').innerHTML = opciones.map(([dias, texto]) => {
+        const fecha = fechaRelativa(dias);
+        const activa = fecha === estado.fecha;
+        alguna = alguna || activa;
+        const [, mes, dia] = fecha.split('-').map(Number);
+        return `<button type="button" class="mf-panel-fila${activa ? ' activa' : ''}" data-fecha="${fecha}" aria-pressed="${activa}">
+            <span class="mf-panel-texto"><b>${texto}</b><small>${dia} ${MESES_CORTOS[mes - 1]}</small></span>
+            <span class="mf-panel-check" aria-hidden="true">${ICONO.check}</span></button>`;
+    }).join('');
+    const otra = $('mf-otra-fecha');
+    otra.classList.toggle('activa', !alguna);
+    otra.querySelector('small').textContent = alguna ? 'Elegir en el calendario' : textoFecha(estado.fecha);
+    $('mf-fecha-nativa').value = estado.fecha;
+    ayudas.abrirModal($('modal-mf-fecha'));
+}
+
+function abrirPanelCategorias() {
+    $('mf-titulo-categorias').textContent = estado.tipo === 'ingreso' ? 'Categorías de ingreso' : 'Categorías de gasto';
+    pintarPanelCategorias();
+    ayudas.abrirModal($('modal-mf-categorias'));
+}
+
+function pintarPanelCategorias() {
+    $('mf-rejilla-categorias').innerHTML = obtenerCategorias(estado.tipo).map(c => botonCategoria(c)).join('') +
+        `<button type="button" class="mf-cat mf-cat-todas" data-nueva-categoria>
+            <span class="mf-cat-icono" aria-hidden="true">${ICONO.mas}</span><span class="mf-cat-nombre">Nueva</span></button>`;
+}
+
+// --- ABRIR ---
+
+// opciones: { indice } para editar, { plantilla } para duplicar (con la fecha de hoy),
+// { apartado } para empezar con ese apartado elegido, { repetir: true } para empezar con "Repetir" puesto
+export function abrirFormularioMovimiento(opciones = {}) {
+    indiceEditando = opciones.indice !== undefined && opciones.indice !== null ? opciones.indice : null;
+    const origen = indiceEditando !== null ? ayudas.obtenerMovimientos()[indiceEditando] : opciones.plantilla || null;
+    estado = estadoVacio();
+    categoriaTocada = !!origen;
+    paraTocado = !!origen;
+    subcategoriasNuevas = [];
+    filaCategorias = [];
+    if (origen) {
+        estado.tipo = esIngreso(origen) ? 'ingreso' : 'gasto';
+        const cantidad = Math.round((parseFloat(origen.cantidad) || 0) * 100) / 100;
+        estado.importe = cantidad > 0 ? String(cantidad).replace('.', ',') : '';
+        estado.concepto = origen.concepto || '';
+        estado.categoria = origen.categoria || '';
+        estado.subcategoria = origen.subcategoria || '';
+        estado.apartado = origen.apartado && apartadoPorId(origen.apartado) ? origen.apartado : '';
+        estado.cuentaId = origen.cuentaId || (indiceEditando !== null ? '' : estado.cuentaId);
+        estado.nota = origen.nota || '';
+        estado.notaAbierta = !!estado.nota;
+        if (indiceEditando !== null && origen.fecha) estado.fecha = origen.fecha; // al duplicar, hoy
+    } else {
+        if (opciones.apartado && apartadoPorId(opciones.apartado)) { estado.apartado = opciones.apartado; paraTocado = true; }
+        estado.repetir = !!opciones.repetir;
+    }
+    if (!estado.categoria) estado.categoria = categoriasPorUso(estado.tipo)[0] || '';
+    instantanea = instantaneaDe(estado);
+    if (opciones.repetir) instantanea = instantaneaDe({ ...estado, repetir: false });
+    pantalla.classList.remove('escribiendo');
+    pintarTodo();
+    $('mf-desplazable').scrollTop = 0;
+    if (ventana.classList.contains('oculto')) ayudas.abrirModal(ventana);
+}
+
+// Si cambian las categorías o los apartados con el formulario abierto (p. ej. desde "Editar y ordenar")
+export function refrescarFormularioMovimiento() {
+    if (!estado || ventana.classList.contains('oculto')) return;
+    if (estado.apartado && !apartadoPorId(estado.apartado)) estado.apartado = '';
+    if (!obtenerCategorias(estado.tipo).includes(estado.categoria)) { estado.categoria = categoriasPorUso(estado.tipo)[0] || ''; estado.subcategoria = ''; }
+    filaCategorias = [];
+    pintarPara();
+    pintarCategorias();
+    pintarGuardar();
+    if (!$('modal-mf-categorias').classList.contains('oculto')) pintarPanelCategorias();
+}
+
+// --- CONEXIONES ---
+
+export function iniciarFormularioMovimiento(funcionesAyuda) {
+    ayudas = funcionesAyuda;
+
+    $('btn-cerrar-formulario').addEventListener('click', () => cerrar(false));
+    pantalla.querySelectorAll('[data-tipo]').forEach(boton => boton.addEventListener('click', () => cambiarTipo(boton.getAttribute('data-tipo'))));
+
+    // Teclado propio
+    const teclado = $('mf-teclado');
+    let pulsacionLarga = null;
+    let borradoTodo = false;
+    teclado.addEventListener('click', e => {
+        const tecla = e.target.closest('[data-tecla]');
+        if (!tecla) return;
+        if (borradoTodo) { borradoTodo = false; return; }
+        pulsarTecla(tecla.getAttribute('data-tecla'));
+    });
+    // Mantener pulsado ⌫ borra todo el importe
+    const empezarBorrado = e => {
+        if (!e.target.closest('[data-tecla="borrar"]')) return;
+        clearTimeout(pulsacionLarga);
+        pulsacionLarga = setTimeout(() => {
+            borradoTodo = true;
+            estado.importe = '';
+            vibrar(20);
+            pintarImporte();
+        }, 550);
+    };
+    const pararBorrado = () => clearTimeout(pulsacionLarga);
+    teclado.addEventListener('pointerdown', empezarBorrado);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => teclado.addEventListener(ev, pararBorrado));
+    teclado.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Con teclado físico (ordenador): cifras, coma, borrar e Intro
+    ventana.addEventListener('keydown', e => {
+        if (ventana.classList.contains('oculto') || e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^\d$/.test(e.key)) pulsarTecla(e.key);
+        else if (e.key === ',' || e.key === '.') pulsarTecla(',');
+        else if (e.key === 'Backspace') pulsarTecla('borrar');
+        else if (e.key === 'Enter' && e.target.closest('.mf-teclado, .mf') && !e.target.closest('button')) guardarFormulario();
+        else return;
+        e.preventDefault();
+    });
+
+    // Concepto y sugerencias
+    const concepto = $('mf-concepto');
+    concepto.addEventListener('input', () => { estado.concepto = concepto.value; pintarSugerencias(); });
+    concepto.addEventListener('focus', pintarSugerencias);
+    concepto.addEventListener('change', () => aplicarConcepto(false));
+    concepto.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); concepto.blur(); } });
+    // pointerdown en la sugerencia: se elige antes de que el campo pierda el foco y desaparezcan
+    $('mf-sugerencias').addEventListener('pointerdown', e => { if (e.target.closest('[data-sugerencia]')) e.preventDefault(); });
+    $('mf-sugerencias').addEventListener('click', e => {
+        const boton = e.target.closest('[data-sugerencia]');
+        if (!boton) return;
+        estado.concepto = boton.getAttribute('data-sugerencia');
+        concepto.value = estado.concepto;
+        aplicarConcepto(true);
+        concepto.blur();
+    });
+    // Mientras se escribe con el teclado del móvil (concepto, nota) se esconde el teclado numérico
+    pantalla.addEventListener('focusin', e => {
+        if (e.target.matches('#mf-concepto, #mf-nota, .mf-sub-campo')) pantalla.classList.add('escribiendo');
+    });
+    pantalla.addEventListener('focusout', e => {
+        if (!e.target.matches('#mf-concepto, #mf-nota, .mf-sub-campo')) return;
+        setTimeout(() => {
+            if (!document.activeElement || !document.activeElement.matches('#mf-concepto, #mf-nota, .mf-sub-campo')) pantalla.classList.remove('escribiendo');
+            pintarSugerencias();
+        }, 0);
+    });
+
+    $('mf-para-opciones').addEventListener('click', e => {
+        const boton = e.target.closest('[data-para]');
+        if (!boton) return;
+        estado.apartado = boton.getAttribute('data-para');
+        paraTocado = true;
+        pintarPara();
+        pintarGuardar();
+    });
+
+    $('mf-categorias').addEventListener('click', e => {
+        if (e.target.closest('#mf-todas')) return abrirPanelCategorias();
+        const boton = e.target.closest('[data-categoria]');
+        if (boton) elegirCategoria(boton.getAttribute('data-categoria'));
+    });
+
+    $('mf-subcategorias').addEventListener('click', e => {
+        const nueva = e.target.closest('[data-nueva-subcategoria]');
+        if (nueva) return nuevaSubcategoria(nueva);
+        const boton = e.target.closest('[data-subcategoria]');
+        if (!boton) return;
+        const valor = boton.getAttribute('data-subcategoria');
+        estado.subcategoria = estado.subcategoria === valor ? '' : valor; // volver a tocar la desmarca
+        pintarSubcategorias();
+    });
+
+    // Opciones
+    $('mf-op-cuenta').addEventListener('click', abrirPanelCuenta);
+    $('mf-op-fecha').addEventListener('click', abrirPanelFecha);
+    $('mf-op-repetir').addEventListener('click', () => { estado.repetir = !estado.repetir; vibrar(); pintarOpciones(); });
+    $('mf-op-nota').addEventListener('click', () => {
+        estado.notaAbierta = !estado.notaAbierta;
+        pintarOpciones();
+        if (estado.notaAbierta) $('mf-nota').focus();
+    });
+    $('mf-nota').addEventListener('input', () => { estado.nota = $('mf-nota').value; pintarOpciones(); });
+
+    $('btn-guardar-gasto').addEventListener('click', guardarFormulario);
+    $('mf-eliminar').addEventListener('click', eliminar);
+    $('mf-duplicar').addEventListener('click', duplicar);
+
+    // Panel de cuenta
+    $('mf-lista-cuentas').addEventListener('click', e => {
+        const fila = e.target.closest('[data-cuenta]');
+        if (!fila) return;
+        estado.cuentaId = fila.getAttribute('data-cuenta');
+        pintarOpciones();
+        ayudas.cerrarModal($('modal-mf-cuenta'));
+    });
+
+    // Panel de fecha
+    $('mf-lista-fechas').addEventListener('click', e => {
+        const fila = e.target.closest('[data-fecha]');
+        if (!fila) return;
+        estado.fecha = fila.getAttribute('data-fecha');
+        pintarOpciones();
+        ayudas.cerrarModal($('modal-mf-fecha'));
+    });
+    const nativa = $('mf-fecha-nativa');
+    $('mf-otra-fecha').addEventListener('click', () => {
+        try { nativa.showPicker(); } catch (error) { nativa.focus(); nativa.click(); }
+    });
+    nativa.addEventListener('change', () => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(nativa.value)) return;
+        estado.fecha = nativa.value;
+        pintarOpciones();
+        ayudas.cerrarModal($('modal-mf-fecha'));
+    });
+
+    // Panel de todas las categorías
+    $('mf-rejilla-categorias').addEventListener('click', e => {
+        if (e.target.closest('[data-nueva-categoria]')) {
+            const nombre = prompt(`Nombre de la nueva categoría de ${estado.tipo}:`);
+            if (!nombre || !nombre.trim()) return;
+            elegirCategoria(asegurarCategoria(estado.tipo, nombre));
+            ayudas.cerrarModal($('modal-mf-categorias'));
+            return;
+        }
+        const boton = e.target.closest('[data-categoria]');
+        if (!boton) return;
+        elegirCategoria(boton.getAttribute('data-categoria'));
+        ayudas.cerrarModal($('modal-mf-categorias'));
+    });
+    $('mf-editar-categorias').addEventListener('click', () => {
+        ayudas.cerrarModal($('modal-mf-categorias'));
+        abrirConfiguracion();
+    });
+
+    // Cerrar los paneles con su X o tocando fuera
+    ['modal-mf-cuenta', 'modal-mf-fecha', 'modal-mf-categorias'].forEach(id => {
+        const panel = $(id);
+        panel.querySelector('.btn-cerrar').addEventListener('click', () => ayudas.cerrarModal(panel));
+        panel.addEventListener('click', e => { if (e.target === panel) ayudas.cerrarModal(panel); });
+    });
+}

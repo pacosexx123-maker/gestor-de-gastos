@@ -1,50 +1,55 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=52';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=52';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=52';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=52';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=53';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=53';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=53';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=53';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=52';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=52';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=52';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=52';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=52';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=52';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=52';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=52';
+} from './inversiones.js?v=53';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=53';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=53';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=53';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=53';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=53';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=53';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=53';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=52';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=52';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=52';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones } from './resumen.js?v=52';
-import { iniciarBloqueo } from './bloqueo.js?v=52';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=52';
-import { iniciarBienvenida } from './bienvenida.js?v=52';
+} from './gastos.js?v=53';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=53';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=53';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=53';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones } from './resumen.js?v=53';
+import { iniciarBloqueo } from './bloqueo.js?v=53';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=53';
+import { iniciarBienvenida } from './bienvenida.js?v=53';
 
 // --- AVISOS (con opción de deshacer) ---
 
 const toast = document.getElementById('toast-notificacion');
 let temporizadorToast = null;
 
+// opciones: { deshacer: función, accion: texto del botón (sin él, "… Pulsa para deshacer"),
+//            arriba: true para mostrarlo arriba (p. ej. sobre el formulario de movimiento), duracion: ms }
 function mostrarToast(mensaje, opciones = {}) {
     clearTimeout(temporizadorToast);
-    toast.querySelector('.toast-texto').textContent = opciones.deshacer ? `${mensaje}. Pulsa para ` : mensaje;
+    toast.querySelector('.toast-texto').textContent = opciones.deshacer ? (opciones.accion ? `${mensaje} ` : `${mensaje}. Pulsa para `) : mensaje;
     const boton = toast.querySelector('.toast-accion');
+    boton.textContent = opciones.accion || 'deshacer';
     boton.classList.toggle('oculto', !opciones.deshacer);
     boton.onclick = opciones.deshacer ? () => {
         opciones.deshacer();
         toast.classList.remove('mostrar');
-        mostrarToast('Deshecho');
+        mostrarToast('Deshecho', { arriba: opciones.arriba });
     } : null;
+    toast.classList.toggle('toast-arriba', !!opciones.arriba);
     toast.classList.add('mostrar');
-    temporizadorToast = setTimeout(() => toast.classList.remove('mostrar'), opciones.deshacer ? 6000 : 2500);
+    temporizadorToast = setTimeout(() => toast.classList.remove('mostrar'), opciones.duracion || (opciones.deshacer ? 6000 : 2500));
 }
 
 // --- ALMACENAMIENTO LLENO ---
@@ -525,7 +530,7 @@ intentar(() => iniciarConfiguracion({
     ...comunes,
     renombrarEnMovimientos: renombrarCategoriaEnMovimientos,
     quitarApartadoDeMovimientos,
-    alCambiar: renderizarGastos
+    alCambiar: () => { renderizarGastos(); refrescarFormularioMovimiento(); }
 }), 'las categorías');
 intentar(() => iniciarGastos({ ...comunes, alCambiar: () => { if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'los gastos');
 intentar(() => iniciarInversiones({ ...comunes, alCambiar: () => { if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'las inversiones');
