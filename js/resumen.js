@@ -12,14 +12,15 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=56';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=57';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=56';
-import { obtenerMovimientos } from './gastos.js?v=56';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=56';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=56';
+} from './utils.js?v=57';
+import { obtenerMovimientos } from './gastos.js?v=57';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=57';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=57';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=57';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -143,16 +144,18 @@ function estadoVacio(texto, boton, accion) {
 }
 
 // --- INGRESOS Y GASTOS ---
-// Igual que en Gastos: el ahorro es lo personal (ingresos − gasto personal). Las aportaciones a
-// objetivos no están en los movimientos, así que nunca cuentan como gasto.
+// El ahorro es lo personal: ingresos − todas las salidas (gastos e inversiones). Los apartados van aparte.
+// Las aportaciones a objetivos no están en los movimientos: son traspasos y nunca cuentan como salida.
 
 function totales(lista) {
-    let ingresos = 0, gastos = 0;
+    let ingresos = 0, gastos = 0, inversiones = 0;
     lista.forEach(m => {
         if (m.apartado) return;
-        if (m.tipo === 'ingreso') ingresos += numero(m.cantidad); else gastos += numero(m.cantidad);
+        if (m.tipo === 'ingreso') ingresos += numero(m.cantidad);
+        else if (m.tipo === 'inversion') inversiones += numero(m.cantidad);
+        else gastos += numero(m.cantidad);
     });
-    return { ingresos, gastos, ahorro: ingresos - gastos };
+    return { ingresos, gastos, inversiones, ahorro: ingresos - gastos - inversiones };
 }
 
 function movimientosDeMeses(meses) {
@@ -385,7 +388,7 @@ function pintarCifra(elemento, valor) {
 }
 
 function pintarAhorro() {
-    const { ingresos, gastos, ahorro } = totales(movimientosDeMeses(seleccion));
+    const { ingresos, inversiones, ahorro } = totales(movimientosDeMeses(seleccion));
     const negativo = ahorro < -0.005;
     const uno = seleccion.length === 1;
     const esteMes = uno && seleccion[0] === obtenerMesActual();
@@ -401,8 +404,9 @@ function pintarAhorro() {
     }
     $('r-ahorro-etiqueta').textContent = etiqueta;
     pintarCifra($('r-ahorro-cifra'), ahorro);
-    $('r-total-ingresos').textContent = euros(ingresos);
-    $('r-total-gastos').textContent = euros(gastos);
+    // "de 1.850 € de ingresos · además, invertiste 50 €" (lo de la inversión, solo si la hubo)
+    $('r-ahorro-linea').innerHTML = `de <b>${euros(ingresos)}</b> de ingresos` +
+        (inversiones > 0.005 ? ` · además, invertiste <b>${euros(inversiones)}</b>` : '');
 
     // Aportaciones a objetivos del periodo (solo si se ha ahorrado)
     const aportado = negativo ? [] : aportadoEnMeses(seleccion);
@@ -721,34 +725,48 @@ function pintarFijos() {
     }).join('')}</div>`;
 }
 
-// --- DÓNDE SE VA EL DINERO ---
-
-const TONOS_DONDE = ['100%', '68%', '42%', '22%'];
+// --- EN QUÉ SE HA IDO ---
+// Una barra con un tramo por grupo (en su color) y lo que sobra, sobre los ingresos (o sobre lo gastado si
+// se ha gastado más). Debajo, cada grupo con su límite del periodo (con varios meses, el límite por los meses).
 
 function pintarDonde() {
-    $('r-donde-periodo').textContent = mayuscula(textoBotonPeriodo());
-    const porCategoria = {};
-    movimientosDeMeses(seleccion).forEach(m => {
-        if (m.apartado || m.tipo === 'ingreso') return;
-        const categoria = m.categoria || 'Otros';
-        porCategoria[categoria] = (porCategoria[categoria] || 0) + numero(m.cantidad);
-    });
-    const lista = Object.entries(porCategoria).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    const total = lista.reduce((s, [, v]) => s + v, 0);
+    const movimientos = obtenerMovimientos();
+    const { ingresos } = totales(movimientosDeMeses(seleccion));
+    const porGrupo = gastoPorGrupo(movimientos, seleccion);
+    const grupos = obtenerGrupos().filter(g => (porGrupo[g.id] || 0) > 0.005);
+    const salidas = grupos.reduce((s, g) => s + porGrupo[g.id], 0);
     const contenedor = $('r-donde');
-    if (!(total > 0)) {
+    if (!(salidas > 0)) {
         contenedor.innerHTML = estadoVacio('No hay gastos en este periodo.', 'Añadir gasto', 'movimiento');
         return;
     }
-    const tramos = lista.slice(0, 3).map(([nombre, valor]) => ({ nombre, valor }));
-    const resto = lista.slice(3).reduce((s, [, v]) => s + v, 0);
-    if (resto > 0) tramos.push({ nombre: 'Otros', valor: resto });
+    const sobra = ingresos > salidas ? ingresos - salidas : 0;
+    const base = salidas + sobra;
+    const tramos = grupos.map(g => ({ nombre: g.nombre, valor: porGrupo[g.id], color: g.color }));
+    const textoBarra = [...tramos, ...(sobra > 0 ? [{ nombre: 'Te sobra', valor: sobra }] : [])]
+        .map(t => `${t.nombre} ${porcentaje((t.valor / base) * 100)}`).join(', ');
     contenedor.innerHTML = `
-        <div class="r-donde-barra" role="img" aria-label="${escaparHTML(tramos.map(t => `${porcentaje((t.valor / total) * 100)} ${t.nombre}`).join(', '))}">
-            ${tramos.map((t, i) => `<i style="flex-grow:${t.valor};--tono:${TONOS_DONDE[i]}"></i>`).join('')}
+        <div class="r-ido-barra" role="img" aria-label="${escaparHTML(textoBarra)}">
+            ${tramos.map(t => `<i style="flex-grow:${t.valor};background:${t.color}"></i>`).join('')}
+            ${sobra > 0 ? `<i class="r-ido-sobra" style="flex-grow:${sobra}"></i>` : ''}
         </div>
-        <ul class="r-donde-leyenda">
-            ${tramos.map((t, i) => `<li><i style="--tono:${TONOS_DONDE[i]}"></i><b>${porcentaje((t.valor / total) * 100)}</b><span>${escaparHTML(t.nombre)}</span></li>`).join('')}
+        ${sobra > 0 ? `<p class="r-ido-leyenda"><i class="r-ido-sobra" aria-hidden="true"></i>Te sobra ${euros(sobra)}</p>` : ''}
+        <ul class="r-ido-lista">
+            ${grupos.map(g => {
+                const gastado = porGrupo[g.id];
+                const limite = limiteDePeriodo(g, seleccion, movimientos);
+                const pasado = limite && gastado > limite + 0.005;
+                const progreso = limite ? Math.min(100, (gastado / limite) * 100) : 0;
+                return `<li><button type="button" class="r-ido-fila" data-ver-grupo="${escaparHTML(g.id)}">
+                    <span class="r-ido-cabecera">
+                        <i class="r-ido-punto" style="background:${g.color}" aria-hidden="true"></i>
+                        <span class="r-ido-nombre">${escaparHTML(g.nombre)}</span>
+                        <span class="r-ido-importe"><b>${euros(gastado)}</b>${limite ? ` <small>de ${euros(limite)}</small>` : ''}</span>
+                    </span>
+                    ${limite ? `<span class="r-ido-progreso"><span class="r-ido-pista" aria-hidden="true"><i class="${pasado ? 'pasado' : ''}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
+                        <small class="${pasado ? 'r-ido-pasa' : ''}">${pasado ? `Te pasas ${euros(gastado - limite)}` : `Quedan ${euros(limite - gastado)}`}</small></span>` : ''}
+                </button></li>`;
+            }).join('')}
         </ul>`;
 }
 
@@ -1130,6 +1148,12 @@ export function iniciarResumen(funcionesAyuda) {
         }
     });
     $('r-aportes-periodo').addEventListener('click', () => abrirHistorial({ meses: [...seleccion] }));
+    // En qué se ha ido: a Gastos (lista) en el mismo periodo, filtrado por el grupo tocado
+    $('r-ver-gastos').addEventListener('click', () => ayudas.verGastos({ meses: [...seleccion] }));
+    $('r-donde').addEventListener('click', e => {
+        const fila = e.target.closest('[data-ver-grupo]');
+        if (fila) ayudas.verGastos({ meses: [...seleccion], grupo: fila.getAttribute('data-ver-grupo') });
+    });
     // Botones de los estados vacíos
     [$('seccion-resumen'), modalAportaciones].forEach(zona => zona.addEventListener('click', e => {
         const boton = e.target.closest('[data-vacio]');
