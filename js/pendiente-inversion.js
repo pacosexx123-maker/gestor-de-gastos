@@ -7,11 +7,12 @@
 // Lo asignado de un movimiento es la suma de esos importes, así que si se borra la compra el dinero vuelve
 // a quedar pendiente. Los movimientos de inversión llevan un id (gastos.js se lo pone al guardarlos).
 
-import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=60';
-import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte } from './utils.js?v=60';
-import { carteraDeActivo } from './carteras.js?v=60';
-import { leerDato } from './datos.js?v=60';
-import { eurosCortos } from './grupos.js?v=60';
+import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=61';
+import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte } from './utils.js?v=61';
+import { carteraDeActivo } from './carteras.js?v=61';
+import { leerDato } from './datos.js?v=61';
+import { eurosCortos } from './grupos.js?v=61';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=61';
 
 const $ = id => document.getElementById(id);
 const redondear = n => Math.round(n * 100) / 100;
@@ -117,11 +118,11 @@ export function refrescarPendiente() {
     caja.classList.toggle('plegado', plegado);
     caja.innerHTML = plegado
         ? `<span class="inv-pendiente-icono" aria-hidden="true">${ICONO_SUBE}</span>
-           <p class="inv-pendiente-titulo">${eurosCortos(total)} sin asignar</p>
+           <p class="inv-pendiente-titulo"><b data-cifra="inv:pendiente" data-valor="${total}">${eurosCortos(total)}</b> sin asignar</p>
            <button type="button" class="inv-pendiente-btn" data-asignar>Asignar</button>`
         : `<div class="inv-pendiente-cabecera">
                <span class="inv-pendiente-icono" aria-hidden="true">${ICONO_SUBE}</span>
-               <p class="inv-pendiente-titulo">Tienes ${eurosCortos(total)} sin asignar</p>
+               <p class="inv-pendiente-titulo">Tienes <b data-cifra="inv:pendiente" data-valor="${total}">${eurosCortos(total)}</b> sin asignar</p>
            </div>
            <p class="inv-pendiente-texto">${detalle}</p>
            <div class="inv-pendiente-botones">
@@ -206,12 +207,15 @@ function asignar() {
         return op;
     });
     const antes = obtenerInversiones().slice();
+    const cifras = capturarCifras();
     reemplazarInversiones([...antes, ...nuevas]);
     ayudas.cerrarModal($('modal-asignar'));
     refrescarPendiente();
+    animarCifras(cifras, { retraso: 220 }); // al acabar de cerrarse el panel
     ayudas.mostrarToast(`${eurosVisibles(importe)} añadidos a ${activo.nombre}`, {
         accion: 'Deshacer',
-        deshacer: () => { reemplazarInversiones(antes); refrescarPendiente(); }
+        duracion: 5000,
+        deshacer: () => { const previo = capturarCifras(); reemplazarInversiones(antes); refrescarPendiente(); animarCifras(previo); }
     });
 }
 

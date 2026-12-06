@@ -2,24 +2,25 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=60';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=61';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto, diasDelMes
-} from './utils.js?v=60';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=60';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=60';
-import { iniciarReglas } from './reglas.js?v=60';
-import { chipsDesdeSelect } from './selectores.js?v=60';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=60';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=60';
-import { iconoCategoria } from './iconos-categoria.js?v=60';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=60';
+} from './utils.js?v=61';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=61';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=61';
+import { iniciarReglas } from './reglas.js?v=61';
+import { chipsDesdeSelect } from './selectores.js?v=61';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=61';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=61';
+import { iconoCategoria } from './iconos-categoria.js?v=61';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=61';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=61';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos
-} from './grupos.js?v=60';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=60';
+} from './grupos.js?v=61';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=61';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -271,8 +272,8 @@ function renderizarGrupos() {
             : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
         return `<button type="button" class="g-grupo${pasado ? ' pasado' : ''}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}">
             <span class="g-grupo-nombre"><i class="g-punto" style="background:${g.color}" aria-hidden="true"></i><span>${escaparHTML(g.nombre)}</span></span>
-            <b class="g-grupo-importe" data-cifra="grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
-            <span class="g-grupo-pista" aria-hidden="true"><i data-barra="grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
+            <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
+            <span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
             <small class="g-grupo-pie">${pie}</small>
         </button>`;
     };
@@ -281,19 +282,25 @@ function renderizarGrupos() {
     $('g-vista-grupos').innerHTML = `
         <section class="g-tarjeta g-sobra">
             <p class="g-sobra-de">${ingresos > 0 ? `De tus ${eurosCortos(ingresos)} de ingresos` : 'Sin ingresos en este periodo'}</p>
-            <p class="g-sobra-linea"><b class="g-sobra-cifra${sobra < -0.005 ? ' negativa' : ''}" data-cifra="sobra" data-valor="${sobra}">${eurosCortos(Math.abs(sobra))}</b>
+            <p class="g-sobra-linea"><b class="g-sobra-cifra${sobra < -0.005 ? ' negativa' : ''}" data-cifra="g:sobra" data-valor="${sobra}">${eurosCortos(Math.abs(sobra))}</b>
                 <span>${sobra < -0.005 ? 'te faltan' : 'te sobran'}</span></p>
             <div class="g-reparto" role="img" aria-label="${escaparHTML(descripcion || 'Sin gastos')}">
-                ${conGasto.map(g => `<i data-tramo="${escaparHTML(g.id)}" style="flex-grow:${porGrupo[g.id]};background:${g.color}"></i>`).join('')}
-                ${sobra > 0.005 ? `<i class="g-tramo-sobra" data-tramo="sobra" style="flex-grow:${sobra}"></i>` : ''}
+                ${conGasto.map(g => `<i data-tramo="g:${escaparHTML(g.id)}" style="flex-grow:${porGrupo[g.id]};background:${g.color}"></i>`).join('')}
+                ${sobra > 0.005 ? `<i class="g-tramo-sobra" data-tramo="g:sobra" style="flex-grow:${sobra}"></i>` : ''}
             </div>
         </section>
         <div class="g-grupos">${grupos.map(tarjetaGrupo).join('')}</div>
         ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => `
             <button type="button" class="g-apartado" data-ir-apartado="${escaparHTML(a.id)}" style="--color-apartado:${colorApartado(a.id)}">
                 <span class="g-apartado-nombre"><span class="g-apartado-icono" aria-hidden="true">${a.id === 'hogar' ? ICONO.hogar : ICONO.apartado}</span><span>${escaparHTML(a.nombre)}</span></span>
-                <b data-cifra="apartado:${escaparHTML(a.id)}" data-valor="${gastoApartado(a.id)}">${eurosCortos(gastoApartado(a.id))}</b>
+                <b data-cifra="g:apartado:${escaparHTML(a.id)}" data-valor="${gastoApartado(a.id)}">${eurosCortos(gastoApartado(a.id))}</b>
             </button>`).join('')}</div>` : ''}`;
+}
+
+// El apartado que se está viendo (la Lista filtrada por él), o ''
+export function apartadoEnVista() {
+    const id = $('filtro-mov-ambito').value;
+    return vista === 'lista' && id && id !== 'personal' && apartadoPorId(id) ? id : '';
 }
 
 // Tocar un grupo o un apartado: la Lista filtrada por él
@@ -382,8 +389,8 @@ function listaPorDias(filas) {
         const gastado = sumar(delDia.filter(({ m }) => !esIngreso(m)).map(({ m }) => m));
         const ingresado = sumar(delDia.filter(({ m }) => esIngreso(m)).map(({ m }) => m));
         const totales = [
-            gastado > 0 ? `<span>−${formatoEuros(gastado)}</span>` : '',
-            ingresado > 0 ? `<span class="g-importe-ingreso">+${formatoEuros(ingresado)}</span>` : ''
+            gastado > 0 ? `<span data-cifra="g:dia:${fecha}:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</span>` : '',
+            ingresado > 0 ? `<span class="g-importe-ingreso" data-cifra="g:dia:${fecha}:ingresado" data-valor="${ingresado}">+${formatoEuros(ingresado)}</span>` : ''
         ].join('');
         return `<div class="mov-dia">
             <h4 class="mov-dia-titulo"><span>${tituloDia(fecha)}</span><span class="mov-dia-total">${totales}</span></h4>
@@ -496,8 +503,8 @@ function renderizarLista() {
     // Con un filtro (categoría, grupo, apartado…), cuánto suma lo que se ve
     const gastado = sumar(filtrados.filter(({ m }) => !esIngreso(m)).map(({ m }) => m));
     const ingresado = sumar(filtrados.filter(({ m }) => esIngreso(m)).map(({ m }) => m));
-    const suma = [gastado > 0 ? `<b data-cifra="lista:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</b>` : '',
-        ingresado > 0 ? `<b class="g-importe-ingreso" data-cifra="lista:ingresado" data-valor="${ingresado}">+${formatoEuros(ingresado)}</b>` : ''].filter(Boolean).join(' · ');
+    const suma = [gastado > 0 ? `<b data-cifra="g:lista:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</b>` : '',
+        ingresado > 0 ? `<b class="g-importe-ingreso" data-cifra="g:lista:ingresado" data-valor="${ingresado}">+${formatoEuros(ingresado)}</b>` : ''].filter(Boolean).join(' · ');
     const cuantos = texto
         ? `${filtrados.length} ${filtrados.length === 1 ? 'resultado' : 'resultados'} en todos los meses`
         : filtrados.length === n ? '' : `${filtrados.length} de ${n} movimientos`;
@@ -567,7 +574,7 @@ function renderizarCalendario() {
             .filter(({ m }) => esSalidaPersonal(m) && m.fecha === diaElegido)
             .sort((a, b) => b.indice - a.indice);
         detalle = `<section class="g-tarjeta g-cal-detalle" aria-live="polite">
-            <div class="g-cal-detalle-cabecera"><b>${fechaLarga(diaElegido)}</b><span>${formatoEuros(totales[diaElegido] || 0)}</span></div>
+            <div class="g-cal-detalle-cabecera"><b>${fechaLarga(diaElegido)}</b><span data-cifra="g:cal:dia" data-valor="${totales[diaElegido] || 0}">${formatoEuros(totales[diaElegido] || 0)}</span></div>
             ${delDia.length ? `<div class="lista-movimientos g-lista">${delDia.map(({ m, indice }) => filaMovimiento(m, indice)).join('')}</div>` : '<p class="estado-vacio">Este día no hay gastos.</p>'}
         </section>`;
     }
@@ -575,7 +582,7 @@ function renderizarCalendario() {
     const contenedor = $('g-vista-calendario');
     contenedor.innerHTML = `
         <div class="g-cifras">
-            <div class="g-cifra"><span>Total</span><b>${formatoEuros(total)}</b></div>
+            <div class="g-cifra"><span>Total</span><b data-cifra="g:cal:total" data-valor="${total}">${formatoEuros(total)}</b></div>
             <div class="g-cifra"><span>Media al día</span><b>${formatoEuros(dias ? total / dias : 0)}</b></div>
         </div>
         <section class="g-tarjeta calendario-gastos">
@@ -704,18 +711,25 @@ Cancelar: se quedan en Inversiones.`);
     return quitar ? quitarOperacionesDe(movimiento.id) : null;
 }
 
-function eliminarMovimiento(indice) {
+// opciones.retraso: si se elimina desde el formulario, los totales se animan cuando acaba de cerrarse
+function eliminarMovimiento(indice, { retraso = 0 } = {}) {
     const deshacerCompras = preguntarPorCompras(movimientos[indice], 'Vas a eliminar el movimiento.');
+    const antes = capturarCifras();
     const [quitado] = movimientos.splice(indice, 1);
     guardar();
     renderizarGastos();
+    animarCifras(antes, { retraso });
     ayudas.mostrarToast('Movimiento eliminado', {
+        accion: 'Deshacer',
+        duracion: 5000,
         deshacer: () => {
+            const previo = capturarCifras();
             if (deshacerCompras) deshacerCompras();
             movimientos.splice(Math.min(indice, movimientos.length), 0, quitado);
             guardar();
             renderizarGastos();
-                }
+            animarCifras(previo);
+        }
     });
 }
 

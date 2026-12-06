@@ -12,15 +12,15 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=60';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=61';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=60';
-import { obtenerMovimientos } from './gastos.js?v=60';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=60';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=60';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=60';
+} from './utils.js?v=61';
+import { obtenerMovimientos } from './gastos.js?v=61';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=61';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=61';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=61';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -378,6 +378,7 @@ function conectarCabecera() {
 // --- BLOQUE PRINCIPAL DE AHORRO ---
 
 function pintarCifra(elemento, valor) {
+    elemento.setAttribute('data-valor', valor); // para animarla tras un cambio (animar-cifras.js)
     if (modoDiscreto()) {
         elemento.innerHTML = `${IMPORTE_OCULTO}<span> €</span>`;
     } else {
@@ -631,7 +632,7 @@ function pintarCuentas() {
             <div class="mov-acciones"><button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${i}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button></div>
             <button type="button" class="mov-fila r-fila">
                 <span class="r-fila-nombre">${escaparHTML(c.nombre)}</span>
-                <b class="r-fila-importe">${euros(saldoActual(c))}</b>
+                <b class="r-fila-importe" data-cifra="r:cuenta:${escaparHTML(c.id)}" data-valor="${saldoActual(c)}">${euros(saldoActual(c))}</b>
             </button>
         </div>`).join('');
     conectarFilasDeslizables(contenedor, {
@@ -742,13 +743,13 @@ function pintarDonde() {
     }
     const sobra = ingresos > salidas ? ingresos - salidas : 0;
     const base = salidas + sobra;
-    const tramos = grupos.map(g => ({ nombre: g.nombre, valor: porGrupo[g.id], color: g.color }));
+    const tramos = grupos.map(g => ({ id: g.id, nombre: g.nombre, valor: porGrupo[g.id], color: g.color }));
     const textoBarra = [...tramos, ...(sobra > 0 ? [{ nombre: 'Te sobra', valor: sobra }] : [])]
         .map(t => `${t.nombre} ${porcentaje((t.valor / base) * 100)}`).join(', ');
     contenedor.innerHTML = `
         <div class="r-ido-barra" role="img" aria-label="${escaparHTML(textoBarra)}">
-            ${tramos.map(t => `<i style="flex-grow:${t.valor};background:${t.color}"></i>`).join('')}
-            ${sobra > 0 ? `<i class="r-ido-sobra" style="flex-grow:${sobra}"></i>` : ''}
+            ${tramos.map(t => `<i data-tramo="r:${escaparHTML(t.id)}" style="flex-grow:${t.valor};background:${t.color}"></i>`).join('')}
+            ${sobra > 0 ? `<i class="r-ido-sobra" data-tramo="r:sobra" style="flex-grow:${sobra}"></i>` : ''}
         </div>
         ${sobra > 0 ? `<p class="r-ido-leyenda"><i class="r-ido-sobra" aria-hidden="true"></i>Te sobra ${euros(sobra)}</p>` : ''}
         <ul class="r-ido-lista">
@@ -761,9 +762,9 @@ function pintarDonde() {
                     <span class="r-ido-cabecera">
                         <i class="r-ido-punto" style="background:${g.color}" aria-hidden="true"></i>
                         <span class="r-ido-nombre">${escaparHTML(g.nombre)}</span>
-                        <span class="r-ido-importe"><b>${euros(gastado)}</b>${limite ? ` <small>de ${euros(limite)}</small>` : ''}</span>
+                        <span class="r-ido-importe"><b data-cifra="r:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${euros(gastado)}</b>${limite ? ` <small>de ${euros(limite)}</small>` : ''}</span>
                     </span>
-                    ${limite ? `<span class="r-ido-progreso"><span class="r-ido-pista" aria-hidden="true"><i class="${pasado ? 'pasado' : ''}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
+                    ${limite ? `<span class="r-ido-progreso"><span class="r-ido-pista" aria-hidden="true"><i class="${pasado ? 'pasado' : ''}" data-barra="r:grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
                         <small class="${pasado ? 'r-ido-pasa' : ''}">${pasado ? `Te pasas ${euros(gastado - limite)}` : `Quedan ${euros(limite - gastado)}`}</small></span>` : ''}
                 </button></li>`;
             }).join('')}

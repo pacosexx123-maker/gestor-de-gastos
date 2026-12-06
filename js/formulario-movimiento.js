@@ -8,13 +8,16 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=60';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=60';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=60';
-import { pedirCategoriaNueva } from './grupos.js?v=60';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=60';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=60';
-import { iconoCategoria } from './iconos-categoria.js?v=60';
+import { leerDato, nuevoId } from './datos.js?v=61';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=61';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=61';
+import { pedirCategoriaNueva } from './grupos.js?v=61';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=61';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=61';
+import { iconoCategoria } from './iconos-categoria.js?v=61';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=61';
+
+const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
 const $ = id => document.getElementById(id);
 const ventana = $('contenedor-formulario');
@@ -201,6 +204,8 @@ function pintarGuardar() {
     const boton = $('btn-guardar-gasto');
     const valor = importeNumero();
     boton.disabled = !(valor > 0);
+    // "Guardar y añadir otro": solo al crear, y cuando ya se puede guardar
+    $('btn-guardar-otro').classList.toggle('oculto', indiceEditando !== null || !(valor > 0));
     if (!(valor > 0)) { boton.textContent = 'Escribe un importe'; return; }
     if (indiceEditando !== null) { boton.textContent = 'Guardar cambios'; return; }
     if (estado.tipo === 'inversion') { boton.textContent = `Guardar inversión · ${euros(valor)}`; return; }
@@ -406,8 +411,11 @@ function movimientoDelFormulario() {
     return movimiento;
 }
 
-function guardarFormulario() {
+// Guardar: se cierra el formulario y se animan los totales de la pantalla a la que se vuelve.
+// otro = true ("Guardar y añadir otro"): se queda abierto y vacío, con el tipo, el "Para", la cuenta y la fecha.
+function guardarFormulario(otro = false) {
     if (!(importeNumero() > 0)) return;
+    const antes = capturarCifras();
     const movimiento = movimientoDelFormulario();
     if (movimiento.tipo !== 'inversion') aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
 
@@ -419,7 +427,8 @@ function guardarFormulario() {
         if (ayudas.actualizarMovimiento(indiceEditando, movimiento) === false) return; // cancelado al avisar de lo ya asignado
         vibrar(25);
         cerrar(true);
-        ayudas.mostrarToast('Movimiento actualizado', { arriba: true });
+        animarCifras(antes, { retraso: CIERRE });
+        ayudas.mostrarToast('Movimiento actualizado');
         return;
     }
 
@@ -436,15 +445,23 @@ function guardarFormulario() {
         ? `${euros(movimiento.cantidad)} pendientes en Inversiones` + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '')
         : `${movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${euros(movimiento.cantidad)} guardado` +
         (apartado ? ` en ${apartado.nombre}` : '') + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '');
-    ayudas.mostrarToast(mensaje, {
-        arriba: true,
-        accion: 'Deshacer',
-        duracion: 5000,
-        deshacer: () => {
-            ayudas.quitarMovimiento(movimiento);
-            if (movimiento.recurrenteId) eliminarRecurrente(movimiento.recurrenteId);
-        }
-    });
+    const deshacer = () => {
+        // El número vuelve a su valor con la misma animación
+        const previo = capturarCifras();
+        ayudas.quitarMovimiento(movimiento);
+        if (movimiento.recurrenteId) eliminarRecurrente(movimiento.recurrenteId);
+        animarCifras(previo);
+    };
+
+    if (!otro) {
+        cerrar(true);
+        animarCifras(antes, { retraso: CIERRE });
+        // Abajo, encima de la barra de navegación (sin tapar el botón +)
+        ayudas.mostrarToast(mensaje, { accion: 'Deshacer', duracion: 5000, deshacer });
+        return;
+    }
+
+    ayudas.mostrarToast(mensaje, { arriba: true, accion: 'Deshacer', duracion: 5000, deshacer });
 
     // Listo para apuntar otro: se conservan el tipo, el "Para", la cuenta y la fecha
     const { tipo, apartado: para, cuentaId, fecha } = estado;
@@ -462,7 +479,7 @@ function eliminar() {
     if (indiceEditando === null || !confirm('¿Eliminar este movimiento?')) return;
     const indice = indiceEditando;
     cerrar(true);
-    ayudas.eliminarMovimiento(indice);
+    ayudas.eliminarMovimiento(indice, { retraso: CIERRE });
 }
 
 function duplicar() {
@@ -689,7 +706,8 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
     });
     $('mf-nota').addEventListener('input', () => { estado.nota = $('mf-nota').value; pintarOpciones(); });
 
-    $('btn-guardar-gasto').addEventListener('click', guardarFormulario);
+    $('btn-guardar-gasto').addEventListener('click', () => guardarFormulario(false));
+    $('btn-guardar-otro').addEventListener('click', () => guardarFormulario(true));
     $('mf-eliminar').addEventListener('click', eliminar);
     $('mf-duplicar').addEventListener('click', duplicar);
 

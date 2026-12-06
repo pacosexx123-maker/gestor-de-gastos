@@ -3129,14 +3129,18 @@ input:focus, select:focus, textarea:focus {
     --r-verde-suave: #e5f4ec;
     --r-rojo: #c8331f;
     --r-rojo-suave: #fbe9e6;
+    --r-verde-sobre-oscuro: #3ccb7f;
+    --r-rojo-sobre-oscuro: #f97066;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         --r-verde: #3ccb7f; --r-verde-suave: rgba(60, 203, 127, 0.14); --r-rojo: #f97066; --r-rojo-suave: rgba(249, 112, 102, 0.14);
+        --r-verde-sobre-oscuro: #0e7a52; --r-rojo-sobre-oscuro: #c8331f;
     }
 }
 :root[data-theme="dark"] {
     --r-verde: #3ccb7f; --r-verde-suave: rgba(60, 203, 127, 0.14); --r-rojo: #f97066; --r-rojo-suave: rgba(249, 112, 102, 0.14);
+    --r-verde-sobre-oscuro: #0e7a52; --r-rojo-sobre-oscuro: #c8331f;
 }
 
 body { transition: background-color 0.25s ease; }
@@ -4004,3 +4008,38 @@ body.en-gastos { background-color: var(--r-fondo); }
 /* El aviso no tapa lo que hay debajo (p. ej. Gasto/Ingreso/Inversión del formulario): solo se puede tocar su botón */
 .toast { pointer-events: none; }
 .toast .toast-accion { pointer-events: auto; }
+
+/* =========================================================
+   ANIMACIÓN DE LOS TOTALES (animar-cifras.js) y "Guardar y añadir otro"
+   ========================================================= */
+.mf-guardar-otro {
+    display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 0; background: transparent;
+    color: var(--texto-secundario); font-family: inherit; font-size: 14px; font-weight: 700;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+/* Mientras cuenta: verde si sube, rojo si baja; luego vuelve a su color */
+.cifra-contando { transition: color 0.35s ease; }
+.cifra-sube { color: var(--r-verde) !important; }
+.cifra-baja { color: var(--r-rojo) !important; }
+.inv-pendiente .cifra-sube { color: var(--r-verde-sobre-oscuro) !important; }
+.inv-pendiente .cifra-baja { color: var(--r-rojo-sobre-oscuro) !important; }
+/* Etiqueta con la diferencia: sube un poco y se desvanece en ~1 s */
+.cifra-diferencia {
+    position: fixed; z-index: 2100; pointer-events: none;
+    padding: 2px 8px; border-radius: 999px; background: var(--r-tarjeta); box-shadow: var(--sombra-md, 0 2px 8px rgba(0, 0, 0, 0.12));
+    font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+    animation: diferenciaSube 1s ease-out forwards;
+}
+@keyframes diferenciaSube {
+    0% { opacity: 0; transform: translateY(4px); }
+    15% { opacity: 1; transform: translateY(0); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-14px); }
+}
+/* Barras de progreso y barras repartidas: crecen o encogen a la vez que cuenta el número */
+[data-barra] { transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-tramo] { transition: flex-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+    [data-barra], [data-tramo], .cifra-contando { transition: none; }
+    .cifra-diferencia { display: none; }
+}
