@@ -3824,19 +3824,23 @@ body.en-gastos { background-color: var(--r-fondo); }
 #seccion-gastos > .r-panel-meses, #seccion-gastos > .g-buscador { margin-top: 10px; }
 #seccion-gastos :focus-visible { outline: 2px solid var(--r-acento); outline-offset: 2px; }
 
-/* Cabecera: título, buscar y ojo */
-.g-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.g-titulo { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--r-texto); }
-.g-cabecera-botones { display: flex; gap: 8px; }
-.g-icono-btn, #seccion-gastos .btn-discreto {
-    position: static; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+/* Cabecera: título a la izquierda; periodo y buscar a la derecha, en la misma fila si caben.
+   Si no caben (360px), el periodo pasa debajo del título y buscar se queda arriba. */
+.g-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; }
+.g-titulo { flex: 1 0 auto; margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--r-texto); }
+.g-icono-btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     width: 44px; height: 44px; border: 0; border-radius: 50%;
     background: var(--r-tarjeta); color: var(--r-texto-2); cursor: pointer;
 }
 .g-icono-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .g-icono-btn.activo { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
-.discreto #seccion-gastos .btn-discreto { background: var(--marca); color: var(--marca-texto); }
-.g-periodo { display: flex; width: fit-content; max-width: 100%; }
+.g-periodo { display: flex; min-width: 0; max-width: 100%; }
+.g-periodo .r-periodo-boton { padding: 0 6px; }
+@media (max-width: 380px) {
+    #btn-buscar-gastos { order: 2; }
+    .g-periodo { order: 3; }
+}
 
 /* Buscador */
 .g-buscador { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--r-tarjeta); }
@@ -3845,16 +3849,41 @@ body.en-gastos { background-color: var(--r-fondo); }
 .g-buscador input::placeholder { color: var(--r-texto-3); }
 .g-buscador input:focus { outline: none; box-shadow: none; }
 
-/* Tarjetas de totales, dentro de una tarjeta blanca */
-#seccion-gastos .contenedor-totales { padding: 2px 18px; border: 0; border-radius: 22px; background: var(--r-tarjeta); margin-bottom: 0; }
-#seccion-gastos .tarjeta-total { border-top: 1px solid var(--r-linea); background: transparent; color: var(--r-texto); }
-#seccion-gastos .tarjeta-total:first-child { border-top: 0; }
-#seccion-gastos .tarjeta-total h3 { color: var(--r-texto); }
-#seccion-gastos .total-pie, #seccion-gastos .tarjeta-total.clicable .total-pie { color: var(--r-texto-2); }
-#seccion-gastos #btn-ver-ingresos .total-importe { color: var(--r-verde); }
-#seccion-gastos .comparacion { color: var(--r-texto-2); }
-#seccion-gastos .comparacion-buena { color: var(--r-verde); }
-#seccion-gastos .comparacion-mala { color: var(--r-rojo); }
+/* Vista Grupos: lo que sobra, una tarjeta por grupo (2 columnas) y los apartados */
+.g-sobra { padding: 20px; }
+.g-sobra-de { margin: 0; font-size: 14px; font-weight: 600; color: var(--r-texto-2); }
+.g-sobra-linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 6px 0 16px; }
+.g-sobra-cifra { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--r-texto); }
+.g-sobra-cifra.negativa { color: var(--r-rojo); }
+.g-sobra-linea span { font-size: 15px; font-weight: 700; color: var(--r-texto-2); }
+.g-reparto { display: flex; gap: 3px; height: 12px; border-radius: 999px; overflow: hidden; background: var(--r-gris); }
+.g-reparto i { display: block; min-width: 4px; height: 100%; transition: flex-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.g-reparto .g-tramo-sobra { background: color-mix(in srgb, var(--r-texto) 12%, var(--r-tarjeta)); }
+.g-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.g-grupo {
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; min-height: 44px;
+    padding: 16px; border: 0; border-radius: 20px; background: var(--r-tarjeta); color: var(--r-texto);
+    text-align: left; cursor: pointer;
+}
+.g-grupo:active { transform: scale(0.98); }
+.g-grupo-nombre { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 700; }
+.g-grupo-nombre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-grupo-importe { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-grupo-pista { display: block; height: 6px; border-radius: 999px; background: var(--r-gris); overflow: hidden; }
+.g-grupo-pista i { display: block; height: 100%; border-radius: 999px; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.g-grupo.pasado .g-grupo-pista i { background: var(--r-rojo); }
+.g-grupo-pie { font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--r-texto-2); }
+.g-grupo.pasado .g-grupo-pie { color: var(--r-rojo); font-weight: 700; }
+.g-apartados { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.g-apartados::-webkit-scrollbar { display: none; }
+.g-apartado {
+    display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 130px; min-height: 44px;
+    padding: 12px 14px; border: 0; border-radius: 18px; background: var(--r-tarjeta); color: var(--r-texto); text-align: left; cursor: pointer;
+}
+.g-apartado-nombre { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--r-texto-2); }
+.g-apartado-icono { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--color-apartado) 20%, var(--r-tarjeta)); color: var(--r-texto); }
+.g-apartado-icono svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.g-apartado b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* Selector de vista: cuatro botones en una píldora */
 #seccion-gastos .g-vistas {
@@ -3892,7 +3921,9 @@ body.en-gastos { background-color: var(--r-fondo); }
 .g-punto { display: inline-block; width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; }
 .g-panel-filtros { background: var(--r-tarjeta); border-radius: 22px; padding: 16px; }
 .g-panel-filtros .filtro-titulo { color: var(--r-texto-2); }
-.g-resumen-lista { margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+.g-resumen-lista { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+.g-resumen-suma b { color: var(--r-texto); font-weight: 800; font-variant-numeric: tabular-nums; }
+.g-resumen-suma b.g-importe-ingreso { color: var(--r-verde); }
 
 /* Lista: un bloque blanco por día */
 .g-lista { gap: 12px; }
@@ -3969,20 +4000,6 @@ body.en-gastos { background-color: var(--r-fondo); }
 .g-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
 .g-mensaje { margin: 0; padding: 14px 18px; border-radius: 20px; background: var(--r-oscuro); color: var(--r-oscuro-texto); font-size: 14px; font-weight: 700; line-height: 1.4; }
 
-/* Categorías */
-#seccion-gastos .chips-ambito { margin: 0 -16px; }
-#seccion-gastos .chips-ambito button { height: 44px; padding: 0 16px; border: 0; background: var(--r-tarjeta); color: var(--r-texto); font-weight: 700; }
-#seccion-gastos .chips-ambito button.activo { background: var(--r-oscuro); color: var(--r-oscuro-texto); }
-.g-cat-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.g-cat-fila { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--r-linea); }
-.g-cat-fila:first-child { border-top: 0; }
-.g-cat-texto { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
-.g-cat-linea { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; }
-.g-cat-linea b { font-weight: 700; overflow-wrap: anywhere; }
-.g-cat-importe { flex-shrink: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
-.g-cat-barra { display: block; height: 6px; border-radius: 999px; background: var(--r-gris); overflow: hidden; }
-.g-cat-barra i { display: block; height: 100%; border-radius: 999px; }
-.g-cat-texto small { font-size: 12.5px; font-weight: 600; color: var(--r-texto-2); }
 .mov-accion-eliminar { background: var(--r-rojo); color: var(--r-oscuro-texto); } /* blanco sobre el rojo claro del modo oscuro no llega a AA */
 /* El aviso no tapa lo que hay debajo (p. ej. Gasto/Ingreso/Inversión del formulario): solo se puede tocar su botón */
 .toast { pointer-events: none; }

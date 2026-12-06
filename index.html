@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=59">
-    <link rel="manifest" href="manifest.json?v=59">
+    <link rel="stylesheet" href="css/style.css?v=60">
+    <link rel="manifest" href="manifest.json?v=60">
 </head>
 <body>
 
@@ -171,33 +171,25 @@
       <!-- ================= SECCIÓN GASTOS ================= -->
       <div id="seccion-gastos" class="seccion">
 
-        <!-- Cabecera: título, buscar y ojo del modo discreto -->
+        <!-- Cabecera: título, periodo (uno o varios meses, como en Resumen) y buscar. Si no caben, el periodo pasa debajo.
+             El último mes elegido se guarda en un campo oculto (type="hidden": no ocupa sitio ni recibe toques). -->
+        <input type="hidden" id="selector-mes-activo">
         <div class="g-cabecera" id="zona-swipe-mes">
             <h1 class="g-titulo">Gastos</h1>
-            <div class="g-cabecera-botones">
-                <button type="button" id="btn-buscar-gastos" class="g-icono-btn" aria-label="Buscar" title="Buscar" aria-expanded="false" aria-controls="g-buscador">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <div class="r-periodo g-periodo" role="group" aria-label="Periodo">
+                <button type="button" id="g-mes-anterior" class="r-periodo-flecha" aria-label="Mes anterior" title="Mes anterior">
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
-                <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
-                    <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                <button type="button" id="g-periodo-boton" class="r-periodo-boton" aria-expanded="false" aria-controls="g-panel-meses">
+                    <span id="titulo-mes-actual">Este mes</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <button type="button" id="g-mes-siguiente" class="r-periodo-flecha" aria-label="Mes siguiente" title="Mes siguiente">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
             </div>
-        </div>
-
-        <!-- Periodo: uno o varios meses, como en Resumen. El último mes elegido se guarda en un campo oculto
-             (type="hidden": no ocupa sitio ni recibe toques) -->
-        <input type="hidden" id="selector-mes-activo">
-        <div class="r-periodo g-periodo" role="group" aria-label="Periodo">
-            <button type="button" id="g-mes-anterior" class="r-periodo-flecha" aria-label="Mes anterior" title="Mes anterior">
-                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
-            <button type="button" id="g-periodo-boton" class="r-periodo-boton" aria-expanded="false" aria-controls="g-panel-meses">
-                <span id="titulo-mes-actual">Este mes</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <button type="button" id="g-mes-siguiente" class="r-periodo-flecha" aria-label="Mes siguiente" title="Mes siguiente">
-                <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            <button type="button" id="btn-buscar-gastos" class="g-icono-btn" aria-label="Buscar" title="Buscar" aria-expanded="false" aria-controls="g-buscador">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </button>
         </div>
         <div id="g-panel-meses" class="r-tarjeta r-panel-meses oculto">
@@ -225,43 +217,18 @@
             <input type="search" id="filtro-mov-texto" placeholder="Buscar concepto, categoría o nota" autocomplete="off" aria-label="Buscar concepto, categoría o nota">
         </div>
 
-        <!-- Totales: ingresos, gasto personal y una tarjeta por apartado (Hogar, etc.) -->
-        <section class="contenedor-totales" id="totales-gastos">
-            <div class="tarjeta-total bg-ingreso clicable" id="btn-ver-ingresos" title="Ver desglose de ingresos">
-                <div class="total-cabecera">
-                    <span class="total-icono">
-                        <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-                    </span>
-                    <h3>Ingresos</h3>
-                </div>
-                <p class="total-importe"><span id="ingresos-totales">0,00</span> €</p>
-                <span id="comparacion-ingresos" class="comparacion"></span>
-                <span class="total-pie">Del mes · Ver desglose <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
-            </div>
-            <div class="tarjeta-total bg-personal clicable" id="btn-ver-personal" title="Ver desglose personal">
-                <div class="total-cabecera">
-                    <span class="total-icono">
-                        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                    </span>
-                    <h3>Gasto personal</h3>
-                </div>
-                <p class="total-importe"><span id="gasto-total">0,00</span> €</p>
-                <span id="comparacion-gastos" class="comparacion"></span>
-                <span class="total-pie">Del mes · Ver desglose <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
-            </div>
-        </section>
-
-
-        <!-- Vista: Lista, Calendario, 12 meses o Categorías (se recuerda la última) -->
         <div class="control-segmentado g-vistas" id="selector-vista-gastos" role="group" aria-label="Vista">
+            <button type="button" data-vista="grupos">Grupos</button>
             <button type="button" data-vista="lista">Lista</button>
             <button type="button" data-vista="calendario">Calendario</button>
             <button type="button" data-vista="meses">12 meses</button>
-            <button type="button" data-vista="categorias">Categorías</button>
         </div>
 
-        <!-- Lista -->
-        <div id="g-vista-lista" class="g-vista">
+        <!-- Grupos: lo que sobra de los ingresos, una tarjeta por grupo y los apartados -->
+        <div id="g-vista-grupos" class="g-vista"></div>
+
+        <!-- Lista (con el filtro por categoría dentro de Filtros) -->
+        <div id="g-vista-lista" class="g-vista oculto">
             <div class="g-filtros">
                 <div id="g-pildoras-grupos" class="g-pildoras" role="group" aria-label="Grupo"></div>
                 <button type="button" id="btn-filtros-mov" class="g-pildora g-pildora-filtros" aria-expanded="false" aria-controls="panel-filtros-mov">
@@ -308,11 +275,6 @@
         <!-- 12 meses -->
         <div id="g-vista-meses" class="g-vista oculto"></div>
 
-        <!-- Categorías: lo personal, cada apartado o todo -->
-        <div id="g-vista-categorias" class="g-vista oculto">
-            <div class="chips chips-ambito" id="selector-ambito-analisis" role="group" aria-label="Qué analizar"></div>
-            <div id="grafico-gastos"></div>
-        </div>
       </div>
 
       <!-- ================= SECCIÓN INVERSIONES ================= -->
@@ -1159,21 +1121,6 @@
         </div>
     </div>
 
-    <!-- Modal de desglose (ingresos, gasto personal o un apartado) -->
-    <div id="modal-detalle" class="modal-overlay oculto">
-        <div class="modal-contenido modal-ancho">
-            <div class="cabecera-modal">
-                <b id="titulo-modal-detalle">Detalle de Gastos</b>
-                <button id="btn-cerrar-detalle" class="btn-cerrar" aria-label="Cerrar">
-                    <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-            </div>
-            <div id="resumen-categorias" class="resumen-categorias"></div>
-            <button type="button" id="btn-detalle-anadir" class="detalle-anadir oculto">+ Añadir movimiento</button>
-            <div id="lista-detalle" class="lista-movimientos lista-movimientos-modal"></div>
-        </div>
-    </div>
-
     <!-- Modal formulario de inversión -->
     <div id="modal-inversion" class="modal-overlay oculto">
         <div class="modal-contenido">
@@ -1746,6 +1693,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=59"></script>
+    <script type="module" src="js/main.js?v=60"></script>
 </body>
 </html>

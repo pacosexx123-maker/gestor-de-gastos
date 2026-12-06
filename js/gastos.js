@@ -2,21 +2,24 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=59';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=60';
 import {
-    obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesCorto, nombreMesLargo, formatoFechaES,
-    formatoNumero, formatoEuros, formatoEurosVisible, formatoPorcentaje, escaparHTML, formatoImporte, modoDiscreto, diasDelMes
-} from './utils.js?v=59';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=59';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=59';
-import { iniciarReglas } from './reglas.js?v=59';
-import { chipsDesdeSelect } from './selectores.js?v=59';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=59';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=59';
-import { iconoCategoria } from './iconos-categoria.js?v=59';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=59';
-import { comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo } from './grupos.js?v=59';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=59';
+    obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
+    formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto, diasDelMes
+} from './utils.js?v=60';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=60';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=60';
+import { iniciarReglas } from './reglas.js?v=60';
+import { chipsDesdeSelect } from './selectores.js?v=60';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=60';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=60';
+import { iconoCategoria } from './iconos-categoria.js?v=60';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=60';
+import {
+    comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
+    limiteDePeriodo, eurosCortos
+} from './grupos.js?v=60';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=60';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -35,12 +38,9 @@ const COLORES_APARTADO = [
 const $ = id => document.getElementById(id);
 const inputMes = $('selector-mes-activo');
 const tituloMes = $('titulo-mes-actual');
-const modalDetalle = $('modal-detalle');
 
 let movimientos = leerDato('movimientos');
 let presupuestos = leerDato('presupuestos');
-let detalleAbierto = null; // { tipo: 'personal' | 'ingresos' | 'apartado', id }
-let ambitoAnalisis = localStorage.getItem('ambitoAnalisisGastos') || 'personal'; // 'personal', 'todo' o el id de un apartado
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, alCambiar
 
 // --- DATOS ---
@@ -137,8 +137,9 @@ const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'vier
 
 let mesesVista = [obtenerMesActual()];
 const panelMeses = { abierto: false, modo: 'uno', borrador: [], anio: 0 };
-const VISTAS = ['lista', 'calendario', 'meses', 'categorias'];
-let vista = VISTAS.includes(localStorage.getItem('vistaGastos')) ? localStorage.getItem('vistaGastos') : 'lista';
+const VISTAS = ['grupos', 'lista', 'calendario', 'meses'];
+// La primera vez, Grupos; después, la última usada (la antigua "Categorías" ya no existe: vuelve a Grupos)
+let vista = VISTAS.includes(localStorage.getItem('vistaGastos')) ? localStorage.getItem('vistaGastos') : 'grupos';
 let grupoFiltro = ''; // pastilla de grupo en la Lista ('' = Todos)
 let diaElegido = null; // día tocado en el Calendario
 
@@ -239,65 +240,69 @@ function conectarPeriodo() {
 
 const enPeriodo = m => mesesVista.includes(mesDe(m));
 
-// --- TARJETAS DEL PERIODO (ingresos, gasto personal y una por apartado) ---
+// --- GRUPOS ---
+// La misma base que "En qué se ha ido" de Resumen: lo que sale de lo personal (gastos e inversiones,
+// sin apartados) frente a los ingresos personales del periodo.
 
-function comparacion(elemento, actual, anterior, mesAnterior, subirEsMalo) {
-    if (!(anterior > 0)) { elemento.textContent = ''; elemento.className = 'comparacion'; return; }
-    const variacion = ((actual - anterior) / anterior) * 100;
-    const sube = variacion > 0.05;
-    const baja = variacion < -0.05;
-    elemento.textContent = `${sube ? '▲' : baja ? '▼' : '='} ${formatoPorcentaje(Math.abs(variacion))} vs ${nombreMesCorto(mesAnterior)}`;
-    const malo = subirEsMalo ? sube : baja;
-    const bueno = subirEsMalo ? baja : sube;
-    elemento.className = `comparacion ${malo ? 'comparacion-mala' : bueno ? 'comparacion-buena' : ''}`;
+const ingresosDelPeriodo = () => sumar(movimientos.filter(m => !m.apartado && esIngreso(m) && enPeriodo(m)));
+
+// Gasto de un apartado en el periodo: lo gastado menos lo devuelto (como cuenta Resumen)
+function gastoApartado(id) {
+    const lista = movimientos.filter(m => m.apartado === id && enPeriodo(m));
+    return sumar(lista.filter(m => !esIngreso(m))) - sumar(lista.filter(esIngreso));
 }
 
-function renderizarTarjetas() {
-    const personales = movimientos.filter(m => !m.apartado && enPeriodo(m));
-    const ingresos = sumar(personales.filter(esIngreso));
-    const gastos = sumar(personales.filter(m => !esIngreso(m)));
-    $('ingresos-totales').textContent = formatoImporte(ingresos);
-    $('gasto-total').textContent = formatoImporte(gastos);
-    const uno = mesesVista.length === 1;
-    const pie = uno ? 'Del mes' : 'Del periodo';
-    document.querySelectorAll('#btn-ver-ingresos .total-pie, #btn-ver-personal .total-pie').forEach(p => { p.firstChild.textContent = `${pie} · Ver desglose `; });
-    if (uno) {
-        const mesAnterior = sumarMeses(mesesVista[0], -1);
-        const anteriores = personalesDelMes(mesAnterior);
-        comparacion($('comparacion-ingresos'), ingresos, sumar(anteriores.filter(esIngreso)), mesAnterior, false);
-        comparacion($('comparacion-gastos'), gastos, sumar(anteriores.filter(m => !esIngreso(m))), mesAnterior, true);
-    } else {
-        ['comparacion-ingresos', 'comparacion-gastos'].forEach(id => { $(id).textContent = ''; $(id).className = 'comparacion'; });
-    }
+function renderizarGrupos() {
+    const ingresos = ingresosDelPeriodo();
+    const porGrupo = gastoPorGrupo(movimientos, mesesVista);
+    const grupos = obtenerGrupos();
+    const salidas = Object.values(porGrupo).reduce((a, b) => a + b, 0);
+    const sobra = ingresos - salidas;
+    const conGasto = grupos.filter(g => (porGrupo[g.id] || 0) > 0.005);
+    const descripcion = [...conGasto.map(g => `${g.nombre} ${eurosCortos(porGrupo[g.id])}`), ...(sobra > 0.005 ? [`Te sobran ${eurosCortos(sobra)}`] : [])].join(', ');
 
-    // Una tarjeta por apartado (los acumulados suman todo hasta el último mes elegido)
-    const contenedor = $('totales-gastos');
-    contenedor.querySelectorAll('.tarjeta-apartado').forEach(t => t.remove());
-    obtenerApartados().forEach((apartado, indice) => {
-        const lista = movimientosDeApartado(apartado);
-        const saldo = sumar(lista.filter(m => !esIngreso(m))) - sumar(lista.filter(esIngreso));
-        const [color, suave] = COLORES_APARTADO[indice % COLORES_APARTADO.length];
-        const tarjeta = document.createElement('div');
-        tarjeta.className = 'tarjeta-total tarjeta-apartado clicable';
-        tarjeta.style.setProperty('--color-tarjeta', color);
-        tarjeta.style.setProperty('--color-tarjeta-suave', suave);
-        tarjeta.title = `Ver desglose de ${apartado.nombre}`;
-        tarjeta.innerHTML = `
-            <div class="total-cabecera">
-                <span class="total-icono">${apartado.id === 'hogar' ? ICONO.hogar : ICONO.apartado}</span>
-                <h3>${escaparHTML(apartado.nombre)}</h3>
+    const tarjetaGrupo = g => {
+        const gastado = porGrupo[g.id] || 0;
+        const limite = limiteDePeriodo(g, mesesVista, movimientos);
+        const pasado = !!limite && gastado > limite + 0.005;
+        // Con límite, lo gastado del límite; sin límite, su parte de todo lo gastado
+        const progreso = limite ? Math.min(100, (gastado / limite) * 100) : salidas > 0 ? (gastado / salidas) * 100 : 0;
+        const pie = !limite ? 'Sin límite'
+            : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
+        return `<button type="button" class="g-grupo${pasado ? ' pasado' : ''}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}">
+            <span class="g-grupo-nombre"><i class="g-punto" style="background:${g.color}" aria-hidden="true"></i><span>${escaparHTML(g.nombre)}</span></span>
+            <b class="g-grupo-importe" data-cifra="grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
+            <span class="g-grupo-pista" aria-hidden="true"><i data-barra="grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
+            <small class="g-grupo-pie">${pie}</small>
+        </button>`;
+    };
+
+    const apartados = obtenerApartados();
+    $('g-vista-grupos').innerHTML = `
+        <section class="g-tarjeta g-sobra">
+            <p class="g-sobra-de">${ingresos > 0 ? `De tus ${eurosCortos(ingresos)} de ingresos` : 'Sin ingresos en este periodo'}</p>
+            <p class="g-sobra-linea"><b class="g-sobra-cifra${sobra < -0.005 ? ' negativa' : ''}" data-cifra="sobra" data-valor="${sobra}">${eurosCortos(Math.abs(sobra))}</b>
+                <span>${sobra < -0.005 ? 'te faltan' : 'te sobran'}</span></p>
+            <div class="g-reparto" role="img" aria-label="${escaparHTML(descripcion || 'Sin gastos')}">
+                ${conGasto.map(g => `<i data-tramo="${escaparHTML(g.id)}" style="flex-grow:${porGrupo[g.id]};background:${g.color}"></i>`).join('')}
+                ${sobra > 0.005 ? `<i class="g-tramo-sobra" data-tramo="sobra" style="flex-grow:${sobra}"></i>` : ''}
             </div>
-            <p class="total-importe">${formatoEuros(saldo)}</p>
-            <span class="total-pie">${apartado.acumulado ? 'Acumulado' : pie} · Ver desglose ${ICONO.flecha}</span>`;
-        tarjeta.addEventListener('click', () => abrirDetalle({ tipo: 'apartado', id: apartado.id }));
-        contenedor.appendChild(tarjeta);
-    });
+        </section>
+        <div class="g-grupos">${grupos.map(tarjetaGrupo).join('')}</div>
+        ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => `
+            <button type="button" class="g-apartado" data-ir-apartado="${escaparHTML(a.id)}" style="--color-apartado:${colorApartado(a.id)}">
+                <span class="g-apartado-nombre"><span class="g-apartado-icono" aria-hidden="true">${a.id === 'hogar' ? ICONO.hogar : ICONO.apartado}</span><span>${escaparHTML(a.nombre)}</span></span>
+                <b data-cifra="apartado:${escaparHTML(a.id)}" data-valor="${gastoApartado(a.id)}">${eurosCortos(gastoApartado(a.id))}</b>
+            </button>`).join('')}</div>` : ''}`;
 }
 
-// Movimientos de un apartado en el periodo: acumulado, todo hasta el último mes; si no, los meses elegidos
-function movimientosDeApartado(apartado) {
-    const ultimo = mesesVista[mesesVista.length - 1];
-    return movimientos.filter(m => m.apartado === apartado.id && (apartado.acumulado ? mesDe(m) <= ultimo : enPeriodo(m)));
+// Tocar un grupo o un apartado: la Lista filtrada por él
+function verListaDe({ grupo = '', apartado = '' }) {
+    grupoFiltro = grupo;
+    $('filtro-mov-ambito').value = apartado;
+    pintarFiltros();
+    elegirVista('lista');
+    window.scrollTo(0, 0);
 }
 
 // --- FILAS DE MOVIMIENTOS (Lista, Calendario y desglose) ---
@@ -389,10 +394,10 @@ function listaPorDias(filas) {
 
 function conectarAcciones(contenedor) {
     conectarFilasDeslizables(contenedor, {
-        alTocar: indice => { ayudas.cerrarModal(modalDetalle); abrirFormularioGasto({ indice }); },
+        alTocar: indice => abrirFormularioGasto({ indice }),
         alAccion: (accion, indice) => {
-            if (accion === 'editar') { ayudas.cerrarModal(modalDetalle); abrirFormularioGasto({ indice }); }
-            if (accion === 'duplicar') { ayudas.cerrarModal(modalDetalle); abrirFormularioGasto({ plantilla: movimientos[indice] }); }
+            if (accion === 'editar') abrirFormularioGasto({ indice });
+            if (accion === 'duplicar') abrirFormularioGasto({ plantilla: movimientos[indice] });
             if (accion === 'eliminar' && confirm('¿Eliminar este movimiento?')) eliminarMovimiento(indice);
         }
     });
@@ -488,10 +493,16 @@ function renderizarLista() {
         .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
     const n = base.length;
     const resumen = $('resumen-historial');
-    resumen.textContent = texto
+    // Con un filtro (categoría, grupo, apartado…), cuánto suma lo que se ve
+    const gastado = sumar(filtrados.filter(({ m }) => !esIngreso(m)).map(({ m }) => m));
+    const ingresado = sumar(filtrados.filter(({ m }) => esIngreso(m)).map(({ m }) => m));
+    const suma = [gastado > 0 ? `<b data-cifra="lista:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</b>` : '',
+        ingresado > 0 ? `<b class="g-importe-ingreso" data-cifra="lista:ingresado" data-valor="${ingresado}">+${formatoEuros(ingresado)}</b>` : ''].filter(Boolean).join(' · ');
+    const cuantos = texto
         ? `${filtrados.length} ${filtrados.length === 1 ? 'resultado' : 'resultados'} en todos los meses`
         : filtrados.length === n ? '' : `${filtrados.length} de ${n} movimientos`;
-    resumen.classList.toggle('oculto', !resumen.textContent);
+    resumen.innerHTML = cuantos ? `<span>${cuantos}</span>${suma ? `<span class="g-resumen-suma">${suma}</span>` : ''}` : '';
+    resumen.classList.toggle('oculto', !cuantos);
     const lista = $('lista-gastos');
     lista.innerHTML = filtrados.length
         ? listaPorDias(filtrados)
@@ -653,80 +664,6 @@ function renderizarDoceMeses() {
         ${mensaje ? `<p class="g-mensaje">${escaparHTML(mensaje)}</p>` : ''}`;
 }
 
-// --- CATEGORÍAS ---
-// Lo personal, cada apartado (mes a mes, aunque sea acumulado) o todo junto, en los meses elegidos.
-
-const AMBITO_PERSONAL = 'personal';
-const AMBITO_TODO = 'todo';
-
-function ambitoActual() {
-    if (ambitoAnalisis === AMBITO_PERSONAL || ambitoAnalisis === AMBITO_TODO || apartadoPorId(ambitoAnalisis)) return ambitoAnalisis;
-    return AMBITO_PERSONAL;
-}
-
-function gastosDelAmbito(ambito) {
-    return movimientos.filter(m => {
-        if (!enPeriodo(m) || esIngreso(m)) return false;
-        if (ambito === AMBITO_PERSONAL) return !m.apartado;
-        if (ambito === AMBITO_TODO) return true;
-        return m.apartado === ambito;
-    });
-}
-
-function pintarSelectorAmbito(ambito) {
-    const opciones = [
-        { valor: AMBITO_PERSONAL, nombre: 'Personal' },
-        ...obtenerApartados().map(a => ({ valor: a.id, nombre: a.nombre })),
-        { valor: AMBITO_TODO, nombre: 'Todo' }
-    ];
-    const selector = $('selector-ambito-analisis');
-    selector.innerHTML = opciones.map(o => `<button type="button" data-ambito="${escaparHTML(o.valor)}" class="${o.valor === ambito ? 'activo' : ''}" aria-pressed="${o.valor === ambito}">${escaparHTML(o.nombre)}</button>`).join('');
-    selector.querySelectorAll('button').forEach(boton => boton.addEventListener('click', () => {
-        ambitoAnalisis = boton.getAttribute('data-ambito');
-        try { localStorage.setItem('ambitoAnalisisGastos', ambitoAnalisis); } catch (error) { /* sin acceso */ }
-        renderizarCategorias();
-    }));
-}
-
-function renderizarCategorias() {
-    const ambito = ambitoActual();
-    pintarSelectorAmbito(ambito);
-    // En "Todo", cada apartado es una sola fila con su nombre y su color
-    const filas = new Map();
-    gastosDelAmbito(ambito).forEach(m => {
-        const apartado = ambito === AMBITO_TODO && m.apartado ? apartadoPorId(m.apartado) : null;
-        const clave = apartado ? `apartado:${apartado.id}` : `categoria:${m.categoria || 'Otros'}`;
-        if (!filas.has(clave)) {
-            const grupo = grupoVisible(m);
-            filas.set(clave, apartado
-                ? { nombre: apartado.nombre, total: 0, color: colorApartado(apartado.id), icono: apartado.id === 'hogar' ? ICONO.hogar : ICONO.apartado, detalle: 'Apartado' }
-                : { nombre: m.categoria || 'Otros', total: 0, color: grupo.color, icono: iconoCategoria(m.categoria || 'Otros'), detalle: m.apartado ? '' : grupo.nombre });
-        }
-        filas.get(clave).total += importe(m);
-    });
-    const lista = [...filas.values()].filter(f => f.total > 0).sort((a, b) => b.total - a.total);
-    const total = lista.reduce((s, f) => s + f.total, 0);
-    const contenedor = $('grafico-gastos');
-    if (!(total > 0)) {
-        contenedor.innerHTML = '<section class="g-tarjeta"><p class="estado-vacio">No hay gastos en este periodo.</p></section>';
-        return;
-    }
-    const maximo = lista[0].total;
-    contenedor.innerHTML = `<section class="g-tarjeta g-categorias">
-        <div class="g-meses-cabecera"><span>Total</span><b>${formatoEuros(total)}</b></div>
-        <ul class="g-cat-lista">${lista.map(f => `
-            <li class="g-cat-fila">
-                <span class="g-mov-icono" style="--color-grupo:${f.color}" aria-hidden="true">${f.icono}</span>
-                <span class="g-cat-texto">
-                    <span class="g-cat-linea"><b>${escaparHTML(f.nombre)}</b><span class="g-cat-importe">${formatoEuros(f.total)}</span></span>
-                    <span class="g-cat-barra" aria-hidden="true"><i style="width:${(f.total / maximo) * 100}%;background:${f.color}"></i></span>
-                    <small>${formatoPorcentaje((f.total / total) * 100, 0)}${f.detalle ? ` · ${escaparHTML(f.detalle)}` : ''}</small>
-                </span>
-            </li>`).join('')}
-        </ul>
-    </section>`;
-}
-
 // --- VISTA ELEGIDA ---
 
 function pintarVista() {
@@ -736,52 +673,16 @@ function pintarVista() {
         b.setAttribute('aria-pressed', String(activo));
     });
     VISTAS.forEach(v => $(`g-vista-${v}`).classList.toggle('oculto', v !== vista));
+    if (vista === 'grupos') renderizarGrupos();
     if (vista === 'lista') renderizarLista();
     if (vista === 'calendario') renderizarCalendario();
     if (vista === 'meses') renderizarDoceMeses();
-    if (vista === 'categorias') renderizarCategorias();
 }
 
 function elegirVista(nueva) {
-    vista = VISTAS.includes(nueva) ? nueva : 'lista';
+    vista = VISTAS.includes(nueva) ? nueva : 'grupos';
     try { localStorage.setItem('vistaGastos', vista); } catch (error) { /* sin acceso */ }
     pintarVista();
-}
-
-// --- DETALLE (al pulsar una tarjeta) ---
-
-function abrirDetalle(detalle) {
-    detalleAbierto = detalle;
-    const mes = inputMes.value;
-    const periodo = mesesVista.length === 1 ? nombreMesLargo(mes) : textoPeriodo();
-    let titulo, lista, resumen;
-
-    if (detalle.tipo === 'apartado') {
-        const apartado = apartadoPorId(detalle.id);
-        if (!apartado) return;
-        lista = movimientosDeApartado(apartado);
-        const gastos = sumar(lista.filter(m => !esIngreso(m)));
-        const devoluciones = sumar(lista.filter(esIngreso));
-        titulo = `${apartado.nombre} · ${apartado.acumulado ? `hasta ${nombreMesLargo(mes)}` : periodo}`;
-        resumen = [[apartado.acumulado ? 'Gastos acumulados' : 'Gastos', gastos], ['Devoluciones', devoluciones], ['Saldo', gastos - devoluciones]];
-    } else {
-        const ingresos = detalle.tipo === 'ingresos';
-        lista = movimientos.filter(m => !m.apartado && enPeriodo(m) && esIngreso(m) === ingresos);
-        titulo = `${ingresos ? 'Ingresos' : 'Gasto personal'} · ${periodo}`;
-        const porCategoria = {};
-        lista.forEach(m => { porCategoria[m.categoria || 'Otros'] = (porCategoria[m.categoria || 'Otros'] || 0) + importe(m); });
-        resumen = Object.entries(porCategoria).sort((a, b) => b[1] - a[1]);
-    }
-
-    $('titulo-modal-detalle').textContent = titulo;
-    $('btn-detalle-anadir').classList.toggle('oculto', detalle.tipo !== 'apartado');
-    $('resumen-categorias').innerHTML = resumen.map(([nombre, valor]) => `<span class="resumen-badge">${escaparHTML(nombre)}: ${formatoEuros(valor)}</span>`).join('');
-    const filas = lista.map(m => ({ m, indice: movimientos.indexOf(m) }))
-        .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
-    const cuerpo = $('lista-detalle');
-    cuerpo.innerHTML = filas.length ? listaPorDias(filas) : '<p class="estado-vacio">No hay movimientos</p>';
-    conectarAcciones(cuerpo);
-    ayudas.abrirModal(modalDetalle);
 }
 
 // --- BORRAR CON OPCIÓN DE DESHACER ---
@@ -808,15 +709,13 @@ function eliminarMovimiento(indice) {
     const [quitado] = movimientos.splice(indice, 1);
     guardar();
     renderizarGastos();
-    if (detalleAbierto && !modalDetalle.classList.contains('oculto')) abrirDetalle(detalleAbierto);
     ayudas.mostrarToast('Movimiento eliminado', {
         deshacer: () => {
             if (deshacerCompras) deshacerCompras();
             movimientos.splice(Math.min(indice, movimientos.length), 0, quitado);
             guardar();
             renderizarGastos();
-            if (detalleAbierto && !modalDetalle.classList.contains('oculto')) abrirDetalle(detalleAbierto);
-        }
+                }
     });
 }
 
@@ -863,6 +762,7 @@ function quitarMovimiento(movimiento) {
 // Desde Resumen ("En qué se ha ido"): Gastos en el mismo periodo (y, si se da, filtrado por ese grupo)
 export function mostrarGastos({ meses = [], grupo = '' } = {}) {
     grupoFiltro = grupo && grupoPorId(grupo) ? grupo : '';
+    $('filtro-mov-ambito').value = '';
     vista = 'lista';
     try { localStorage.setItem('vistaGastos', vista); } catch (error) { /* sin acceso */ }
     elegirMesesGastos(meses.length ? meses : mesesVista);
@@ -876,7 +776,6 @@ export function renderizarGastos() {
     const mes = inputMes.value || obtenerMesActual();
     if (mesesVista[mesesVista.length - 1] !== mes) mesesVista = [mes];
     pintarPeriodo();
-    renderizarTarjetas();
     rellenarFiltros();
     pintarVista();
     if (ayudas.alCambiar) ayudas.alCambiar();
@@ -1255,12 +1154,16 @@ export function iniciarGastos(funcionesAyuda) {
         if (Math.abs(dx) > 50) cambiarMes(dx < 0 ? 1 : -1);
     }, { passive: true });
 
-    // Tarjetas fijas
-    $('btn-ver-personal').addEventListener('click', () => abrirDetalle({ tipo: 'personal' }));
-    $('btn-ver-ingresos').addEventListener('click', () => abrirDetalle({ tipo: 'ingresos' }));
-
     // Vistas
     document.querySelectorAll('#selector-vista-gastos [data-vista]').forEach(b => b.addEventListener('click', () => elegirVista(b.getAttribute('data-vista'))));
+
+    // Grupos: tocar un grupo o un apartado lleva a la Lista filtrada
+    $('g-vista-grupos').addEventListener('click', e => {
+        const grupo = e.target.closest('[data-ir-grupo]');
+        const apartado = e.target.closest('[data-ir-apartado]');
+        if (grupo) verListaDe({ grupo: grupo.getAttribute('data-ir-grupo') });
+        if (apartado) verListaDe({ apartado: apartado.getAttribute('data-ir-apartado') });
+    });
 
     // Buscar
     $('btn-buscar-gastos').addEventListener('click', () => {
@@ -1303,14 +1206,6 @@ export function iniciarGastos(funcionesAyuda) {
         obtenerMovimientos: () => movimientos,
         anadirMovimiento, actualizarMovimiento, quitarMovimiento, eliminarMovimiento
     });
-    $('btn-detalle-anadir').addEventListener('click', () => {
-        const apartado = detalleAbierto && detalleAbierto.tipo === 'apartado' ? detalleAbierto.id : '';
-        detalleAbierto = null;
-        ayudas.cerrarModal(modalDetalle);
-        abrirFormularioGasto({ apartado });
-    });
-    $('btn-cerrar-detalle').addEventListener('click', () => { detalleAbierto = null; ayudas.cerrarModal(modalDetalle); });
-    modalDetalle.addEventListener('click', (e) => { if (e.target === modalDetalle) { detalleAbierto = null; ayudas.cerrarModal(modalDetalle); } });
 
     iniciarReglas({ nombreApartado: id => { const a = apartadoPorId(id); return a ? a.nombre : ''; } });
     renderizarGastos();

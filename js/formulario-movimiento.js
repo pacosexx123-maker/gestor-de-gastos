@@ -8,13 +8,13 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=59';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=59';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=59';
-import { pedirCategoriaNueva } from './grupos.js?v=59';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=59';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=59';
-import { iconoCategoria } from './iconos-categoria.js?v=59';
+import { leerDato, nuevoId } from './datos.js?v=60';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=60';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=60';
+import { pedirCategoriaNueva } from './grupos.js?v=60';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=60';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=60';
+import { iconoCategoria } from './iconos-categoria.js?v=60';
 
 const $ = id => document.getElementById(id);
 const ventana = $('contenedor-formulario');
