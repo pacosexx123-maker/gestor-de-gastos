@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=55">
-    <link rel="manifest" href="manifest.json?v=55">
+    <link rel="stylesheet" href="css/style.css?v=56">
+    <link rel="manifest" href="manifest.json?v=56">
 </head>
 <body>
 
@@ -328,6 +328,9 @@
             <span class="mes-etiqueta">Cartera</span>
             <h1 class="titulo-mes">Inversiones</h1>
         </div>
+
+        <!-- Dinero apartado con "Inversión" en el formulario que aún no se ha asignado (pendiente-inversion.js) -->
+        <section id="inv-pendiente" class="inv-pendiente oculto" aria-live="polite"></section>
 
         <section class="contenedor-totales">
             <div class="tarjeta-total tarjeta-principal bg-invertido">
@@ -945,9 +948,10 @@
             <h2 id="mf-titulo" class="solo-lectores">Nuevo movimiento</h2>
             <div class="mf-cabecera">
                 <button type="button" id="btn-cerrar-formulario" class="btn-cerrar mf-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-                <div class="mf-tipo" role="group" aria-label="Gasto o ingreso">
+                <div class="mf-tipo" role="group" aria-label="Gasto, ingreso o inversión">
                     <button type="button" data-tipo="gasto">Gasto</button>
                     <button type="button" data-tipo="ingreso">Ingreso</button>
+                    <button type="button" data-tipo="inversion">Inversión</button>
                 </div>
                 <span aria-hidden="true"></span>
             </div>
@@ -961,6 +965,10 @@
                 </div>
                 <div id="mf-sugerencias" class="mf-sugerencias oculto" aria-label="Conceptos usados antes"></div>
 
+                <div id="mf-aviso-inversion" class="mf-aviso-inversion oculto">
+                    <span class="mf-aviso-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
+                    <p>Cuenta como salida del mes, en el grupo Inversión (no como capricho). Quedará pendiente en Inversiones para que indiques en qué lo has invertido.</p>
+                </div>
                 <div id="mf-para" class="mf-fila">
                     <span class="mf-etiqueta">Para</span>
                     <div id="mf-para-opciones" class="mf-deslizable" role="group" aria-label="Para quién"></div>
@@ -1132,6 +1140,27 @@
                     <div id="nueva-categoria-grupos" class="grupo-pildoras"></div>
                 </div>
                 <button type="submit" id="btn-guardar-nueva-categoria" class="mf-guardar grupo-guardar">Crear categoría</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ¿Dónde has invertido? Asignar el dinero pendiente (pendiente-inversion.js) -->
+    <div id="modal-asignar" class="modal-overlay oculto mf-panel panel-grupo">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b>¿Dónde has invertido?</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <p id="asignar-subtitulo" class="asignar-subtitulo"></p>
+            <div id="asignar-lista" class="mf-panel-lista" role="radiogroup" aria-label="Inversión"></div>
+            <form id="formulario-asignar" class="grupo-formulario asignar-formulario" novalidate>
+                <label for="asignar-importe">Importe</label>
+                <div class="asignar-campo"><input type="text" id="asignar-importe" inputmode="decimal" autocomplete="off"><span aria-hidden="true">€</span></div>
+                <p id="asignar-error" class="asignar-error oculto" role="alert"></p>
+                <label for="asignar-titulos" id="asignar-etiqueta-titulos">Participaciones (opcional)</label>
+                <input type="text" id="asignar-titulos" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 3,25">
+                <p id="asignar-resto" class="grupo-nota oculto"></p>
+                <button type="submit" id="btn-asignar" class="mf-guardar grupo-guardar" disabled>Elige una inversión</button>
             </form>
         </div>
     </div>
@@ -1723,6 +1752,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=55"></script>
+    <script type="module" src="js/main.js?v=56"></script>
 </body>
 </html>

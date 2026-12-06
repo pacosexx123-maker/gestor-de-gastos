@@ -3725,3 +3725,71 @@ body.en-resumen { background-color: var(--r-fondo); }
 .grupo-eliminar { align-self: center; margin-top: 4px; color: var(--gasto); }
 .grupo-guardar { margin-top: 12px; }
 #nueva-categoria-grupo { margin-bottom: 6px; }
+
+/* =========================================================
+   Inversión en el formulario y dinero pendiente en Inversiones
+   ========================================================= */
+/* Tres tipos en la cabecera: en móviles estrechos el selector usa el hueco de la derecha */
+@media (max-width: 400px) {
+    .mf-cabecera { grid-template-columns: 44px minmax(0, 1fr) 4px; }
+    .mf-tipo button { min-width: 0; padding: 0 12px; font-size: 14px; }
+}
+@media (min-width: 401px) { .mf-tipo button { min-width: 84px; } }
+.mf.es-inversion .mf-categorias-marco, .mf.es-inversion #mf-subcategorias, .mf.es-inversion #mf-para { display: none; }
+.mf-aviso-inversion {
+    display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 16px;
+    border-radius: 20px; background: var(--tono-suave); color: var(--texto-principal);
+}
+.mf-aviso-inversion p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.mf-aviso-icono {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    border-radius: 50%; background: var(--superficie); color: var(--texto-principal);
+}
+.mf-aviso-icono svg { width: 20px; height: 20px; }
+
+/* Aviso en la pestaña Inversiones (tarjeta oscura en claro y clara en oscuro) */
+.inv-pendiente {
+    margin: 0 0 20px; padding: 18px 18px 16px; border-radius: 24px;
+    background: var(--r-oscuro); color: var(--r-oscuro-texto); box-shadow: var(--sombra-md, none);
+}
+.inv-pendiente-cabecera { display: flex; align-items: center; gap: 12px; }
+.inv-pendiente-icono {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
+    background: color-mix(in srgb, var(--r-oscuro-texto) 14%, transparent); color: var(--r-oscuro-texto);
+}
+.inv-pendiente-icono svg { width: 20px; height: 20px; }
+.inv-pendiente-titulo { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.inv-pendiente-texto { margin: 10px 0 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--r-oscuro-texto); }
+.inv-pendiente-botones { display: flex; gap: 10px; margin-top: 16px; }
+.inv-pendiente-btn {
+    flex: 1; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px;
+    background: var(--r-oscuro-texto); color: var(--r-oscuro); font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.inv-pendiente-btn-suave { background: transparent; color: var(--r-oscuro-texto); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--r-oscuro-texto) 45%, transparent); }
+.inv-pendiente-btn:focus-visible { outline: 2px solid var(--r-oscuro-texto); outline-offset: 2px; }
+.inv-pendiente.plegado { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 999px; }
+.inv-pendiente.plegado .inv-pendiente-titulo { flex: 1; min-width: 0; font-size: 15px; }
+.inv-pendiente.plegado .inv-pendiente-icono { width: 34px; height: 34px; }
+.inv-pendiente.plegado .inv-pendiente-btn { flex: none; min-height: 44px; }
+
+/* Punto en la pestaña Inversiones mientras haya dinero sin asignar */
+.nav-item.con-aviso::after {
+    content: ''; position: absolute; top: calc(50% - 15px - var(--activo) * 8px); left: calc(50% + 7px);
+    width: 9px; height: 9px; border-radius: 50%; background: var(--inversion);
+    box-shadow: 0 0 0 2px var(--superficie); pointer-events: none;
+}
+
+/* Panel "¿Dónde has invertido?" */
+.asignar-subtitulo { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--texto-secundario); }
+.asignar-formulario { margin-top: 18px; }
+.asignar-campo { position: relative; margin-bottom: 14px; }
+.asignar-campo input { width: 100%; padding-right: 36px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.asignar-campo span { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--texto-secundario); }
+.asignar-formulario > #asignar-titulos { margin-bottom: 6px; }
+.asignar-error { margin: -6px 0 12px; font-size: 13px; font-weight: 700; color: var(--gasto); }
+.asignar-nueva { border-style: dashed; }
+.asignar-nueva-icono {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--superficie-2); color: var(--texto-principal);
+}
+.asignar-nueva-icono svg { width: 18px; height: 18px; }

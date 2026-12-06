@@ -1,18 +1,20 @@
-// Formulario "Nuevo movimiento" (gasto / ingreso) a pantalla completa, con su propio teclado numérico.
+// Formulario "Nuevo movimiento" (gasto / ingreso / inversión) a pantalla completa, con su propio teclado numérico.
 //
 // Guarda el movimiento con el formato de siempre:
 //   { tipo: 'gasto' | 'ingreso', cantidad, concepto, categoria, subcategoria?, apartado?, cuentaId?, fecha, nota?, recurrenteId? }
+// Una inversión es una salida del mes (resta de su cuenta como un gasto) que queda pendiente en Inversiones:
+//   { tipo: 'inversion', id, cantidad, concepto, categoria: 'Inversión', cuentaId?, fecha, nota?, recurrenteId? }
 // cuentaId (opcional) es la cuenta de Resumen de la que sale o a la que llega el dinero: desde la fecha del
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato } from './datos.js?v=55';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=55';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=55';
-import { pedirCategoriaNueva } from './grupos.js?v=55';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=55';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=55';
-import { iconoCategoria } from './iconos-categoria.js?v=55';
+import { leerDato, nuevoId } from './datos.js?v=56';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=56';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=56';
+import { pedirCategoriaNueva } from './grupos.js?v=56';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=56';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=56';
+import { iconoCategoria } from './iconos-categoria.js?v=56';
 
 const $ = id => document.getElementById(id);
 const ventana = $('contenedor-formulario');
@@ -59,13 +61,17 @@ function cuentaPorDefecto() {
 }
 
 const esIngreso = m => m.tipo === 'ingreso';
+const esInversion = m => m.tipo === 'inversion';
+// ¿El movimiento es del mismo tipo que el que se está escribiendo? (para sugerencias y categorías)
+const delTipo = (m, tipo) => tipo === 'inversion' ? esInversion(m) : !esInversion(m) && (tipo === 'ingreso') === esIngreso(m);
 
 // Categorías del tipo, de la más usada a la menos (las que nunca se usaron, en su orden de Ajustes)
 function categoriasPorUso(tipo) {
+    if (tipo === 'inversion') return [];
     const lista = obtenerCategorias(tipo);
     const usos = {};
     ayudas.obtenerMovimientos().forEach(m => {
-        if ((tipo === 'ingreso') === esIngreso(m) && m.categoria) usos[m.categoria] = (usos[m.categoria] || 0) + 1;
+        if (delTipo(m, tipo) && m.categoria) usos[m.categoria] = (usos[m.categoria] || 0) + 1;
     });
     return [...lista].sort((a, b) => (usos[b] || 0) - (usos[a] || 0) || lista.indexOf(a) - lista.indexOf(b));
 }
@@ -90,7 +96,7 @@ function ultimoConConcepto(texto) {
     const lista = ayudas.obtenerMovimientos();
     let mejor = null;
     lista.forEach(m => {
-        if ((estado.tipo === 'ingreso') !== esIngreso(m) || (m.concepto || '').trim().toLowerCase() !== buscado) return;
+        if (!delTipo(m, estado.tipo) || (m.concepto || '').trim().toLowerCase() !== buscado) return;
         if (!mejor || (m.fecha || '') >= (mejor.fecha || '')) mejor = m;
     });
     return mejor;
@@ -104,7 +110,7 @@ function sugerenciasConcepto(texto) {
     ayudas.obtenerMovimientos().forEach(m => {
         const concepto = (m.concepto || '').trim();
         const clave = concepto.toLowerCase();
-        if (!concepto || (estado.tipo === 'ingreso') !== esIngreso(m) || clave === buscado || !clave.includes(buscado)) return;
+        if (!concepto || !delTipo(m, estado.tipo) || clave === buscado || !clave.includes(buscado)) return;
         const anterior = vistos.get(clave);
         if (!anterior || (m.fecha || '') > anterior.fecha) vistos.set(clave, { texto: concepto, fecha: m.fecha || '', empieza: clave.startsWith(buscado) });
     });
@@ -197,13 +203,14 @@ function pintarGuardar() {
     boton.disabled = !(valor > 0);
     if (!(valor > 0)) { boton.textContent = 'Escribe un importe'; return; }
     if (indiceEditando !== null) { boton.textContent = 'Guardar cambios'; return; }
+    if (estado.tipo === 'inversion') { boton.textContent = `Guardar inversión · ${euros(valor)}`; return; }
     const apartado = apartadoPorId(estado.apartado);
     boton.textContent = `Guardar ${estado.tipo}${apartado ? ` de ${apartado.nombre}` : ''} · ${euros(valor)}`;
 }
 
 function pintarPara() {
     const apartados = obtenerApartados();
-    $('mf-para').classList.toggle('oculto', !apartados.length);
+    $('mf-para').classList.toggle('oculto', !apartados.length || estado.tipo === 'inversion');
     if (!apartados.length) return;
     const opciones = [{ id: '', nombre: 'Personal', icono: ICONO.persona },
         ...apartados.map(a => ({ id: a.id, nombre: a.nombre, icono: /hogar|casa/i.test(a.nombre) ? ICONO.casa : ICONO.carpeta }))];
@@ -242,6 +249,7 @@ function pintarCategorias() {
 function pintarSubcategorias() {
     // Siempre que haya categoría (aunque aún no tenga subcategorías), para poder crear la primera
     const fila = $('mf-subcategorias');
+    if (estado.tipo === 'inversion') { fila.classList.add('oculto'); fila.innerHTML = ''; return; }
     fila.classList.toggle('oculto', !estado.categoria);
     if (!estado.categoria) { fila.innerHTML = ''; return; }
     const lista = subcategoriasDe(estado.categoria);
@@ -282,6 +290,7 @@ function pintarOpciones() {
 
 function pintarTodo() {
     pintarTipo();
+    pintarModoInversion();
     pintarImporte();
     $('mf-concepto').value = estado.concepto;
     pintarSugerencias();
@@ -292,6 +301,13 @@ function pintarTodo() {
     const editando = indiceEditando !== null;
     $('mf-enlaces').classList.toggle('oculto', !editando);
     $('mf-titulo').textContent = editando ? 'Editar movimiento' : 'Nuevo movimiento';
+}
+
+// Inversión: sin "Para", categorías ni subcategorías; en su lugar, una tarjeta que explica qué pasa con el dinero
+function pintarModoInversion() {
+    const inversion = estado.tipo === 'inversion';
+    pantalla.classList.toggle('es-inversion', inversion);
+    $('mf-aviso-inversion').classList.toggle('oculto', !inversion);
 }
 
 // --- ACCIONES ---
@@ -311,7 +327,9 @@ function cambiarTipo(tipo) {
     categoriaTocada = false;
     filaCategorias = [];
     pintarTipo();
+    pintarModoInversion();
     pintarImporte();
+    pintarPara();
     pintarCategorias();
     pintarSugerencias();
 }
@@ -319,6 +337,7 @@ function cambiarTipo(tipo) {
 // Copia la categoría, la subcategoría y el "Para" de la última vez que se usó ese concepto
 // (o de una regla aprendida al importar del banco)
 function aplicarConcepto(forzar) {
+    if (estado.tipo === 'inversion') return;
     const anterior = ultimoConConcepto(estado.concepto);
     const origen = anterior || buscarRegla(estado.concepto.trim().toLowerCase(), estado.tipo);
     if (!origen) return;
@@ -361,6 +380,18 @@ function nuevaSubcategoria(boton) {
 }
 
 function movimientoDelFormulario() {
+    if (estado.tipo === 'inversion') {
+        const inversion = {
+            tipo: 'inversion',
+            concepto: estado.concepto.trim(),
+            cantidad: Math.round(importeNumero() * 100) / 100,
+            fecha: estado.fecha,
+            categoria: 'Inversión'
+        };
+        if (estado.cuentaId && cuentas().some(c => c.id === estado.cuentaId)) inversion.cuentaId = estado.cuentaId;
+        if (estado.nota.trim()) inversion.nota = estado.nota.trim();
+        return inversion;
+    }
     const movimiento = {
         tipo: estado.tipo,
         concepto: estado.concepto.trim(),
@@ -378,12 +409,14 @@ function movimientoDelFormulario() {
 function guardarFormulario() {
     if (!(importeNumero() > 0)) return;
     const movimiento = movimientoDelFormulario();
-    aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
+    if (movimiento.tipo !== 'inversion') aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
 
     if (indiceEditando !== null) {
         const anterior = ayudas.obtenerMovimientos()[indiceEditando];
         if (anterior.recurrenteId) movimiento.recurrenteId = anterior.recurrenteId;
-        ayudas.actualizarMovimiento(indiceEditando, movimiento);
+        if (anterior.id) movimiento.id = anterior.id; // las compras ya asignadas siguen apuntando a él
+        else if (movimiento.tipo === 'inversion') movimiento.id = nuevoId();
+        if (ayudas.actualizarMovimiento(indiceEditando, movimiento) === false) return; // cancelado al avisar de lo ya asignado
         vibrar(25);
         cerrar(true);
         ayudas.mostrarToast('Movimiento actualizado', { arriba: true });
@@ -394,11 +427,14 @@ function guardarFormulario() {
         const { fecha, ...plantilla } = movimiento;
         movimiento.recurrenteId = crearRecurrente({ ambito: 'gasto', datos: plantilla, fecha });
     }
+    if (movimiento.tipo === 'inversion') movimiento.id = nuevoId();
     ayudas.anadirMovimiento(movimiento);
     vibrar(25);
 
     const apartado = apartadoPorId(movimiento.apartado);
-    const mensaje = `${movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${euros(movimiento.cantidad)} guardado` +
+    const mensaje = movimiento.tipo === 'inversion'
+        ? `${euros(movimiento.cantidad)} pendientes en Inversiones` + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '')
+        : `${movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${euros(movimiento.cantidad)} guardado` +
         (apartado ? ` en ${apartado.nombre}` : '') + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '');
     ayudas.mostrarToast(mensaje, {
         arriba: true,
@@ -504,11 +540,11 @@ export function abrirFormularioMovimiento(opciones = {}) {
     subcategoriasNuevas = [];
     filaCategorias = [];
     if (origen) {
-        estado.tipo = esIngreso(origen) ? 'ingreso' : 'gasto';
+        estado.tipo = esInversion(origen) ? 'inversion' : esIngreso(origen) ? 'ingreso' : 'gasto';
         const cantidad = Math.round((parseFloat(origen.cantidad) || 0) * 100) / 100;
         estado.importe = cantidad > 0 ? String(cantidad).replace('.', ',') : '';
         estado.concepto = origen.concepto || '';
-        estado.categoria = origen.categoria || '';
+        estado.categoria = esInversion(origen) ? '' : origen.categoria || '';
         estado.subcategoria = origen.subcategoria || '';
         estado.apartado = origen.apartado && apartadoPorId(origen.apartado) ? origen.apartado : '';
         estado.cuentaId = origen.cuentaId || (indiceEditando !== null ? '' : estado.cuentaId);

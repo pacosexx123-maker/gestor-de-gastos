@@ -3,19 +3,19 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES
-} from './utils.js?v=55';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=55';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=55';
-import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=55';
+} from './utils.js?v=56';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=56';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=56';
+import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=56';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=55';
-import { leerDato, guardarDato } from './datos.js?v=55';
-import { crearRecurrente } from './recurrentes.js?v=55';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=55';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=55';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=55';
+} from './valoraciones.js?v=56';
+import { leerDato, guardarDato } from './datos.js?v=56';
+import { crearRecurrente } from './recurrentes.js?v=56';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=56';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=56';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=56';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
@@ -72,6 +72,7 @@ let totalesCartera = { invertido: 0, valor: 0, realizado: 0 }; // para la pantal
 let modoImporte = 'detalle'; // 'detalle' (títulos y precio) o 'total' (solo lo pagado)
 let ultimoEditado = 'comision'; // 'comision' o 'final': el que escribió el usuario manda sobre el otro
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, formatoFechaES, alCambiar (vienen de main.js)
+let pendienteFormulario = null; // { importe, fecha, repartir, alGuardar } si se abre desde el dinero pendiente (pendiente-inversion.js)
 
 export function escaparHTML(texto) {
     return escaparTexto(texto);
@@ -183,7 +184,7 @@ function fijarOperacion(nueva) {
     document.getElementById('etiqueta-solo-importe').textContent = venta ? 'Importe recibido (€) · vende toda la posición' : 'Importe total pagado (€)';
     document.getElementById('texto-total-formulario').textContent = venta ? 'Total recibido' : 'Total pagado';
     errorComision.textContent = venta ? 'El importe recibido no puede ser mayor que títulos × precio.' : 'El importe final no puede ser menor que títulos × precio.';
-    document.getElementById('grupo-inv-recurrente').classList.toggle('oculto', venta || indiceEditando !== null);
+    document.getElementById('grupo-inv-recurrente').classList.toggle('oculto', venta || indiceEditando !== null || !!pendienteFormulario);
     recalcularImportes();
 }
 
@@ -246,6 +247,7 @@ export function abrirFormularioInversion(opciones = {}) {
     const indice = opciones.indice !== undefined ? opciones.indice : null;
     indiceEditando = indice;
     ultimoEditado = 'comision';
+    pendienteFormulario = indice === null && opciones.pendiente ? opciones.pendiente : null;
     const origen = indice !== null ? inversiones[indice] : opciones.plantilla || null;
 
     if (origen) {
@@ -264,14 +266,15 @@ export function abrirFormularioInversion(opciones = {}) {
         // Al duplicar, la fecha es la de hoy
         inputFecha.value = indice !== null && inv.fecha ? inv.fecha : obtenerFechaHoy();
     } else {
-        inputFecha.value = obtenerFechaHoy();
+        inputFecha.value = pendienteFormulario && pendienteFormulario.fecha ? pendienteFormulario.fecha : obtenerFechaHoy();
+        if (pendienteFormulario) inputImporteSolo.value = pendienteFormulario.importe ? String(pendienteFormulario.importe) : '';
     }
-    document.getElementById('titulo-form-inversion').textContent = indice !== null ? 'Editar operación' : opciones.plantilla ? 'Duplicar operación' : 'Nueva operación';
+    document.getElementById('titulo-form-inversion').textContent = indice !== null ? 'Editar operación' : opciones.plantilla ? 'Duplicar operación' : pendienteFormulario ? 'Nueva inversión' : 'Nueva operación';
     document.getElementById('btn-guardar-inversion').textContent = indice !== null ? 'Actualizar' : 'Guardar';
     // Importar del bróker solo al añadir una operación nueva (no al editar ni al duplicar)
-    document.getElementById('bloque-importar-ordenes').classList.toggle('oculto', !!origen);
+    document.getElementById('bloque-importar-ordenes').classList.toggle('oculto', !!origen || !!pendienteFormulario);
 
-    fijarModoImporte(origen && !tieneDetalleTitulos(origen) ? 'total' : 'detalle');
+    fijarModoImporte((origen && !tieneDetalleTitulos(origen)) || pendienteFormulario ? 'total' : 'detalle');
     fijarOperacion(origen && esVenta(origen) ? 'venta' : 'compra');
     pintarFecha();
     pintarTipoInversion();
@@ -280,6 +283,7 @@ export function abrirFormularioInversion(opciones = {}) {
 
 function cerrarFormularioInversion() {
     indiceEditando = null;
+    pendienteFormulario = null;
     ayudas.cerrarModal(modalInversion);
 }
 
@@ -1052,6 +1056,7 @@ export function iniciarInversiones(funcionesAyuda) {
         if (indiceEditando !== null) {
             const anterior = inversiones[indiceEditando];
             if (anterior.recurrenteId) datosInversion.recurrenteId = anterior.recurrenteId;
+            if (anterior.desdePendiente) datosInversion.desdePendiente = anterior.desdePendiente; // sigue siendo el dinero de ese movimiento
             inversiones[indiceEditando] = datosInversion;
             ayudas.mostrarToast('Operación actualizada');
         } else {
@@ -1061,13 +1066,23 @@ export function iniciarInversiones(funcionesAyuda) {
                 const plantilla = { ...resto, cantidad: 0, precio: 0, comision: 0, importe: redondear(calcularTotalInversion(datosInversion)) };
                 datosInversion.recurrenteId = crearRecurrente({ ambito: 'inversion', datos: plantilla, fecha });
             }
+            // Desde el dinero pendiente: la compra se queda con ese dinero (lo más antiguo primero)
+            const pendiente = operacion === 'compra' ? pendienteFormulario : null;
+            if (pendiente) {
+                const trozos = pendiente.repartir(calcularTotalInversion(datosInversion));
+                if (trozos.length) datosInversion.desdePendiente = trozos;
+            }
             inversiones.push(datosInversion);
-            ayudas.mostrarToast(operacion === 'venta' ? 'Venta añadida' : datosInversion.recurrenteId ? 'Inversión añadida · se repetirá cada mes' : 'Inversión añadida');
+            ayudas.mostrarToast(operacion === 'venta' ? 'Venta añadida'
+                : pendiente ? `${formatoEurosVisible(calcularTotalInversion(datosInversion)).replace(',00 €', ' €')} añadidos a ${datosInversion.nombre}`
+                : datosInversion.recurrenteId ? 'Inversión añadida · se repetirá cada mes' : 'Inversión añadida');
         }
 
+        const alGuardar = pendienteFormulario && pendienteFormulario.alGuardar;
         guardarInversionesEnMemoria(inversiones);
         renderizarInversiones();
         cerrarFormularioInversion();
+        if (alGuardar) alGuardar();
     });
 
     document.getElementById('btn-cerrar-inversion').addEventListener('click', cerrarFormularioInversion);

@@ -1,35 +1,36 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=55';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=55';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=55';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=55';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=56';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=56';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=56';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=56';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=55';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=55';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=55';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=55';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=55';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=55';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=55';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=55';
+} from './inversiones.js?v=56';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=56';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=56';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=56';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=56';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=56';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=56';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=56';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=55';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=55';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=55';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=55';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=55';
-import { iniciarBloqueo } from './bloqueo.js?v=55';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=55';
-import { iniciarBienvenida } from './bienvenida.js?v=55';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=55';
-import { obtenerCategorias } from './configuracion.js?v=55';
+} from './gastos.js?v=56';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=56';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=56';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=56';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=56';
+import { iniciarBloqueo } from './bloqueo.js?v=56';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=56';
+import { iniciarBienvenida } from './bienvenida.js?v=56';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=56';
+import { obtenerCategorias } from './configuracion.js?v=56';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=56';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -554,8 +555,10 @@ intentar(() => iniciarGrupos({
     ...comunes, obtenerMovimientos, obtenerCategorias,
     alCambiar: () => { renderizarGastos(); refrescarFormularioMovimiento(); if (seccionActiva === 'resumen') intentar(renderizarResumen); }
 }), 'los grupos de gasto');
-intentar(() => iniciarGastos({ ...comunes, saldoCuenta, alCambiar: () => { if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'los gastos');
-intentar(() => iniciarInversiones({ ...comunes, alCambiar: () => { if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'las inversiones');
+intentar(() => iniciarGastos({ ...comunes, saldoCuenta, alCambiar: () => { intentar(refrescarPendiente); if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'los gastos');
+intentar(() => iniciarInversiones({ ...comunes, alCambiar: () => { intentar(refrescarPendiente); if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'las inversiones');
+// Dinero apartado como inversión que falta asignar (aviso en Inversiones y punto en la barra)
+intentar(() => iniciarPendienteInversion({ ...comunes, obtenerMovimientos }), 'el dinero pendiente de invertir');
 intentar(() => iniciarExportaciones({ mostrarToast }), 'los archivos');
 intentar(() => iniciarExportarExcel({ mostrarToast }), 'la exportación a Excel');
 intentar(() => iniciarImportacionOrdenes({ ...comunes, alImportar: () => cambiarSeccion('inversiones') }), 'la importación');
