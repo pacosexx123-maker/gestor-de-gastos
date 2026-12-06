@@ -2,8 +2,9 @@
 // Un apartado no se suma al gasto personal: tiene su propia tarjeta. Los ingresos
 // asignados a un apartado (p. ej. un Bizum que te devuelven) se le restan.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=54';
-import { escaparHTML } from './utils.js?v=54';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=55';
+import { escaparHTML } from './utils.js?v=55';
+import { grupoDeCategoria, grupoPorId, renombrarCategoriaEnGrupos, quitarCategoriaDeGrupos, pedirCategoriaNueva } from './grupos.js?v=55';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -80,7 +81,11 @@ function renderizar() {
 
     ['gasto', 'ingreso'].forEach(tipo => {
         document.getElementById(`config-categorias-${tipo}`).innerHTML = obtenerCategorias(tipo)
-            .map(c => filaEditable({ texto: c, datos: `data-tipo="${tipo}" data-categoria="${escaparHTML(c)}"` })).join('');
+            .map(c => filaEditable({
+                texto: c,
+                detalle: tipo === 'gasto' ? escaparHTML(`Grupo: ${(grupoPorId(grupoDeCategoria(c)) || {}).nombre || ''}`) : '',
+                datos: `data-tipo="${tipo}" data-categoria="${escaparHTML(c)}"`
+            })).join('');
     });
 
     modal.querySelectorAll('[data-accion]').forEach(btn => btn.addEventListener('click', () => accion(btn)));
@@ -111,6 +116,7 @@ function accion(btn) {
             if (!nombre || !nombre.trim() || nombre.trim() === categoria) return;
             categorias[tipoMov] = obtenerCategorias(tipoMov).map(c => c === categoria ? nombre.trim() : c);
             ayudas.renombrarEnMovimientos(tipoMov, categoria, nombre.trim());
+            if (tipoMov === 'gasto') renombrarCategoriaEnGrupos(categoria, nombre.trim());
         }
         if (tipo === 'eliminar') {
             if (obtenerCategorias(tipoMov).length <= 1) return alert('Tiene que quedar al menos una categoría.');
@@ -118,6 +124,7 @@ function accion(btn) {
             if (!confirm(`¿Eliminar la categoría "${categoria}"? Sus movimientos pasarán a "${destino}".`)) return;
             categorias[tipoMov] = obtenerCategorias(tipoMov).filter(c => c !== categoria);
             ayudas.renombrarEnMovimientos(tipoMov, categoria, destino);
+            if (tipoMov === 'gasto') quitarCategoriaDeGrupos(categoria);
         }
     }
     guardarDato('categorias', categorias);
@@ -136,10 +143,11 @@ function anadirApartado() {
     ayudas.mostrarToast('Apartado creado');
 }
 
-function anadirCategoria(tipo) {
-    const nombre = prompt(tipo === 'gasto' ? 'Nombre de la nueva categoría de gasto:' : 'Nombre de la nueva categoría de ingreso:');
-    if (!nombre || !nombre.trim()) return;
-    asegurarCategoria(tipo, nombre);
+// Pide el nombre y, si es de gasto, su grupo (por defecto Día a día)
+async function anadirCategoria(tipo) {
+    const nueva = await pedirCategoriaNueva(tipo);
+    if (!nueva) return;
+    asegurarCategoria(tipo, nueva.nombre);
     renderizar();
     ayudas.alCambiar();
 }

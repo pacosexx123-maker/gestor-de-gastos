@@ -1,33 +1,35 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=54';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=54';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=54';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=54';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=55';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=55';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=55';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=55';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=54';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=54';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=54';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=54';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=54';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=54';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=54';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=54';
+} from './inversiones.js?v=55';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=55';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=55';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=55';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=55';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=55';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=55';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=55';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos
-} from './gastos.js?v=54';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=54';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=54';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=54';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=54';
-import { iniciarBloqueo } from './bloqueo.js?v=54';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=54';
-import { iniciarBienvenida } from './bienvenida.js?v=54';
+} from './gastos.js?v=55';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=55';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=55';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=55';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=55';
+import { iniciarBloqueo } from './bloqueo.js?v=55';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=55';
+import { iniciarBienvenida } from './bienvenida.js?v=55';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=55';
+import { obtenerCategorias } from './configuracion.js?v=55';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -36,7 +38,18 @@ let temporizadorToast = null;
 
 // opciones: { deshacer: función, accion: texto del botón (sin él, "… Pulsa para deshacer"),
 //            arriba: true para mostrarlo arriba (p. ej. sobre el formulario de movimiento), duracion: ms }
+let toastVisibleHasta = 0;
+let colaToast = Promise.resolve();
+
 function mostrarToast(mensaje, opciones = {}) {
+    // cola: espera a que se vaya el aviso que se está viendo (p. ej. el aviso del 80 % tras "Gasto guardado")
+    if (opciones.cola) {
+        const { cola, ...resto } = opciones;
+        colaToast = colaToast.then(() => new Promise(listo => {
+            setTimeout(() => { mostrarToast(mensaje, resto); listo(); }, Math.max(0, toastVisibleHasta - Date.now()) + 350);
+        }));
+        return;
+    }
     clearTimeout(temporizadorToast);
     toast.querySelector('.toast-texto').textContent = opciones.deshacer ? (opciones.accion ? `${mensaje} ` : `${mensaje}. Pulsa para `) : mensaje;
     const boton = toast.querySelector('.toast-accion');
@@ -49,7 +62,9 @@ function mostrarToast(mensaje, opciones = {}) {
     } : null;
     toast.classList.toggle('toast-arriba', !!opciones.arriba);
     toast.classList.add('mostrar');
-    temporizadorToast = setTimeout(() => toast.classList.remove('mostrar'), opciones.duracion || (opciones.deshacer ? 6000 : 2500));
+    const duracion = opciones.duracion || (opciones.deshacer ? 6000 : 2500);
+    toastVisibleHasta = Date.now() + duracion;
+    temporizadorToast = setTimeout(() => toast.classList.remove('mostrar'), duracion);
 }
 
 // --- ALMACENAMIENTO LLENO ---
@@ -336,6 +351,7 @@ function obtenerDatosApp() {
         categorias,
         apartados,
         presupuestos: obtenerPresupuestos(),
+        grupos: obtenerDatosGrupos(),
         recurrentes: obtenerRecurrentes(),
         historicoValor: obtenerHistoricoValor(),
         reglas: obtenerReglas(),
@@ -383,6 +399,8 @@ function restaurarCopia(datos) {
         reemplazarHistoricoValor(datos.historicoValor || []);
         reemplazarInversiones(Array.isArray(datos.inversiones) ? datos.inversiones : []);
         reemplazarMovimientos(datos.movimientos, copiaAntigua);
+        // Las copias anteriores a los grupos los crean con el reparto de siempre
+        reemplazarGrupos(datos.grupos, obtenerCategorias('gasto'));
         restaurarPreferencias(datos.preferencias);
     } else {
         return alert('El archivo seleccionado no es válido.');
@@ -464,7 +482,7 @@ function repintarImportes() {
     intentar(renderizarGastos);
     intentar(renderizarInversiones);
     intentar(renderizarResumen);
-    intentar(() => { renderizarAjustes(); renderizarRecurrentes(); });
+    intentar(() => { renderizarAjustes(); renderizarRecurrentes(); renderizarPantallaGrupos(); });
 }
 
 const DIFUMINAR = 120; // ms hasta el punto más borroso, cuando se cambian los importes
@@ -532,6 +550,10 @@ intentar(() => iniciarConfiguracion({
     quitarApartadoDeMovimientos,
     alCambiar: () => { renderizarGastos(); refrescarFormularioMovimiento(); }
 }), 'las categorías');
+intentar(() => iniciarGrupos({
+    ...comunes, obtenerMovimientos, obtenerCategorias,
+    alCambiar: () => { renderizarGastos(); refrescarFormularioMovimiento(); if (seccionActiva === 'resumen') intentar(renderizarResumen); }
+}), 'los grupos de gasto');
 intentar(() => iniciarGastos({ ...comunes, saldoCuenta, alCambiar: () => { if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'los gastos');
 intentar(() => iniciarInversiones({ ...comunes, alCambiar: () => { if (seccionActiva === 'resumen') intentar(renderizarResumen); } }), 'las inversiones');
 intentar(() => iniciarExportaciones({ mostrarToast }), 'los archivos');
@@ -548,3 +570,15 @@ intentar(() => iniciarBloqueo({ ...comunes }), 'el bloqueo');
 cambiarSeccion(seccionActiva);
 // La primera vez que se abre la app (después del PIN, si lo hay)
 intentar(() => iniciarBienvenida({ abrirModal, cerrarModal }), 'la bienvenida');
+// Aviso del 80 % del límite de los grupos (una vez por grupo y mes)
+function avisarGruposAlAbrir() {
+    const raiz = document.documentElement;
+    if (!raiz.classList.contains('bloqueada')) return setTimeout(() => intentar(comprobarAvisosGrupos), 1200);
+    const observador = new MutationObserver(() => { // con PIN: después de desbloquear
+        if (raiz.classList.contains('bloqueada')) return;
+        observador.disconnect();
+        setTimeout(() => intentar(comprobarAvisosGrupos), 800);
+    });
+    observador.observe(raiz, { attributes: true, attributeFilter: ['class'] });
+}
+avisarGruposAlAbrir();

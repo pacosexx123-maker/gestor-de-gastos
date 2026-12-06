@@ -3643,3 +3643,85 @@ body.en-resumen { background-color: var(--r-fondo); }
     color: var(--acento); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
 @media (max-width: 560px) { .detalle-anadir { margin: 4px 16px 0; } }
+
+/* =========================================================
+   Grupos de gasto (Ajustes > Grupos de gasto y su panel)
+   ========================================================= */
+.grupos-ayuda { margin: -8px 0 16px; font-size: 14px; line-height: 1.5; color: var(--texto-secundario); }
+.grupos-tarjeta, .grupos-opciones { background: var(--superficie); border-radius: 22px; overflow: hidden; margin-bottom: 0; }
+.grupos-opciones { padding: 4px 0; margin-bottom: 24px; }
+.grupos-opciones .ajuste-fila:first-child { border-top: 0; }
+.grupos-opciones .ajuste-fila:not(.ajuste-columna) { flex-direction: row; align-items: center; }
+.lista-grupos { position: relative; }
+.grupo-fila {
+    position: relative; display: flex; align-items: center; gap: 2px; padding: 4px 12px 4px 4px;
+    background: var(--superficie); border-top: 1px solid var(--borde); transition: transform 0.18s ease;
+}
+.grupo-fila:first-child { border-top: 0; }
+.grupo-fila.arrastrando { z-index: 2; transition: none; box-shadow: var(--sombra-lg); border-radius: 16px; }
+.grupo-asa {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 52px;
+    border: 0; background: none; color: var(--texto-terciario); cursor: grab; touch-action: none; border-radius: 12px;
+}
+.grupo-asa svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.grupo-asa:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.grupo-fila.arrastrando .grupo-asa { cursor: grabbing; }
+.grupo-abrir {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 4px;
+    border: 0; background: none; color: var(--texto-principal); font-family: inherit; text-align: left; cursor: pointer;
+}
+.grupo-color { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.grupo-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.grupo-texto b { font-size: 15px; font-weight: 700; }
+.grupo-texto small { font-size: 13px; font-weight: 500; color: var(--texto-secundario); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grupo-limite { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grupo-limite.sin-limite { font-weight: 600; color: var(--texto-secundario); }
+.grupos-nuevo {
+    display: block; width: 100%; min-height: 52px; margin: 12px 0 20px; border: 1.5px dashed var(--borde-fuerte); border-radius: 20px;
+    background: transparent; color: var(--texto-principal); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.grupos-nuevo:hover { background: var(--superficie-2); }
+.control-segmentado.control-ancho { display: flex; width: 100%; }
+.control-segmentado.control-ancho button { flex: 1; height: 40px; }
+
+/* Panel de editar grupo y de nueva categoría */
+.modal-overlay.panel-nueva-categoria { z-index: 1020; }
+.grupo-formulario { display: flex; flex-direction: column; margin-top: 14px; }
+.grupo-formulario > label, .grupo-etiqueta { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--texto-secundario); }
+.grupo-formulario > input { width: 100%; margin-bottom: 18px; font-size: 16px; font-weight: 600; }
+.grupo-colores { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.grupo-color-opcion {
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--color); cursor: pointer;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--texto-principal) 12%, transparent);
+}
+.grupo-color-opcion.activo { box-shadow: 0 0 0 3px var(--superficie), 0 0 0 5px var(--texto-principal); }
+.grupo-color-opcion:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; }
+.grupo-limite-tarjeta { margin-bottom: 18px; padding: 14px 16px; border-radius: 20px; background: var(--superficie-2); }
+.grupo-limite-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.grupo-atajos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.grupo-atajos .grupo-atajo { justify-content: center; padding: 0 6px; }
+.grupo-atajo, .grupo-pildora {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--borde-fuerte);
+    border-radius: 999px; background: var(--superficie); color: var(--texto-principal); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.grupo-atajo { font-variant-numeric: tabular-nums; }
+.grupo-atajo.activo { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); }
+.grupo-limite-otro { position: relative; margin-top: 10px; }
+.grupo-limite-otro input { width: 100%; padding-right: 36px; font-size: 16px; font-weight: 700; }
+.grupo-limite-otro span { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--texto-secundario); }
+.grupo-pildoras { display: flex; flex-wrap: wrap; gap: 8px; }
+.grupo-pildora { padding: 0 14px; font-weight: 600; }
+.grupo-pildora small { font-size: 13px; font-weight: 600; color: var(--texto-secundario); }
+.grupo-pildora.activo { background: var(--tono-suave); border-color: var(--acento); font-weight: 700; }
+.grupo-pildora-check { display: inline-flex; }
+.grupo-pildora-check svg { width: 16px; height: 16px; stroke-width: 3; }
+.grupo-nota { margin: 10px 0 8px; font-size: 13px; line-height: 1.45; color: var(--texto-secundario); }
+.grupo-borrar { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding: 14px 16px; border-radius: 20px; background: var(--gasto-suave); }
+.grupo-borrar b { font-size: 14px; }
+.grupo-enlace, .grupo-eliminar {
+    align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    color: var(--texto-principal);
+}
+.grupo-eliminar { align-self: center; margin-top: 4px; color: var(--gasto); }
+.grupo-guardar { margin-top: 12px; }
+#nueva-categoria-grupo { margin-bottom: 6px; }

@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=54">
-    <link rel="manifest" href="manifest.json?v=54">
+    <link rel="stylesheet" href="css/style.css?v=55">
+    <link rel="manifest" href="manifest.json?v=55">
 </head>
 <body>
 
@@ -572,6 +572,14 @@
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                <button type="button" class="ajustes-menu-fila bg-hogar" data-apartado="grupos">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Grupos de gasto</b>
+                        <small id="menu-resumen-grupos">Fijos, día a día, caprichos e inversión</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
                 <button type="button" class="ajustes-menu-fila bg-activos" data-apartado="copia">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
                     <span class="ajustes-menu-texto">
@@ -633,6 +641,36 @@
                         <small>Se apuntan solos cada mes al abrir la app (gastos fijos, nómina, aportaciones periódicas)</small>
                     </div>
                     <div id="lista-recurrentes" class="lista-config"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Grupos de gasto (grupos.js) -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="grupos">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Grupos de gasto</h1>
+            <p class="grupos-ayuda">Cada categoría pertenece a un grupo. Ponle un límite al mes a los grupos que quieras vigilar. Arrastra para cambiar el orden.</p>
+            <section class="tarjeta tarjeta-ajustes grupos-tarjeta">
+                <div id="lista-grupos" class="lista-grupos"></div>
+            </section>
+            <button type="button" id="btn-nuevo-grupo" class="grupos-nuevo">+ Nuevo grupo</button>
+            <section class="tarjeta tarjeta-ajustes grupos-opciones">
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Avisarme al 80 % del límite</b>
+                        <small>Un aviso al llegar al 80 % y otro si te pasas, una vez al mes por grupo</small>
+                    </div>
+                    <label class="interruptor"><input type="checkbox" id="check-aviso-grupos" aria-label="Avisarme al 80 % del límite"><span></span></label>
+                </div>
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b>Lo que sobre del límite</b>
+                        <small>Si pasa al mes siguiente, el límite de ese mes será el límite más lo que sobró</small>
+                    </div>
+                    <div class="control-segmentado control-ancho" data-grupo-sobrante role="group" aria-label="Lo que sobre del límite">
+                        <button type="button" data-valor="pierde">Se pierde</button>
+                        <button type="button" data-valor="acumula">Pasa al mes siguiente</button>
+                    </div>
                 </div>
             </section>
         </div>
@@ -1038,6 +1076,63 @@
             <h3 class="titulo-bloque">Categorías de ingreso</h3>
             <div id="config-categorias-ingreso" class="lista-config"></div>
             <button type="button" id="btn-nueva-categoria-ingreso" class="btn-secundario">+ Nueva categoría de ingreso</button>
+        </div>
+    </div>
+
+    <!-- Editar o crear un grupo de gasto (grupos.js) -->
+    <div id="modal-grupo" class="modal-overlay oculto mf-panel panel-grupo">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="titulo-modal-grupo">Editar grupo</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <form id="formulario-grupo" class="grupo-formulario" novalidate>
+                <label for="grupo-nombre">Nombre</label>
+                <input type="text" id="grupo-nombre" maxlength="30" autocomplete="off" placeholder="Por ejemplo: Caprichos">
+                <span class="grupo-etiqueta" id="etiqueta-grupo-colores">Color</span>
+                <div id="grupo-colores" class="grupo-colores" role="radiogroup" aria-labelledby="etiqueta-grupo-colores"></div>
+                <div class="grupo-limite-tarjeta">
+                    <div class="grupo-limite-cabecera">
+                        <span class="ajuste-texto"><b>Límite al mes</b><small>Te avisamos al acercarte</small></span>
+                        <label class="interruptor"><input type="checkbox" id="grupo-con-limite" aria-label="Límite al mes"><span></span></label>
+                    </div>
+                    <div id="grupo-limite-opciones" class="oculto">
+                        <div id="grupo-limite-atajos" class="grupo-atajos"></div>
+                        <div id="grupo-limite-otro-campo" class="grupo-limite-otro oculto">
+                            <input type="text" id="grupo-limite-otro" inputmode="decimal" autocomplete="off" placeholder="Importe al mes" aria-label="Límite al mes en euros"><span aria-hidden="true">€</span>
+                        </div>
+                    </div>
+                </div>
+                <span class="grupo-etiqueta">Categorías de este grupo</span>
+                <div id="grupo-categorias" class="grupo-pildoras"></div>
+                <p class="grupo-nota">Si eliges una categoría que está en otro grupo, se moverá a este.</p>
+                <div id="grupo-borrar" class="grupo-borrar oculto">
+                    <b>¿A qué grupo pasan sus categorías?</b>
+                    <div id="grupo-borrar-destinos" class="grupo-pildoras"></div>
+                    <button type="button" id="btn-cancelar-borrar-grupo" class="grupo-enlace">Cancelar</button>
+                </div>
+                <button type="button" id="btn-eliminar-grupo" class="grupo-eliminar">Eliminar grupo</button>
+                <button type="submit" id="btn-guardar-grupo" class="mf-guardar grupo-guardar">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Nueva categoría, con su grupo si es de gasto (grupos.js) -->
+    <div id="modal-nueva-categoria" class="modal-overlay oculto mf-panel panel-grupo panel-nueva-categoria">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="titulo-nueva-categoria">Nueva categoría</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <form id="formulario-nueva-categoria" class="grupo-formulario" novalidate>
+                <label for="nueva-categoria-nombre">Nombre</label>
+                <input type="text" id="nueva-categoria-nombre" maxlength="30" autocomplete="off" placeholder="Por ejemplo: Mascotas">
+                <div id="nueva-categoria-grupo">
+                    <span class="grupo-etiqueta">Grupo</span>
+                    <div id="nueva-categoria-grupos" class="grupo-pildoras"></div>
+                </div>
+                <button type="submit" id="btn-guardar-nueva-categoria" class="mf-guardar grupo-guardar">Crear categoría</button>
+            </form>
         </div>
     </div>
 
@@ -1628,6 +1723,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=54"></script>
+    <script type="module" src="js/main.js?v=55"></script>
 </body>
 </html>

@@ -1,0 +1,559 @@
+// Grupos de gasto: cada categoría de gasto pertenece a un grupo (Fijos, Día a día, Caprichos…).
+// Un grupo puede tener un límite al mes; la app avisa al llegar al 80 % y cuando se pasa.
+// Las categorías de ingreso no tienen grupo. Los movimientos de tipo "inversion" van siempre al grupo Inversión.
+//
+// Se guarda en localStorage ('grupos'):
+//   { lista: [{ id, nombre, color, limite (número o null), limiteDesde: 'AAAA-MM', orden }],
+//     categorias: { 'Comida': 'dia', … },   // categoría de gasto -> id del grupo
+//     aviso80: true, sobrante: 'pierde' | 'acumula' }
+// Los grupos, los límites y los avisos se calculan sobre el gasto personal (sin apartados), como el resto de la app.
+
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=55';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, obtenerMesActual, sumarMeses, leerImporte } from './utils.js?v=55';
+
+export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
+export const ID_INVERSION = 'inversion';
+const ID_DIA = 'dia';
+
+const GRUPOS_INICIALES = [
+    { id: 'fijos', nombre: 'Fijos', color: '#1d5c3f' },
+    { id: ID_DIA, nombre: 'Día a día', color: '#5aa784' },
+    { id: 'caprichos', nombre: 'Caprichos', color: '#c4572f' },
+    { id: ID_INVERSION, nombre: 'Inversión', color: '#1d6a8a' }
+];
+
+// Reparto la primera vez: por palabras del nombre de la categoría. Lo que no encaja va a Día a día.
+const PALABRAS = {
+    fijos: ['alquiler', 'vivienda', 'hipoteca', 'luz', 'electric', 'agua', 'internet', 'fibra', 'movil', 'telefon', 'suscrip', 'gimnas', 'gym', 'seguro'],
+    caprichos: ['restaur', 'ropa', 'ocio', 'plan', 'regalo', 'viaje', 'vacacion'],
+    dia: ['supermerc', 'super', 'comida', 'aliment', 'transporte', 'gasolina', 'combustible', 'farmacia', 'salud', 'medic']
+};
+
+const normalizar = texto => String(texto || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+export function grupoSugerido(categoria) {
+    const palabras = normalizar(categoria).split(/[^a-z0-9]+/).filter(Boolean);
+    for (const id of ['fijos', 'caprichos', 'dia']) {
+        if (palabras.some(p => PALABRAS[id].some(clave => p.startsWith(clave)))) return id;
+    }
+    return ID_DIA;
+}
+
+let datos = cargar();
+let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, obtenerCategorias, alCambiar
+
+function gruposPorDefecto(categoriasGasto) {
+    const lista = GRUPOS_INICIALES.map((g, orden) => ({ ...g, limite: null, limiteDesde: '', orden }));
+    const categorias = {};
+    (categoriasGasto || []).forEach(c => { categorias[c] = grupoSugerido(c); });
+    return { lista, categorias, aviso80: true, sobrante: 'pierde' };
+}
+
+function limpiar(valor, categoriasGasto) {
+    if (!valor || !Array.isArray(valor.lista) || !valor.lista.length) return gruposPorDefecto(categoriasGasto);
+    const lista = valor.lista
+        .filter(g => g && g.id && g.nombre)
+        .map((g, i) => ({
+            id: String(g.id), nombre: String(g.nombre), color: /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : COLORES_GRUPO[i % COLORES_GRUPO.length],
+            limite: Number(g.limite) > 0 ? Number(g.limite) : null, limiteDesde: typeof g.limiteDesde === 'string' ? g.limiteDesde : '',
+            orden: Number.isFinite(Number(g.orden)) ? Number(g.orden) : i
+        }))
+        .sort((a, b) => a.orden - b.orden);
+    if (!lista.length) return gruposPorDefecto(categoriasGasto);
+    lista.forEach((g, i) => { g.orden = i; });
+    const ids = new Set(lista.map(g => g.id));
+    const categorias = {};
+    Object.entries(valor.categorias && typeof valor.categorias === 'object' ? valor.categorias : {}).forEach(([c, id]) => { if (ids.has(id)) categorias[c] = id; });
+    return { lista, categorias, aviso80: valor.aviso80 !== false, sobrante: valor.sobrante === 'acumula' ? 'acumula' : 'pierde' };
+}
+
+function cargar() {
+    const guardado = leerDato('grupos');
+    const nuevo = !Array.isArray(guardado.lista);
+    const categoriasGasto = (leerDato('categorias').gasto) || [];
+    const resultado = limpiar(nuevo ? null : guardado, categoriasGasto);
+    // La primera vez con esta versión se crean los grupos y se reparten las categorías que ya hay
+    if (nuevo) guardarDato('grupos', resultado);
+    return resultado;
+}
+
+function guardar() {
+    guardarDato('grupos', datos);
+}
+
+// --- CONSULTAS ---
+
+export function obtenerGrupos() {
+    return datos.lista;
+}
+
+export function grupoPorId(id) {
+    return datos.lista.find(g => g.id === id) || null;
+}
+
+export function obtenerDatosGrupos() {
+    return datos;
+}
+
+// Copia de seguridad. Las copias anteriores no traen grupos: se crean los de siempre con las categorías de la copia.
+export function reemplazarGrupos(valor, categoriasGasto) {
+    datos = limpiar(valor, categoriasGasto);
+    guardar();
+    try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
+    if (!pantalla.classList.contains('oculto')) renderizarPantallaGrupos();
+}
+
+const grupoPorDefecto = () => (grupoPorId(ID_DIA) || datos.lista.find(g => g.id !== ID_INVERSION) || datos.lista[0]).id;
+
+export function grupoDeCategoria(categoria) {
+    const id = datos.categorias[categoria];
+    return id && grupoPorId(id) ? id : grupoPorDefecto();
+}
+
+export function asignarGrupo(categoria, id) {
+    if (!categoria || !grupoPorId(id)) return;
+    datos.categorias[categoria] = id;
+    guardar();
+}
+
+export function renombrarCategoriaEnGrupos(anterior, nueva) {
+    if (anterior === nueva) return;
+    if (datos.categorias[anterior] !== undefined) {
+        if (datos.categorias[nueva] === undefined) datos.categorias[nueva] = datos.categorias[anterior];
+        delete datos.categorias[anterior];
+        guardar();
+    }
+}
+
+export function quitarCategoriaDeGrupos(categoria) {
+    if (datos.categorias[categoria] === undefined) return;
+    delete datos.categorias[categoria];
+    guardar();
+}
+
+// Gasto personal: sin apartado y que no sea ingreso (gastos e inversiones)
+export const esSalidaPersonal = m => !m.apartado && m.tipo !== 'ingreso';
+
+export function grupoDeMovimiento(m) {
+    if (m.tipo === 'inversion') return grupoPorId(ID_INVERSION) ? ID_INVERSION : grupoPorDefecto();
+    return grupoDeCategoria(m.categoria || 'Otros');
+}
+
+// { idGrupo: total } de las salidas personales de los meses dados (array de 'AAAA-MM')
+export function gastoPorGrupo(movimientos, meses) {
+    const elegidos = new Set(meses);
+    const totales = {};
+    movimientos.forEach(m => {
+        if (!esSalidaPersonal(m) || !elegidos.has((m.fecha || '').substring(0, 7))) return;
+        const id = grupoDeMovimiento(m);
+        totales[id] = (totales[id] || 0) + (parseFloat(m.cantidad) || 0);
+    });
+    return totales;
+}
+
+// Límite del grupo en un mes. Si lo que sobra pasa al mes siguiente, el límite de cada mes es el límite
+// más lo que sobró el anterior (desde el mes en que se puso el límite), y nunca menos que el límite.
+export function limiteDelMes(grupo, mes, movimientos) {
+    if (!grupo || !(grupo.limite > 0)) return null;
+    if (datos.sobrante !== 'acumula') return grupo.limite;
+    const desde = grupo.limiteDesde && grupo.limiteDesde <= mes ? grupo.limiteDesde : mes;
+    let inicio = desde;
+    if (inicio < sumarMeses(mes, -36)) inicio = sumarMeses(mes, -36); // hasta 3 años atrás
+    let limite = grupo.limite;
+    for (let m = inicio; m < mes; m = sumarMeses(m, 1)) {
+        const gastado = gastoPorGrupo(movimientos, [m])[grupo.id] || 0;
+        limite = grupo.limite + Math.max(0, limite - gastado);
+    }
+    return limite;
+}
+
+// Varios meses: el límite por el número de meses
+export function limiteDePeriodo(grupo, meses, movimientos) {
+    if (!grupo || !(grupo.limite > 0)) return null;
+    if (meses.length === 1) return limiteDelMes(grupo, meses[0], movimientos);
+    return grupo.limite * meses.length;
+}
+
+// Importe corto: "100 €" o "12,50 €" (oculto en modo discreto)
+export function eurosCortos(numero, visible = false) {
+    if (!visible && modoDiscreto()) return `${IMPORTE_OCULTO} €`;
+    const valor = Math.round((Number(numero) || 0) * 100) / 100;
+    return `${formatoNumero(valor, Number.isInteger(valor) ? 0 : 2)} €`;
+}
+
+// --- AVISOS DEL 80 % ---
+// Una vez por grupo y mes al llegar al 80 % y otra si se pasa. Se comprueba al abrir la app y al guardar un gasto.
+
+function leerAvisos(mes) {
+    try {
+        const guardado = JSON.parse(localStorage.getItem('avisosGrupos') || '{}');
+        return guardado && guardado.mes === mes && guardado.avisados && typeof guardado.avisados === 'object' ? guardado.avisados : {};
+    } catch (error) {
+        return {};
+    }
+}
+
+export function comprobarAvisosGrupos() {
+    if (!datos.aviso80 || !ayudas.obtenerMovimientos) return;
+    const mes = obtenerMesActual();
+    const movimientos = ayudas.obtenerMovimientos();
+    const avisados = leerAvisos(mes);
+    const gastado = gastoPorGrupo(movimientos, [mes]);
+    const mensajes = [];
+    datos.lista.forEach(g => {
+        const limite = limiteDelMes(g, mes, movimientos);
+        if (!limite) return;
+        const total = gastado[g.id] || 0;
+        const nivel = total > limite + 0.005 ? 2 : total >= limite * 0.8 ? 1 : 0;
+        if (nivel <= (avisados[g.id] || 0)) return;
+        avisados[g.id] = nivel;
+        mensajes.push(nivel === 2
+            ? `Te has pasado ${eurosCortos(total - limite)} en ${g.nombre}`
+            : `Llevas ${eurosCortos(total)} de ${eurosCortos(limite)} en ${g.nombre}`);
+    });
+    if (!mensajes.length) return;
+    guardarTexto('avisosGrupos', JSON.stringify({ mes, avisados }));
+    mensajes.forEach(texto => ayudas.mostrarToast(texto, { arriba: true, cola: true, duracion: 4000 }));
+}
+
+// --- PANTALLA DE AJUSTES > GRUPOS DE GASTO ---
+
+const $ = id => document.getElementById(id);
+const pantalla = document.querySelector('.ajustes-apartado[data-apartado="grupos"]');
+const listaPantalla = $('lista-grupos');
+const modalGrupo = $('modal-grupo');
+const ICONO_ASA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+const ICONO_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+function categoriasDeGrupo(id) {
+    return ayudas.obtenerCategorias('gasto').filter(c => grupoDeCategoria(c) === id);
+}
+
+function textoLimite(g) {
+    return g.limite > 0 ? `${eurosCortos(g.limite)}/mes` : 'Sin límite';
+}
+
+export function renderizarPantallaGrupos() {
+    if (!listaPantalla) return;
+    listaPantalla.innerHTML = datos.lista.map((g, i) => {
+        const categorias = g.id === ID_INVERSION && !categoriasDeGrupo(g.id).length ? ['Movimientos de inversión'] : categoriasDeGrupo(g.id);
+        return `<div class="grupo-fila" data-grupo="${escaparHTML(g.id)}" data-indice="${i}">
+            <button type="button" class="grupo-asa" aria-label="Mover ${escaparHTML(g.nombre)} (usa las flechas arriba y abajo)" title="Arrastra para cambiar el orden">${ICONO_ASA}</button>
+            <button type="button" class="grupo-abrir" data-editar-grupo="${escaparHTML(g.id)}">
+                <span class="grupo-color" style="background:${g.color}" aria-hidden="true"></span>
+                <span class="grupo-texto"><b>${escaparHTML(g.nombre)}</b><small>${escaparHTML(categorias.join(', ') || 'Sin categorías')}</small></span>
+                <span class="grupo-limite${g.limite > 0 ? '' : ' sin-limite'}">${textoLimite(g)}</span>
+            </button>
+        </div>`;
+    }).join('');
+    $('check-aviso-grupos').checked = datos.aviso80;
+    pantalla.querySelectorAll('[data-grupo-sobrante] button').forEach(b => {
+        const activo = b.getAttribute('data-valor') === datos.sobrante;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+}
+
+export function resumenGruposAjustes() {
+    const conLimite = datos.lista.filter(g => g.limite > 0).length;
+    return `${datos.lista.length} grupos${conLimite ? ` · ${conLimite} con límite` : ''}`;
+}
+
+function cambiarOrden(desde, hasta) {
+    if (desde === hasta || hasta < 0 || hasta >= datos.lista.length) return false;
+    const [grupo] = datos.lista.splice(desde, 1);
+    datos.lista.splice(hasta, 0, grupo);
+    datos.lista.forEach((g, i) => { g.orden = i; });
+    guardar();
+    renderizarPantallaGrupos();
+    ayudas.alCambiar();
+    return true;
+}
+
+// Arrastrar por el asa (dedo o ratón) para cambiar el orden
+function conectarArrastre() {
+    let arrastre = null;
+    listaPantalla.addEventListener('pointerdown', e => {
+        const asa = e.target.closest('.grupo-asa');
+        if (!asa) return;
+        const fila = asa.closest('.grupo-fila');
+        const filas = [...listaPantalla.querySelectorAll('.grupo-fila')];
+        arrastre = { fila, filas, inicio: e.clientY, indice: filas.indexOf(fila), alto: fila.offsetHeight, destino: filas.indexOf(fila), id: e.pointerId };
+        asa.setPointerCapture(e.pointerId);
+        fila.classList.add('arrastrando');
+        e.preventDefault();
+    });
+    listaPantalla.addEventListener('pointermove', e => {
+        if (!arrastre || e.pointerId !== arrastre.id) return;
+        const dy = e.clientY - arrastre.inicio;
+        arrastre.fila.style.transform = `translateY(${dy}px)`;
+        const destino = Math.max(0, Math.min(arrastre.filas.length - 1, arrastre.indice + Math.round(dy / arrastre.alto)));
+        arrastre.destino = destino;
+        arrastre.filas.forEach((f, i) => {
+            if (f === arrastre.fila) return;
+            let mover = 0;
+            if (destino > arrastre.indice && i > arrastre.indice && i <= destino) mover = -arrastre.alto;
+            if (destino < arrastre.indice && i < arrastre.indice && i >= destino) mover = arrastre.alto;
+            f.style.transform = mover ? `translateY(${mover}px)` : '';
+        });
+    });
+    const soltar = e => {
+        if (!arrastre || e.pointerId !== arrastre.id) return;
+        const { indice, destino, filas } = arrastre;
+        arrastre = null;
+        filas.forEach(f => { f.style.transform = ''; f.classList.remove('arrastrando'); });
+        cambiarOrden(indice, destino);
+    };
+    listaPantalla.addEventListener('pointerup', soltar);
+    listaPantalla.addEventListener('pointercancel', soltar);
+    listaPantalla.addEventListener('keydown', e => {
+        const asa = e.target.closest('.grupo-asa');
+        if (!asa || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+        e.preventDefault();
+        const indice = Number(asa.closest('.grupo-fila').getAttribute('data-indice'));
+        const hasta = indice + (e.key === 'ArrowUp' ? -1 : 1);
+        if (cambiarOrden(indice, hasta)) listaPantalla.querySelectorAll('.grupo-asa')[hasta].focus();
+    });
+}
+
+// --- PANEL DE EDITAR / CREAR GRUPO ---
+
+let edicion = null; // { id (o null si es nuevo), nombre, color, conLimite, limite, otro, categorias: Set, origen: { categoría: grupo } }
+
+function abrirGrupo(id = null) {
+    const g = id ? grupoPorId(id) : null;
+    const usados = new Set(datos.lista.map(x => x.color));
+    edicion = {
+        id: g ? g.id : null,
+        nombre: g ? g.nombre : '',
+        color: g ? g.color : (COLORES_GRUPO.find(c => !usados.has(c)) || COLORES_GRUPO[0]),
+        conLimite: !!(g && g.limite > 0),
+        limite: g && g.limite > 0 ? g.limite : 100,
+        otro: !!(g && g.limite > 0 && ![50, 100, 150].includes(g.limite)),
+        categorias: new Set(g ? categoriasDeGrupo(g.id) : []),
+        propias: new Set(g ? categoriasDeGrupo(g.id) : []),
+        borrando: false
+    };
+    $('titulo-modal-grupo').textContent = g ? 'Editar grupo' : 'Nuevo grupo';
+    $('grupo-nombre').value = edicion.nombre;
+    $('grupo-limite-otro').value = edicion.otro ? String(edicion.limite).replace('.', ',') : '';
+    pintarPanel();
+    ayudas.abrirModal(modalGrupo);
+    if (!g) setTimeout(() => $('grupo-nombre').focus(), 150);
+}
+
+function pintarPanel() {
+    $('grupo-colores').innerHTML = COLORES_GRUPO.map((c, i) => {
+        const activo = c === edicion.color;
+        return `<button type="button" class="grupo-color-opcion${activo ? ' activo' : ''}" data-color="${c}" style="--color:${c}" role="radio" aria-checked="${activo}" aria-label="Color ${i + 1}"></button>`;
+    }).join('');
+
+    $('grupo-con-limite').checked = edicion.conLimite;
+    $('grupo-limite-opciones').classList.toggle('oculto', !edicion.conLimite);
+    $('grupo-limite-atajos').innerHTML = [50, 100, 150].map(v => {
+        const activo = !edicion.otro && edicion.limite === v;
+        return `<button type="button" class="grupo-atajo${activo ? ' activo' : ''}" data-limite="${v}" aria-pressed="${activo}">${v} €</button>`;
+    }).join('') + `<button type="button" class="grupo-atajo${edicion.otro ? ' activo' : ''}" data-limite="otro" aria-pressed="${edicion.otro}">Otro</button>`;
+    $('grupo-limite-otro-campo').classList.toggle('oculto', !edicion.otro);
+
+    const nombreGrupo = id => (grupoPorId(id) || {}).nombre || '';
+    $('grupo-categorias').innerHTML = ayudas.obtenerCategorias('gasto').map(c => {
+        const marcada = edicion.categorias.has(c);
+        const actual = grupoDeCategoria(c);
+        const enOtro = !marcada && actual !== edicion.id;
+        return `<button type="button" class="grupo-pildora${marcada ? ' activo' : ''}" data-categoria="${escaparHTML(c)}" aria-pressed="${marcada}">
+            ${marcada ? `<span class="grupo-pildora-check">${ICONO_CHECK}</span>` : ''}<span>${escaparHTML(c)}</span>${enOtro ? ` <small>· ${escaparHTML(nombreGrupo(actual))}</small>` : ''}
+        </button>`;
+    }).join('') || '<p class="texto-ayuda">Aún no tienes categorías de gasto.</p>';
+
+    const puedeBorrar = edicion.id && datos.lista.length > 1 && edicion.id !== ID_INVERSION;
+    $('btn-eliminar-grupo').classList.toggle('oculto', !puedeBorrar || edicion.borrando);
+    $('grupo-borrar').classList.toggle('oculto', !edicion.borrando);
+    if (edicion.borrando) {
+        const otros = datos.lista.filter(g => g.id !== edicion.id && g.id !== ID_INVERSION);
+        const destinos = otros.length ? otros : datos.lista.filter(g => g.id !== edicion.id);
+        $('grupo-borrar-destinos').innerHTML = destinos.map(g =>
+            `<button type="button" class="grupo-pildora" data-destino="${escaparHTML(g.id)}"><span class="chip-punto" style="background:${g.color}"></span><span>${escaparHTML(g.nombre)}</span></button>`).join('');
+    }
+    pintarBotonGuardar();
+}
+
+function leerLimite() {
+    if (!edicion.conLimite) return null;
+    if (edicion.otro) {
+        const valor = leerImporte($('grupo-limite-otro').value);
+        return valor > 0 ? Math.round(valor * 100) / 100 : NaN;
+    }
+    return edicion.limite;
+}
+
+function pintarBotonGuardar() {
+    const nombre = $('grupo-nombre').value.trim();
+    const limite = leerLimite();
+    $('btn-guardar-grupo').disabled = !nombre || Number.isNaN(limite);
+}
+
+function guardarGrupo() {
+    const nombre = $('grupo-nombre').value.trim();
+    const limite = leerLimite();
+    if (!nombre) return $('grupo-nombre').focus();
+    if (Number.isNaN(limite)) return $('grupo-limite-otro').focus();
+    let grupo = edicion.id ? grupoPorId(edicion.id) : null;
+    const mes = obtenerMesActual();
+    if (!grupo) {
+        grupo = { id: nuevoId(), nombre, color: edicion.color, limite: null, limiteDesde: '', orden: datos.lista.length };
+        datos.lista.push(grupo);
+    }
+    if ((limite || null) !== (grupo.limite || null)) grupo.limiteDesde = limite ? mes : '';
+    Object.assign(grupo, { nombre, color: edicion.color, limite: limite || null });
+    edicion.categorias.forEach(c => { datos.categorias[c] = grupo.id; });
+    guardar();
+    try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
+    ayudas.cerrarModal(modalGrupo);
+    renderizarPantallaGrupos();
+    ayudas.alCambiar();
+    ayudas.mostrarToast(edicion.id ? 'Grupo guardado' : 'Grupo creado');
+}
+
+function eliminarGrupo(destino) {
+    const id = edicion.id;
+    const indice = datos.lista.findIndex(g => g.id === id);
+    if (indice < 0 || datos.lista.length <= 1) return;
+    const nombre = datos.lista[indice].nombre;
+    const antes = JSON.parse(JSON.stringify(datos));
+    Object.keys(datos.categorias).forEach(c => { if (datos.categorias[c] === id) datos.categorias[c] = destino; });
+    ayudas.obtenerCategorias('gasto').forEach(c => { if (datos.categorias[c] === undefined && grupoDeCategoria(c) === id) datos.categorias[c] = destino; });
+    datos.lista.splice(indice, 1);
+    datos.lista.forEach((g, i) => { g.orden = i; });
+    guardar();
+    ayudas.cerrarModal(modalGrupo);
+    renderizarPantallaGrupos();
+    ayudas.alCambiar();
+    ayudas.mostrarToast(`Grupo "${nombre}" eliminado`, {
+        deshacer: () => { datos = antes; guardar(); renderizarPantallaGrupos(); ayudas.alCambiar(); }
+    });
+}
+
+// --- NUEVA CATEGORÍA (con su grupo) ---
+// Lo usan la ventana de categorías y el formulario de movimiento. Devuelve el nombre o null.
+
+let resolverCategoria = null;
+let grupoNuevaCategoria = ID_DIA;
+
+export function pedirCategoriaNueva(tipo) {
+    const modal = $('modal-nueva-categoria');
+    modal.setAttribute('data-tipo', tipo);
+    $('titulo-nueva-categoria').textContent = tipo === 'gasto' ? 'Nueva categoría de gasto' : 'Nueva categoría de ingreso';
+    $('nueva-categoria-nombre').value = '';
+    grupoNuevaCategoria = grupoPorDefecto();
+    $('nueva-categoria-grupo').classList.toggle('oculto', tipo !== 'gasto');
+    pintarGruposNuevaCategoria();
+    $('btn-guardar-nueva-categoria').disabled = true;
+    ayudas.abrirModal(modal);
+    setTimeout(() => $('nueva-categoria-nombre').focus(), 150);
+    return new Promise(resolver => { resolverCategoria = resolver; });
+}
+
+function pintarGruposNuevaCategoria() {
+    $('nueva-categoria-grupos').innerHTML = datos.lista.map(g => {
+        const activo = g.id === grupoNuevaCategoria;
+        return `<button type="button" class="grupo-pildora${activo ? ' activo' : ''}" data-grupo-nueva="${escaparHTML(g.id)}" aria-pressed="${activo}"><span class="chip-punto" style="background:${g.color}"></span><span>${escaparHTML(g.nombre)}</span></button>`;
+    }).join('');
+}
+
+function guardarCategoriaNueva() {
+    const modal = $('modal-nueva-categoria');
+    const nombre = $('nueva-categoria-nombre').value.trim();
+    if (!nombre) return $('nueva-categoria-nombre').focus();
+    const tipo = modal.getAttribute('data-tipo');
+    const existente = ayudas.obtenerCategorias(tipo).find(c => c.toLowerCase() === nombre.toLowerCase());
+    const final = existente || nombre;
+    if (tipo === 'gasto' && !existente) asignarGrupo(final, grupoNuevaCategoria);
+    ayudas.cerrarModal(modal);
+    const resolver = resolverCategoria;
+    resolverCategoria = null;
+    if (resolver) resolver({ nombre: final, existente: !!existente });
+}
+
+// --- ARRANQUE ---
+
+export function iniciarGrupos(funcionesAyuda) {
+    ayudas = funcionesAyuda;
+    // Categorías de gasto que aún no tienen grupo (p. ej. creadas al importar): van a Día a día
+    renderizarPantallaGrupos();
+    conectarArrastre();
+
+    listaPantalla.addEventListener('click', e => {
+        const boton = e.target.closest('[data-editar-grupo]');
+        if (boton) abrirGrupo(boton.getAttribute('data-editar-grupo'));
+    });
+    $('btn-nuevo-grupo').addEventListener('click', () => abrirGrupo(null));
+    $('check-aviso-grupos').addEventListener('change', e => {
+        datos.aviso80 = e.target.checked;
+        guardar();
+    });
+    pantalla.querySelectorAll('[data-grupo-sobrante] button').forEach(b => b.addEventListener('click', () => {
+        datos.sobrante = b.getAttribute('data-valor') === 'acumula' ? 'acumula' : 'pierde';
+        guardar();
+        renderizarPantallaGrupos();
+        ayudas.alCambiar();
+    }));
+
+    // Panel del grupo
+    $('grupo-nombre').addEventListener('input', pintarBotonGuardar);
+    $('grupo-colores').addEventListener('click', e => {
+        const b = e.target.closest('[data-color]');
+        if (!b) return;
+        edicion.color = b.getAttribute('data-color');
+        pintarPanel();
+    });
+    $('grupo-con-limite').addEventListener('change', e => {
+        edicion.conLimite = e.target.checked;
+        pintarPanel();
+    });
+    $('grupo-limite-atajos').addEventListener('click', e => {
+        const b = e.target.closest('[data-limite]');
+        if (!b) return;
+        const valor = b.getAttribute('data-limite');
+        edicion.otro = valor === 'otro';
+        if (!edicion.otro) edicion.limite = Number(valor);
+        pintarPanel();
+        if (edicion.otro) $('grupo-limite-otro').focus();
+    });
+    $('grupo-limite-otro').addEventListener('input', pintarBotonGuardar);
+    $('grupo-categorias').addEventListener('click', e => {
+        const b = e.target.closest('[data-categoria]');
+        if (!b) return;
+        const c = b.getAttribute('data-categoria');
+        if (edicion.categorias.has(c)) {
+            // Una categoría que ya era de este grupo solo sale eligiéndola desde otro grupo
+            if (edicion.propias.has(c)) return ayudas.mostrarToast('Para sacarla de aquí, elígela desde otro grupo', { arriba: true });
+            edicion.categorias.delete(c);
+        } else {
+            edicion.categorias.add(c);
+        }
+        pintarPanel();
+    });
+    $('btn-eliminar-grupo').addEventListener('click', () => { edicion.borrando = true; pintarPanel(); });
+    $('btn-cancelar-borrar-grupo').addEventListener('click', () => { edicion.borrando = false; pintarPanel(); });
+    $('grupo-borrar-destinos').addEventListener('click', e => {
+        const b = e.target.closest('[data-destino]');
+        if (b) eliminarGrupo(b.getAttribute('data-destino'));
+    });
+    $('formulario-grupo').addEventListener('submit', e => { e.preventDefault(); guardarGrupo(); });
+    modalGrupo.querySelector('.btn-cerrar').addEventListener('click', () => ayudas.cerrarModal(modalGrupo));
+    modalGrupo.addEventListener('click', e => { if (e.target === modalGrupo) ayudas.cerrarModal(modalGrupo); });
+
+    // Nueva categoría
+    const modalCategoria = $('modal-nueva-categoria');
+    $('nueva-categoria-nombre').addEventListener('input', () => { $('btn-guardar-nueva-categoria').disabled = !$('nueva-categoria-nombre').value.trim(); });
+    $('nueva-categoria-grupos').addEventListener('click', e => {
+        const b = e.target.closest('[data-grupo-nueva]');
+        if (!b) return;
+        grupoNuevaCategoria = b.getAttribute('data-grupo-nueva');
+        pintarGruposNuevaCategoria();
+    });
+    $('formulario-nueva-categoria').addEventListener('submit', e => { e.preventDefault(); guardarCategoriaNueva(); });
+    modalCategoria.querySelector('.btn-cerrar').addEventListener('click', () => ayudas.cerrarModal(modalCategoria));
+    modalCategoria.addEventListener('click', e => { if (e.target === modalCategoria) ayudas.cerrarModal(modalCategoria); });
+}

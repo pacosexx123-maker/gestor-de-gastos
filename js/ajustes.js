@@ -5,11 +5,12 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=54';
-import { formatoNumero } from './utils.js?v=54';
-import { CLAVES_ALMACEN } from './datos.js?v=54';
-import { abrirConfiguracion } from './configuracion.js?v=54';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=54';
+} from './copia-seguridad.js?v=55';
+import { formatoNumero } from './utils.js?v=55';
+import { CLAVES_ALMACEN } from './datos.js?v=55';
+import { abrirConfiguracion } from './configuracion.js?v=55';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=55';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=55';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -127,6 +128,8 @@ export function renderizarAjustes() {
     pintarSelectorPaleta();
     document.getElementById('check-discreto-al-abrir').checked = leer('discretoAlAbrir') === '1';
     resumirApariencia();
+    document.getElementById('menu-resumen-grupos').textContent = resumenGruposAjustes();
+    renderizarPantallaGrupos();
 
     // Copia de seguridad
     const ultimaCopia = describirUltimaCopia();

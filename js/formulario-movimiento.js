@@ -6,12 +6,13 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato } from './datos.js?v=54';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=54';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=54';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=54';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=54';
-import { iconoCategoria } from './iconos-categoria.js?v=54';
+import { leerDato } from './datos.js?v=55';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=55';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=55';
+import { pedirCategoriaNueva } from './grupos.js?v=55';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=55';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=55';
+import { iconoCategoria } from './iconos-categoria.js?v=55';
 
 const $ = id => document.getElementById(id);
 const ventana = $('contenedor-formulario');
@@ -683,10 +684,12 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
     // Panel de todas las categorías
     $('mf-rejilla-categorias').addEventListener('click', e => {
         if (e.target.closest('[data-nueva-categoria]')) {
-            const nombre = prompt(`Nombre de la nueva categoría de ${estado.tipo}:`);
-            if (!nombre || !nombre.trim()) return;
-            elegirCategoria(asegurarCategoria(estado.tipo, nombre));
-            ayudas.cerrarModal($('modal-mf-categorias'));
+            const tipo = estado.tipo;
+            pedirCategoriaNueva(tipo).then(nueva => {
+                if (!nueva || estado.tipo !== tipo) return;
+                elegirCategoria(asegurarCategoria(tipo, nueva.nombre));
+                ayudas.cerrarModal($('modal-mf-categorias'));
+            });
             return;
         }
         const boton = e.target.closest('[data-categoria]');
