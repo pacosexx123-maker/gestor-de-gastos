@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=58">
-    <link rel="manifest" href="manifest.json?v=58">
+    <link rel="stylesheet" href="css/style.css?v=59">
+    <link rel="manifest" href="manifest.json?v=59">
 </head>
 <body>
 
@@ -185,8 +185,9 @@
             </div>
         </div>
 
-        <!-- Periodo: uno o varios meses, como en Resumen (el último elegido se guarda en el input oculto) -->
-        <input type="month" id="selector-mes-activo" class="input-mes-oculto" tabindex="-1" aria-hidden="true">
+        <!-- Periodo: uno o varios meses, como en Resumen. El último mes elegido se guarda en un campo oculto
+             (type="hidden": no ocupa sitio ni recibe toques) -->
+        <input type="hidden" id="selector-mes-activo">
         <div class="r-periodo g-periodo" role="group" aria-label="Periodo">
             <button type="button" id="g-mes-anterior" class="r-periodo-flecha" aria-label="Mes anterior" title="Mes anterior">
                 <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1745,6 +1746,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=58"></script>
+    <script type="module" src="js/main.js?v=59"></script>
 </body>
 </html>

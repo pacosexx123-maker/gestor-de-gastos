@@ -8,13 +8,13 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=58';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=58';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=58';
-import { pedirCategoriaNueva } from './grupos.js?v=58';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=58';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=58';
-import { iconoCategoria } from './iconos-categoria.js?v=58';
+import { leerDato, nuevoId } from './datos.js?v=59';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=59';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=59';
+import { pedirCategoriaNueva } from './grupos.js?v=59';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=59';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=59';
+import { iconoCategoria } from './iconos-categoria.js?v=59';
 
 const $ = id => document.getElementById(id);
 const ventana = $('contenedor-formulario');
@@ -532,6 +532,10 @@ function pintarPanelCategorias() {
 // opciones: { indice } para editar, { plantilla } para duplicar (con la fecha de hoy),
 // { apartado } para empezar con ese apartado elegido, { repetir: true } para empezar con "Repetir" puesto
 export function abrirFormularioMovimiento(opciones = {}) {
+    // El aviso del movimiento anterior se quita: arriba, su "Deshacer" quedaría encima de Gasto/Ingreso/Inversión
+    // y un toque para elegir el tipo desharía lo que se acaba de guardar
+    const aviso = document.getElementById('toast-notificacion');
+    if (aviso) aviso.classList.remove('mostrar');
     indiceEditando = opciones.indice !== undefined && opciones.indice !== null ? opciones.indice : null;
     const origen = indiceEditando !== null ? ayudas.obtenerMovimientos()[indiceEditando] : opciones.plantilla || null;
     estado = estadoVacio();
