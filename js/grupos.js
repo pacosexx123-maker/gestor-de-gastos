@@ -9,9 +9,9 @@
 //     aviso80: true, sobrante: 'pierde' | 'acumula' }
 // Los grupos, los límites y los avisos se calculan sobre el gasto personal (sin apartados), como el resto de la app.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=64';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=64';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=64';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=65';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=65';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=65';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';

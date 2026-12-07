@@ -4087,3 +4087,10 @@ body.en-gastos { background-color: var(--r-fondo); }
     color: var(--texto-principal); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
 }
 .btn-ahora-no:active { background: var(--superficie-2); }
+
+/* Revisar operaciones sin vincular (Ajustes > Inversiones y su panel) */
+.btn-revisar-sin-vincular { min-height: 44px; height: auto; width: 100%; padding: 8px 16px; white-space: normal; }
+.btn-repaso-ciclo {
+    display: block; min-height: 44px; margin: 8px 0 0; padding: 0; border: 0; background: none;
+    color: var(--acento); font-family: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+}

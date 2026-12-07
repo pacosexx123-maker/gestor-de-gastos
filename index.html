@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=64">
-    <link rel="manifest" href="manifest.json?v=64">
+    <link rel="stylesheet" href="css/style.css?v=65">
+    <link rel="manifest" href="manifest.json?v=65">
 </head>
 <body>
 
@@ -710,6 +710,13 @@
                     </div>
                     <p id="ajuste-importar-ayuda" class="texto-ayuda"></p>
                 </div>
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b>Operaciones anteriores</b>
+                        <small id="ajuste-sin-vincular">Compras y aportaciones que aún no cuentan en ningún ciclo</small>
+                    </div>
+                    <button type="button" id="btn-revisar-sin-vincular" class="btn-secundario btn-revisar-sin-vincular">Revisar operaciones sin vincular</button>
+                </div>
             </section>
         </div>
 
@@ -1209,6 +1216,7 @@
                 <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <p id="repaso-subtitulo" class="asignar-subtitulo"></p>
+            <button type="button" id="btn-repaso-ciclo" class="btn-repaso-ciclo oculto" aria-pressed="false">Marcar las del ciclo actual</button>
             <div id="repaso-lista" class="repaso-lista"></div>
             <div id="repaso-cuenta-grupo" class="repaso-cuenta">
                 <label for="repaso-cuenta">Salió de la cuenta</label>
@@ -1806,6 +1814,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=64"></script>
+    <script type="module" src="js/main.js?v=65"></script>
 </body>
 </html>

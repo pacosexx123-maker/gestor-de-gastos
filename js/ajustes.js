@@ -5,16 +5,16 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=64';
-import { formatoNumero } from './utils.js?v=64';
-import { CLAVES_ALMACEN } from './datos.js?v=64';
-import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=64';
+} from './copia-seguridad.js?v=65';
+import { formatoNumero } from './utils.js?v=65';
+import { CLAVES_ALMACEN } from './datos.js?v=65';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=65';
 import {
     modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
-} from './periodos.js?v=64';
-import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=64';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=64';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=64';
+} from './periodos.js?v=65';
+import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=65';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=65';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=65';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -174,6 +174,10 @@ function pintarInversionesAjustes() {
     marcarOpcion('importarInversiones', modo);
     document.getElementById('menu-resumen-inversiones').textContent = TEXTOS_IMPORTAR[modo].menu;
     document.getElementById('ajuste-importar-ayuda').textContent = TEXTOS_IMPORTAR[modo].ayuda;
+    const sinVincular = operacionesSinVincular();
+    document.getElementById('ajuste-sin-vincular').textContent = sinVincular.length
+        ? `${sinVincular.length === 1 ? '1 compra o aportación no cuenta' : `${sinVincular.length} compras y aportaciones no cuentan`} en ningún ciclo`
+        : 'Todas tus compras y aportaciones cuentan ya en sus ciclos';
 }
 
 export function renderizarAjustes() {
@@ -391,6 +395,7 @@ export function iniciarAjustes(funcionesAyuda) {
     document.getElementById('ajuste-categoria-nomina').addEventListener('change', e => cambiarAjustesPeriodo({ categoria: e.target.value }));
     alCambiarPeriodos(() => pintarPeriodo());
 
+    document.getElementById('btn-revisar-sin-vincular').addEventListener('click', () => revisarSinVincular(pintarInversionesAjustes));
     document.querySelectorAll('[data-grupo="importarInversiones"] button').forEach(btn => btn.addEventListener('click', () => {
         const modo = btn.getAttribute('data-valor');
         if (modo === modoImportar()) return;

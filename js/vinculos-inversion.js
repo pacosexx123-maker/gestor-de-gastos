@@ -8,8 +8,8 @@
 // parte de un movimiento desde "Asignar". Los movimientos que se crean desde una operación llevan
 // origen: 'operacion'. Las ventas no se vinculan nunca. Las copias anteriores no traen estos campos: no cambia nada.
 
-import { leerDato, nuevoId } from './datos.js?v=64';
-import { calcularTotalInversion, esVenta, tieneDetalleTitulos } from './utils.js?v=64';
+import { leerDato, nuevoId } from './datos.js?v=65';
+import { calcularTotalInversion, esVenta, tieneDetalleTitulos } from './utils.js?v=65';
 
 const redondear = n => Math.round(n * 100) / 100;
 const TOLERANCIA_IMPORTE = 1; // €
@@ -90,15 +90,28 @@ function nuevoMovimiento(op, cuentaId) {
     return m;
 }
 
+// Diferencia entre la operación y lo pendiente del movimiento con el que coincide, si es pequeña (menos de 1 €:
+// comisiones, redondeos). Al vincularlas, el movimiento pasa a tener el importe real. 0 si no hay que ajustar.
+export function ajusteCoincidencia(op, coincidencia) {
+    if (!coincidencia) return 0;
+    const diferencia = redondear(totalOperacion(op) - coincidencia.pendiente);
+    return Math.abs(diferencia) > 0.005 && Math.abs(diferencia) < TOLERANCIA_IMPORTE ? diferencia : 0;
+}
+
 // Vincula una operación (no la guarda: lo hace quien llama). Con coincidencia, a ese movimiento; si no, crea
 // uno nuevo. Devuelve los movimientos nuevos que hay que añadir a Gastos.
 export function prepararVinculo(op, { cuentaId = '', coincidencia = null } = {}) {
     if (!esCompra(op)) return [];
     const otros = (op.desdePendiente || []).filter(e => e.id !== op.movimientoId);
     if (coincidencia) {
-        const importe = redondear(Math.min(totalOperacion(op), coincidencia.pendiente));
-        op.movimientoId = coincidencia.movimiento.id;
-        op.desdePendiente = [...otros, { id: coincidencia.movimiento.id, importe }];
+        const m = coincidencia.movimiento;
+        const ajuste = ajusteCoincidencia(op, coincidencia);
+        // Diferencia pequeña: el movimiento sube o baja hasta el importe real (y con él el saldo de su cuenta);
+        // de 1 € o más, se asigna lo que se pueda y el resto sigue sin asignar
+        if (ajuste) m.cantidad = redondear((parseFloat(m.cantidad) || 0) + ajuste);
+        const importe = ajuste ? totalOperacion(op) : redondear(Math.min(totalOperacion(op), coincidencia.pendiente));
+        op.movimientoId = m.id;
+        op.desdePendiente = [...otros, { id: m.id, importe }];
         return [];
     }
     const m = nuevoMovimiento(op, cuentaId);
