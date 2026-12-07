@@ -2,12 +2,12 @@
 // Los datos y los cálculos están en grupos.js (van con los grupos en las copias). Aquí: cómo se pintan en Gastos
 // y en Resumen, el panel para crearlas o editarlas, el menú de mantener pulsada y la sección de Ajustes.
 
-import { escaparHTML, leerImporte } from './utils.js?v=69';
-import { periodoActual, esModoNomina } from './periodos.js?v=69';
+import { escaparHTML, leerImporte } from './utils.js?v=70';
+import { periodoActual, esModoNomina } from './periodos.js?v=70';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
     limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos
-} from './grupos.js?v=69';
+} from './grupos.js?v=70';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);

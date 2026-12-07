@@ -1,41 +1,41 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=69';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=69';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=69';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=69';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=70';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=70';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=70';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=70';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=69';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=69';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=69';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=69';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=69';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=69';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=69';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=69';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=69';
+} from './inversiones.js?v=70';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=70';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=70';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=70';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=70';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=70';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=70';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=70';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=70';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=69';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=69';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=69';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=69';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=69';
-import { iniciarBloqueo } from './bloqueo.js?v=69';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=69';
-import { iniciarBienvenida } from './bienvenida.js?v=69';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=69';
-import { iniciarCombinadas } from './combinadas.js?v=69';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=69';
-import { obtenerCategorias } from './configuracion.js?v=69';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=69';
-import { recargarAjustesPeriodo } from './periodos.js?v=69';
-import { iniciarVinculos } from './vinculos-inversion.js?v=69';
+} from './gastos.js?v=70';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=70';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=70';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=70';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=70';
+import { iniciarBloqueo } from './bloqueo.js?v=70';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=70';
+import { iniciarBienvenida } from './bienvenida.js?v=70';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=70';
+import { iniciarCombinadas } from './combinadas.js?v=70';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=70';
+import { obtenerCategorias } from './configuracion.js?v=70';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=70';
+import { recargarAjustesPeriodo } from './periodos.js?v=70';
+import { iniciarVinculos } from './vinculos-inversion.js?v=70';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -171,6 +171,7 @@ function cambiarSeccion(seccion, opciones = {}) {
         elemento.classList.remove('entrar-derecha', 'entrar-izquierda');
         void elemento.offsetWidth;
         elemento.classList.add(clase);
+        quitarAlTerminar(elemento, clase); // si se queda, la animación se repite al volver a mostrar la pestaña (p. ej. al deslizar)
     }
     marcarPestana(seccion, anterior !== seccion && !opciones.sinAnimacion);
 

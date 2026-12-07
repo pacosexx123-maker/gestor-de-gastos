@@ -10,10 +10,10 @@
 // Saldo de las cuentas (resumen.js): la cuenta del gasto baja el TOTAL pagado (el movimiento resta tu parte y aquí se
 // resta el resto) y cada pago marcado la sube con lo pagado, en la cuenta donde llegó. No son ingresos del periodo.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=69';
-import { escaparHTML, obtenerFechaHoy, etiquetaDia, formatoNumero } from './utils.js?v=69';
-import { eurosCortos } from './grupos.js?v=69';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=69';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=70';
+import { escaparHTML, obtenerFechaHoy, etiquetaDia, formatoNumero } from './utils.js?v=70';
+import { eurosCortos } from './grupos.js?v=70';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=70';
 
 export const ICONO_PERSONAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
 const ICONO_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -30,8 +30,13 @@ const limitar = n => Math.min(MAX_PERSONAS, Math.max(MIN_PERSONAS, Math.round(Nu
 
 let ayudas = {}; // obtenerMovimientos, abrirFormularioGasto, alCambiar, abrirModal, cerrarModal, mostrarToast
 let datos = limpiar(leerDato('divididos'));
-// Los que se han cobrado del todo mientras se mira Resumen: siguen ahí ("Todo cobrado ✓") hasta salir de Resumen
-const cobradosVisibles = new Set();
+// Tarjetas que se acaban de cobrar del todo: enseñan "¡Todos han pagado!" ~2 s y luego se desvanecen y se pliegan.
+// id -> { fase: 'mensaje' | 'plegando', temporizadores: [] }
+const completando = new Map();
+const apareciendo = new Set(); // vueltas a mostrar con "Deshacer" después de desaparecer
+const MENSAJE_MS = 2000;
+const PLEGAR_MS = 400;
+const sinMovimiento = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // --- REPARTO ---
 
@@ -87,7 +92,7 @@ export function obtenerDatosDivididos() {
 
 export function reemplazarDivididos(valor) {
     datos = limpiar(valor);
-    cobradosVisibles.clear();
+    olvidarCobrados();
     guardar();
 }
 
@@ -160,7 +165,7 @@ export function quitarDivision(id) {
     const indice = datos.lista.findIndex(r => r.id === id);
     if (indice < 0) return () => {};
     const [quitado] = datos.lista.splice(indice, 1);
-    cobradosVisibles.delete(id);
+    cancelarCompletado(id);
     guardar();
     return () => { if (!registroPorId(quitado.id)) { datos.lista.splice(Math.min(indice, datos.lista.length), 0, quitado); guardar(); } };
 }
@@ -203,12 +208,18 @@ function cambiarPago(id, indice, pagar) {
     if (!r || indice < 0 || indice >= r.pagos.length || !!r.pagos[indice] === pagar) return;
     const antes = capturarCifras();
     const previo = r.pagos[indice];
+    const alturaAntes = alturaDe(tarjetaDe(id));
     r.pagos[indice] = pagar ? { fecha: obtenerFechaHoy(), importe: r.porPersona, cuentaId: cuentaDelPago(r) } : null;
-    if (pagar && !sinPagar(r)) cobradosVisibles.add(id);
+    const completa = pagar && !sinPagar(r);
+    if (completa) completando.set(id, { fase: 'mensaje', temporizadores: [] });
     guardar();
     vibrar();
     ayudas.alCambiar();
     animarCifras(antes);
+    if (completa) {
+        transicionAltura(tarjetaDe(id), alturaAntes);
+        completando.get(id).temporizadores.push(setTimeout(() => plegar(id), MENSAJE_MS));
+    }
     const nombre = nombrePersona(r, indice);
     const importe = pagar ? r.pagos[indice].importe : previo.importe;
     ayudas.mostrarToast(pagar ? `${nombre} te ha pagado ${eurosCortos(importe)}` : `Quitado el pago de ${nombre}`, {
@@ -217,10 +228,21 @@ function cambiarPago(id, indice, pagar) {
             const actual = registroPorId(id);
             if (!actual) return;
             const previoCifras = capturarCifras();
+            // Durante el mensaje o mientras se pliega: se cancela y la tarjeta vuelve a su estado normal.
+            // Si ya había desaparecido, vuelve a aparecer suavemente (y la sección, si se había ido con ella).
+            const enCurso = completando.has(id);
+            const desaparecida = completa && !enCurso;
+            const seccion = $('r-te-deben');
+            const seccionOculta = !seccion || seccion.classList.contains('oculto');
+            const alturaPrevia = alturaDe(tarjetaDe(id));
+            cancelarCompletado(id);
             actual.pagos[indice] = previo;
             guardar();
+            if (desaparecida) apareciendo.add(id);
             ayudas.alCambiar();
             animarCifras(previoCifras);
+            if (enCurso) transicionAltura(tarjetaDe(id), alturaPrevia);
+            if (desaparecida) aparecer(seccionOculta ? seccion : tarjetaDe(id), id);
         }
     });
 }
@@ -290,7 +312,8 @@ function htmlTarjeta(r) {
             <button type="button" class="td-compartir" data-td-compartir="${escaparHTML(r.id)}" aria-label="Compartir recordatorio" title="Compartir recordatorio">${ICONO_COMPARTIR}</button>
         </div>`
         : `<p class="td-cobrado"><span>Todo cobrado</span>${ICONO_CHECK}</p>`;
-    return `<article class="r-tarjeta td-tarjeta${faltan ? '' : ' completo'}">
+    if (completando.has(r.id)) return htmlMensaje(r);
+    return `<article class="r-tarjeta td-tarjeta${faltan ? '' : ' completo'}" data-td-tarjeta="${escaparHTML(r.id)}">
         <div class="td-cabecera">
             <button type="button" class="td-nombre" data-td-abrir="${escaparHTML(r.id)}">${escaparHTML(r.concepto || r.categoria || 'Gasto dividido')}</button>
             <b class="td-importe" data-cifra="${clave}" data-valor="${pendiente(r)}">${eurosCortos(pendiente(r))}</b>
@@ -308,7 +331,7 @@ function htmlTarjeta(r) {
 export function pintarTeDeben() {
     const seccion = $('r-te-deben');
     if (!seccion) return;
-    const lista = registrosVivos().filter(r => sinPagar(r) > 0 || cobradosVisibles.has(r.id))
+    const lista = registrosVivos().filter(r => sinPagar(r) > 0 || completando.has(r.id))
         .sort((a, b) => b.fecha.localeCompare(a.fecha));
     seccion.classList.toggle('oculto', !lista.length);
     if (!lista.length) { $('r-te-deben-lista').innerHTML = ''; return; }
@@ -323,9 +346,109 @@ export function pintarTeDeben() {
         : `Cada pago que marques se suma al saldo de ${nombres.length === 1 ? nombres[0] : 'la cuenta del gasto'}. No cuenta como ingreso.`;
 }
 
-// Al salir de Resumen, los ya cobrados dejan de verse
+// --- TRANSICIÓN AL COBRARLO TODO ---
+
+const PLEGADA = 'height:0;opacity:0;margin-bottom:0;padding-top:0;padding-bottom:0;overflow:hidden';
+
+function htmlMensaje(r) {
+    const plegando = completando.get(r.id).fase === 'plegando';
+    return `<article class="r-tarjeta td-tarjeta td-hecho" data-td-tarjeta="${escaparHTML(r.id)}"${plegando ? ` style="${PLEGADA}"` : ''}>
+        <div class="td-mensaje" role="status">
+            <span class="td-mensaje-check">${ICONO_CHECK}</span>
+            <b>¡Todos han pagado!</b>
+            <small>${escaparHTML(r.concepto || r.categoria || 'Gasto dividido')} · ${eurosCortos(r.total)} cobrados</small>
+        </div>
+    </article>`;
+}
+
+const tarjetaDe = id => document.querySelector(`#r-te-deben-lista [data-td-tarjeta="${CSS.escape(id)}"]`);
+const alturaDe = el => (el ? el.getBoundingClientRect().height : 0);
+
+function limpiarEstilos(el) {
+    if (!el) return;
+    ['height', 'opacity', 'overflow', 'transition', 'marginTop', 'marginBottom', 'paddingTop', 'paddingBottom'].forEach(p => { el.style[p] = ''; });
+}
+
+// El contenido de la tarjeta cambia (normal <-> mensaje): su alto pasa del anterior al nuevo sin saltos
+function transicionAltura(el, desde) {
+    if (!el || !desde || sinMovimiento()) return;
+    const hasta = el.getBoundingClientRect().height;
+    if (Math.abs(hasta - desde) < 1) return;
+    el.style.overflow = 'hidden';
+    el.style.height = `${desde}px`;
+    void el.offsetHeight;
+    el.style.transition = 'height 0.3s ease';
+    el.style.height = `${hasta}px`;
+    setTimeout(() => { if (el.isConnected) limpiarEstilos(el); }, 320);
+}
+
+// ¿Es la última tarjeta que queda? Entonces se va la sección entera (título y total)
+function esLaUltima(id) {
+    if (registrosVivos().some(r => sinPagar(r) > 0)) return false;
+    return [...completando.entries()].every(([otro, e]) => otro === id || e.fase === 'plegando');
+}
+
+function plegar(id) {
+    const entrada = completando.get(id);
+    if (!entrada) return;
+    entrada.fase = 'plegando';
+    const seccion = $('r-te-deben');
+    const ultima = esLaUltima(id);
+    const el = ultima ? seccion : tarjetaDe(id);
+    if (!el || sinMovimiento()) return terminarCompletado(id);
+    el.style.height = `${el.getBoundingClientRect().height}px`;
+    el.style.overflow = 'hidden';
+    void el.offsetHeight;
+    el.style.transition = `height ${PLEGAR_MS}ms ease, opacity ${PLEGAR_MS}ms ease, margin ${PLEGAR_MS}ms ease, padding ${PLEGAR_MS}ms ease`;
+    el.style.height = '0px';
+    el.style.opacity = '0';
+    if (ultima) el.style.marginTop = '0px';
+    else { el.style.marginBottom = '0px'; el.style.paddingTop = '0px'; el.style.paddingBottom = '0px'; }
+    entrada.temporizadores.push(setTimeout(() => terminarCompletado(id), PLEGAR_MS + 30));
+}
+
+function terminarCompletado(id) {
+    const entrada = completando.get(id);
+    if (entrada) entrada.temporizadores.forEach(clearTimeout);
+    completando.delete(id);
+    pintarTeDeben();
+    // La sección ya está oculta (o sigue con otras tarjetas): se le quitan los estilos del plegado
+    if (!completando.size) limpiarEstilos($('r-te-deben'));
+}
+
+function cancelarCompletado(id) {
+    const entrada = completando.get(id);
+    if (!entrada) return;
+    entrada.temporizadores.forEach(clearTimeout);
+    completando.delete(id);
+    limpiarEstilos($('r-te-deben'));
+}
+
+// Vuelve a aparecer (tras "Deshacer"): de alto 0 y transparente a su tamaño
+function aparecer(el, id) {
+    apareciendo.delete(id);
+    if (!el || sinMovimiento()) return;
+    const alto = el.getBoundingClientRect().height;
+    const esSeccion = el.id === 'r-te-deben';
+    el.style.overflow = 'hidden';
+    el.style.height = '0px';
+    el.style.opacity = '0';
+    if (esSeccion) el.style.marginTop = '0px'; else el.style.marginBottom = '0px';
+    void el.offsetHeight;
+    el.style.transition = `height ${PLEGAR_MS}ms ease, opacity ${PLEGAR_MS}ms ease, margin ${PLEGAR_MS}ms ease`;
+    el.style.height = `${alto}px`;
+    el.style.opacity = '1';
+    el.style.marginTop = '';
+    el.style.marginBottom = '';
+    setTimeout(() => { if (el.isConnected) limpiarEstilos(el); }, PLEGAR_MS + 30);
+}
+
+// Al salir de Resumen, lo que se estaba cobrando termina sin animación
 export function olvidarCobrados() {
-    cobradosVisibles.clear();
+    completando.forEach(e => e.temporizadores.forEach(clearTimeout));
+    completando.clear();
+    apareciendo.clear();
+    limpiarEstilos($('r-te-deben'));
 }
 
 // --- LISTA DE GASTOS ---

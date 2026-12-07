@@ -5,17 +5,17 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=69';
-import { formatoNumero } from './utils.js?v=69';
-import { CLAVES_ALMACEN } from './datos.js?v=69';
-import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=69';
+} from './copia-seguridad.js?v=70';
+import { formatoNumero } from './utils.js?v=70';
+import { CLAVES_ALMACEN } from './datos.js?v=70';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=70';
 import {
     modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
-} from './periodos.js?v=69';
-import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=69';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=69';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=69';
-import { pintarAjustesDivididos } from './divididos.js?v=69';
+} from './periodos.js?v=70';
+import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=70';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=70';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=70';
+import { pintarAjustesDivididos } from './divididos.js?v=70';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -244,12 +244,15 @@ async function comprobarProteccion() {
         }
     } catch (error) { /* navegador sin esta opción */ }
     const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    titulo.textContent = protegido ? 'Datos protegidos frente al borrado' : 'Protección de los datos';
-    detalle.textContent = protegido
+    const textoTitulo = protegido ? 'Datos protegidos frente al borrado' : 'Protección de los datos';
+    const textoDetalle = protegido
         ? 'El navegador no borrará tus datos automáticamente.'
         : instalada
             ? 'Al estar instalada en la pantalla de inicio, el riesgo de borrado es bajo. Haz copias de seguridad de vez en cuando.'
             : 'Instala la app en la pantalla de inicio (Compartir → Añadir a pantalla de inicio) para que el navegador no borre tus datos, y haz copias de seguridad.';
+    // Solo se toca si cambia: así no se vuelve a pintar nada después de mostrar Ajustes
+    if (titulo.textContent !== textoTitulo) titulo.textContent = textoTitulo;
+    if (detalle.textContent !== textoDetalle) detalle.textContent = textoDetalle;
 }
 
 // --- MENÚ Y APARTADOS ---
@@ -257,10 +260,25 @@ async function comprobarProteccion() {
 const PASO_HISTORIAL = 'apartado-ajustes';
 let apartadoAbierto = null;
 
+// La clase de la animación se quita al terminar: si se quedara puesta, la animación volvería a empezar cada vez que
+// la pestaña Ajustes pasa de oculta a visible (el menú entraba por la izquierda mientras la pestaña lo hacía por la derecha)
 function animarEntrada(elemento, clase) {
     elemento.classList.remove('entrar-derecha', 'entrar-izquierda');
     void elemento.offsetWidth;
     elemento.classList.add(clase);
+    quitarAlTerminar(elemento, clase);
+}
+
+export function quitarAlTerminar(elemento, clase) {
+    const quitar = e => {
+        if (e && e.target !== elemento) return;
+        elemento.classList.remove(clase);
+        elemento.removeEventListener('animationend', quitar);
+        elemento.removeEventListener('animationcancel', quitar);
+    };
+    elemento.addEventListener('animationend', quitar);
+    elemento.addEventListener('animationcancel', quitar);
+    setTimeout(() => quitar(), 600); // por si no llega el evento (pestaña oculta, sin animaciones)
 }
 
 // Enseña el menú o un apartado (null = menú)

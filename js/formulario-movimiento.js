@@ -9,18 +9,18 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=69';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=69';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=69';
-import { pedirCategoriaNueva } from './grupos.js?v=69';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=69';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=69';
-import { iconoCategoria } from './iconos-categoria.js?v=69';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=69';
+import { leerDato, nuevoId } from './datos.js?v=70';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=70';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=70';
+import { pedirCategoriaNueva } from './grupos.js?v=70';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=70';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=70';
+import { iconoCategoria } from './iconos-categoria.js?v=70';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=70';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=69';
+} from './divididos.js?v=70';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 

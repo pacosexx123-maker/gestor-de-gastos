@@ -4206,7 +4206,8 @@ body.reordenando { overscroll-behavior: none; }
 /* Resumen: "Te deben" */
 .td-total b { color: var(--r-acento); font-size: 17px; font-weight: 800; }
 :root[data-paleta="grafito"] .td-total b { color: color-mix(in srgb, var(--r-acento) 88%, var(--r-texto)); }
-.td-lista { display: flex; flex-direction: column; gap: 12px; }
+.td-lista { display: flex; flex-direction: column; margin-bottom: -12px; }
+.td-lista > .td-tarjeta { margin-bottom: 12px; } /* margen y no gap: al plegarse una tarjeta, su hueco se pliega con ella */
 .td-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; }
 .td-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .td-nombre {
@@ -4267,3 +4268,13 @@ body.reordenando { overscroll-behavior: none; }
 .mf-guardar-otro:disabled { opacity: 0.45; cursor: default; }
 .mf-guardar-otro.mf-sin-uso { visibility: hidden; }
 .mf-teclado button { -webkit-tap-highlight-color: transparent; }
+
+/* "Te deben": mensaje al cobrarlo todo */
+.td-hecho { justify-content: center; }
+.td-mensaje { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 6px; text-align: center; animation: tdMensaje 0.3s ease; }
+.td-mensaje-check { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 50%; background: var(--r-acento); color: var(--r-acento-texto); }
+.td-mensaje-check svg { width: 26px; height: 26px; }
+.td-mensaje b { font-size: 17px; font-weight: 800; }
+.td-mensaje small { font-size: 13px; font-weight: 600; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
+@keyframes tdMensaje { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .td-mensaje { animation: none; } }
