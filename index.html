@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=63">
-    <link rel="manifest" href="manifest.json?v=63">
+    <link rel="stylesheet" href="css/style.css?v=64">
+    <link rel="manifest" href="manifest.json?v=64">
 </head>
 <body>
 
@@ -547,6 +547,14 @@
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                <button type="button" class="ajustes-menu-fila bg-invertido" data-apartado="inversiones">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Inversiones</b>
+                        <small id="menu-resumen-inversiones">Al importar: preguntar</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
                 <button type="button" class="ajustes-menu-fila bg-activos" data-apartado="copia">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
                     <span class="ajustes-menu-texto">
@@ -681,6 +689,26 @@
                             <small id="ajuste-ciclo-actual"></small>
                         </div>
                     </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Inversiones -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="inversiones">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Inversiones</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b>Al importar inversiones</b>
+                        <small>Las compras y aportaciones importadas del bróker pueden restarse de tus ciclos: se apuntan en Gastos como Inversión, con su fecha, y restan del saldo de la cuenta.</small>
+                    </div>
+                    <div class="control-segmentado control-ancho control-tres" data-grupo="importarInversiones" role="group" aria-label="Al importar inversiones">
+                        <button type="button" data-valor="preguntar">Preguntar</button>
+                        <button type="button" data-valor="siempre">Restar siempre</button>
+                        <button type="button" data-valor="nunca">No restar nunca</button>
+                    </div>
+                    <p id="ajuste-importar-ayuda" class="texto-ayuda"></p>
                 </div>
             </section>
         </div>
@@ -1170,6 +1198,25 @@
                 <p id="asignar-resto" class="grupo-nota oculto"></p>
                 <button type="submit" id="btn-asignar" class="mf-guardar grupo-guardar" disabled>Elige una inversión</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Repaso al terminar una importación de órdenes (repaso-inversiones.js) -->
+    <div id="modal-repaso-inversiones" class="modal-overlay oculto mf-panel panel-grupo panel-repaso" role="dialog" aria-modal="true" aria-labelledby="repaso-titulo">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="repaso-titulo">Has importado aportaciones</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <p id="repaso-subtitulo" class="asignar-subtitulo"></p>
+            <div id="repaso-lista" class="repaso-lista"></div>
+            <div id="repaso-cuenta-grupo" class="repaso-cuenta">
+                <label for="repaso-cuenta">Salió de la cuenta</label>
+                <select id="repaso-cuenta"></select>
+            </div>
+            <p id="repaso-total" class="repaso-total" aria-live="polite"></p>
+            <button type="button" id="btn-repaso-confirmar" class="mf-guardar grupo-guardar">Confirmar</button>
+            <button type="button" id="btn-repaso-ahora-no" class="btn-ahora-no">Ahora no</button>
         </div>
     </div>
 
@@ -1759,6 +1806,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=63"></script>
+    <script type="module" src="js/main.js?v=64"></script>
 </body>
 </html>

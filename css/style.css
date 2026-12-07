@@ -4065,3 +4065,25 @@ body.en-gastos { background-color: var(--r-fondo); }
 .inv-salida .ajuste-fila { padding: 12px 0; border: 0; flex-direction: row; align-items: center; gap: 12px; }
 .inv-salida-cuenta { display: flex; flex-direction: column; padding: 0 0 14px; }
 .inv-salida-cuenta select { min-height: 44px; }
+
+/* Interruptores de los vínculos: zona de toque de al menos 44px */
+.inv-salida .interruptor::before, .repaso-fila .interruptor::before { content: ''; position: absolute; inset: -8px -6px; }
+
+/* Ajustes > Inversiones: tres opciones que caben a 360px (el texto puede ir en dos líneas) */
+.control-segmentado.control-tres button { height: auto; min-height: 44px; padding: 4px 6px; white-space: normal; line-height: 1.2; text-overflow: clip; }
+
+/* Repaso al terminar una importación de órdenes (repaso-inversiones.js) */
+.repaso-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.repaso-fila { padding: 8px 16px; border: 1px solid var(--borde); border-radius: 20px; background: var(--superficie); }
+.repaso-linea { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.repaso-coincide { margin: 6px 0 8px; font-size: 13px; font-weight: 700; color: var(--texto-principal); }
+.repaso-elegir { margin-bottom: 6px; }
+.control-segmentado.control-ancho.repaso-elegir button { height: auto; min-height: 44px; padding: 4px 8px; white-space: normal; line-height: 1.2; }
+.repaso-cuenta { display: flex; flex-direction: column; margin-top: 16px; }
+.repaso-cuenta select { min-height: 44px; }
+.repaso-total { margin: 14px 0 0; font-size: 14px; font-weight: 600; color: var(--texto-secundario); font-variant-numeric: tabular-nums; }
+.btn-ahora-no {
+    display: block; width: 100%; min-height: 48px; margin-top: 6px; border: 0; border-radius: 18px; background: transparent;
+    color: var(--texto-principal); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.btn-ahora-no:active { background: var(--superficie-2); }

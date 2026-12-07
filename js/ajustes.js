@@ -5,15 +5,16 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=63';
-import { formatoNumero } from './utils.js?v=63';
-import { CLAVES_ALMACEN } from './datos.js?v=63';
-import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=63';
+} from './copia-seguridad.js?v=64';
+import { formatoNumero } from './utils.js?v=64';
+import { CLAVES_ALMACEN } from './datos.js?v=64';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=64';
 import {
     modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
-} from './periodos.js?v=63';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=63';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=63';
+} from './periodos.js?v=64';
+import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=64';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=64';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=64';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -32,7 +33,7 @@ const PALETA_DE_COLOR_ANTIGUO = { azul: 'indigo', indigo: 'indigo', violeta: 'la
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
     'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos', 'vistaGastos',
     'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp', 'paleta',
-    'cicloCuentas', 'diaCobro', 'categoriaNomina', 'cicloDesde', 'avisosGrupos'];
+    'cicloCuentas', 'diaCobro', 'categoriaNomina', 'cicloDesde', 'avisosGrupos', CLAVE_IMPORTAR];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
 
@@ -160,8 +161,24 @@ function pintarPeriodo() {
     document.getElementById('ajuste-ciclo-actual').textContent = `${nombrePeriodo(clave)} · ${textoRango(clave)}`;
 }
 
+// --- INVERSIONES (qué hacer con las compras importadas del bróker) ---
+
+const TEXTOS_IMPORTAR = {
+    preguntar: { menu: 'Al importar: preguntar', ayuda: 'Al terminar cada importación verás un repaso para elegir cuáles restar y de qué cuenta salió el dinero.' },
+    siempre: { menu: 'Al importar: restar siempre', ayuda: 'Se restan sin preguntar, de tu cuenta principal. Si ya habías apuntado esa inversión en Gastos, se usa ese movimiento.' },
+    nunca: { menu: 'Al importar: no restar', ayuda: 'Las operaciones importadas no cuentan en tus ciclos. Puedes activarlo en cada operación con "Cuenta como salida de mi ciclo".' }
+};
+
+function pintarInversionesAjustes() {
+    const modo = modoImportar();
+    marcarOpcion('importarInversiones', modo);
+    document.getElementById('menu-resumen-inversiones').textContent = TEXTOS_IMPORTAR[modo].menu;
+    document.getElementById('ajuste-importar-ayuda').textContent = TEXTOS_IMPORTAR[modo].ayuda;
+}
+
 export function renderizarAjustes() {
     pintarPeriodo();
+    pintarInversionesAjustes();
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
     pintarSelectorPaleta();
@@ -373,6 +390,14 @@ export function iniciarAjustes(funcionesAyuda) {
     document.getElementById('ajuste-dia-cobro').addEventListener('change', e => cambiarAjustesPeriodo({ dia: e.target.value }));
     document.getElementById('ajuste-categoria-nomina').addEventListener('change', e => cambiarAjustesPeriodo({ categoria: e.target.value }));
     alCambiarPeriodos(() => pintarPeriodo());
+
+    document.querySelectorAll('[data-grupo="importarInversiones"] button').forEach(btn => btn.addEventListener('click', () => {
+        const modo = btn.getAttribute('data-valor');
+        if (modo === modoImportar()) return;
+        cambiarModoImportar(modo);
+        pintarInversionesAjustes();
+        ayudas.mostrarToast(modo === 'siempre' ? 'Las compras importadas se restarán siempre' : modo === 'nunca' ? 'Las compras importadas no se restarán' : 'Al importar verás un repaso');
+    }));
 
     document.querySelectorAll('.ajustes-menu-fila[data-apartado]').forEach(fila =>
         fila.addEventListener('click', () => abrirApartado(fila.getAttribute('data-apartado'))));

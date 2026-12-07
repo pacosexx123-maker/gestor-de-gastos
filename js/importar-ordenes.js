@@ -2,11 +2,13 @@
 // Columnas reconocidas: Fecha de la orden, ISIN, Importe, Nº de participaciones, Estado
 // (y opcionalmente Nombre/Fondo y Precio/Valor liquidativo).
 
-import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=63';
-import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=63'; // vista previa: siempre visible
+import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=64';
+import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=64'; // vista previa: siempre visible
 import {
     obtenerInversiones, anadirInversiones, eliminarInversiones, buscarActivo, normalizarIsin, escaparHTML, formatoDecimal
-} from './inversiones.js?v=63';
+} from './inversiones.js?v=64';
+import { alImportarOperaciones } from './repaso-inversiones.js?v=64';
+import { sincronizarDesdeOperacion } from './vinculos-inversion.js?v=64';
 
 const modalImportar = document.getElementById('modal-importar-ordenes');
 const listaOrdenes = document.getElementById('lista-ordenes-importar');
@@ -14,7 +16,7 @@ const resumenImportacion = document.getElementById('resumen-importacion');
 const btnConfirmar = document.getElementById('btn-confirmar-importacion');
 
 let ordenesPendientes = [];
-let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, formatoFechaES, alImportar (vienen de main.js)
+let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, formatoFechaES, alImportar, alCambiarVinculos (vienen de main.js)
 
 // --- LECTURA DEL ARCHIVO ---
 
@@ -236,20 +238,38 @@ export async function importarOrdenesDesdeArchivo(archivo) {
 function confirmarImportacion() {
     const seleccionadas = ordenesPendientes.filter(o => o.seleccionada);
     const sustituir = seleccionadas.filter(o => o.sustituye !== null).map(o => o.sustituye);
+    const anteriores = obtenerInversiones();
+    const nuevas = seleccionadas.map(o => {
+        const nueva = {
+            nombre: o.nombre.trim() || o.isin,
+            isin: o.isin,
+            tipo: o.tipo,
+            cantidad: o.participaciones,
+            precio: o.precio,
+            fecha: o.fecha
+        };
+        // La orden real sustituye a una aportación periódica: si esta contaba como salida del ciclo, sigue contando
+        const sustituida = o.sustituye !== null ? anteriores[o.sustituye] : null;
+        if (sustituida && sustituida.movimientoId) {
+            nueva.movimientoId = sustituida.movimientoId;
+            nueva.desdePendiente = (sustituida.desdePendiente || []).map(e => ({ ...e }));
+        }
+        return nueva;
+    });
     if (sustituir.length) eliminarInversiones(sustituir);
-    const nuevas = seleccionadas.map(o => ({
-        nombre: o.nombre.trim() || o.isin,
-        isin: o.isin,
-        tipo: o.tipo,
-        cantidad: o.participaciones,
-        precio: o.precio,
-        fecha: o.fecha
-    }));
     anadirInversiones(nuevas);
+    const heredadas = nuevas.filter(op => op.movimientoId);
+    if (heredadas.length) {
+        heredadas.forEach(sincronizarDesdeOperacion);
+        anadirInversiones([]); // guarda lo asignado tras ajustarlo
+        if (ayudas.alCambiarVinculos) ayudas.alCambiarVinculos();
+    }
     ayudas.cerrarModal(modalImportar);
     ayudas.alImportar();
+    const extra = alImportarOperaciones(nuevas);
+    if (extra === null) return; // se ha abierto el repaso
     ayudas.mostrarToast((nuevas.length === 1 ? '1 orden importada' : `${nuevas.length} órdenes importadas`) +
-        (sustituir.length ? ` · ${sustituir.length} ${sustituir.length === 1 ? 'aportación periódica sustituida' : 'aportaciones periódicas sustituidas'}` : ''));
+        (sustituir.length ? ` · ${sustituir.length} ${sustituir.length === 1 ? 'aportación periódica sustituida' : 'aportaciones periódicas sustituidas'}` : '') + extra);
 }
 
 // Desde la ventana "Nueva operación": solo admite órdenes del bróker (no extractos del banco ni copias)
