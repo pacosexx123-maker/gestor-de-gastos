@@ -2,36 +2,36 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=76';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=77';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=76';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=76';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=76';
-import { iniciarReglas } from './reglas.js?v=76';
-import { chipsDesdeSelect } from './selectores.js?v=76';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=76';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=76';
-import { iconoCategoria } from './iconos-categoria.js?v=76';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=76';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=76';
+} from './utils.js?v=77';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=77';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=77';
+import { iniciarReglas } from './reglas.js?v=77';
+import { chipsDesdeSelect } from './selectores.js?v=77';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=77';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=77';
+import { iconoCategoria } from './iconos-categoria.js?v=77';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=77';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=77';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
     gruposDeCuentas, ICONO_CARTERA
-} from './grupos.js?v=76';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta } from './cuentas-independientes.js?v=76';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=76';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=76';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=76';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=76';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=76';
+} from './grupos.js?v=77';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=77';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=77';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=77';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=77';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=77';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=77';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=76';
+} from './periodos.js?v=77';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -145,7 +145,7 @@ export function quitarApartadoDeMovimientos(id) {
 }
 
 function personalesDelMes(mes) {
-    return movimientos.filter(m => !m.apartado && mesDe(m) === mes);
+    return movimientos.filter(m => esPersonal(m) && mesDe(m) === mes);
 }
 
 // Para la pantalla de Resumen: ingresos y gastos de un mes, incluidos los apartados
@@ -1026,9 +1026,10 @@ export function renderizarGastos() {
 // --- EXCEL ---
 // El gasto general es solo el personal. Cada apartado (Hogar, etc.) va aparte: su propia hoja,
 // con sus tablas y gráficas, y no se suma al gasto ni al ahorro general.
-// Hojas: "Total" (personal), "Movimientos", una por apartado y una por mes.
+// Las cuentas con saldo independiente (p. ej. una tarjeta restaurante) también van aparte, cada una en su hoja.
+// Hojas: "Total" (personal), "Movimientos", una por apartado, una por cuenta independiente y una por mes.
 
-const CABECERA_MOVIMIENTOS = ['Fecha', 'Tipo', 'Apartado', 'Categoría', 'Concepto', 'Nota', 'Importe'];
+const CABECERA_MOVIMIENTOS = ['Fecha', 'Tipo', 'Apartado o cuenta', 'Categoría', 'Concepto', 'Nota', 'Importe'];
 
 function filaCabecera(hoja, titulos, numericasDesde) {
     return hoja.anadir(titulos.map((t, i) => ({ v: t, estilo: 'cabecera', derecha: numericasDesde !== undefined && i >= numericasDesde })));
@@ -1049,7 +1050,10 @@ function cifrasClave(hoja, cifras) {
     return filaValores;
 }
 
+// Columna "Apartado o cuenta": el apartado, la cuenta independiente o "Personal"
 function nombreApartado(m) {
+    const cuenta = cuentaIndependienteDe(m);
+    if (cuenta) return cuenta.nombre;
     const apartado = m.apartado ? apartadoPorId(m.apartado) : null;
     return apartado ? apartado.nombre : 'Personal';
 }
@@ -1057,7 +1061,8 @@ function nombreApartado(m) {
 // Lista de movimientos con filtros y totales (con fórmulas).
 // alcance: 'personal' (los totales solo cuentan lo personal) o el nombre de un apartado.
 // conSubcategoria: añade al final la columna "Subcategoría" (solo en la hoja Movimientos, que no lleva gráficas al lado)
-function listaMovimientos(hoja, lista, alcance = 'personal', conSubcategoria = false) {
+// esCuenta: alcance es una cuenta independiente (sus totales: gastado, ingresos y neto)
+function listaMovimientos(hoja, lista, alcance = 'personal', conSubcategoria = false, esCuenta = false) {
     const cabecera = filaCabecera(hoja, conSubcategoria ? [...CABECERA_MOVIMIENTOS, 'Subcategoría'] : CABECERA_MOVIMIENTOS, 6);
     if (conSubcategoria) hoja.filas[cabecera - 1][7].derecha = false;
     ordenarPorFecha(lista).forEach(m => hoja.anadir([
@@ -1075,7 +1080,7 @@ function listaMovimientos(hoja, lista, alcance = 'personal', conSubcategoria = f
     hoja.filtro = `A${cabecera}:${conSubcategoria ? 'H' : 'G'}${ultima}`;
     hoja.anadir([]);
 
-    const delAlcance = lista.filter(m => alcance === 'personal' ? !m.apartado : nombreApartado(m) === alcance);
+    const delAlcance = lista.filter(m => alcance === 'personal' ? esPersonal(m) : nombreApartado(m) === alcance);
     const entradas = sumar(delAlcance.filter(esIngreso));
     const salidas = sumar(delAlcance.filter(m => !esIngreso(m)));
     const sumaSi = tipo => `SUMIFS(${rango(6)},${rango(1)},"${tipo}",${rango(2)},"${escaparComillas(alcance === 'personal' ? 'Personal' : alcance)}")`;
@@ -1084,7 +1089,11 @@ function listaMovimientos(hoja, lista, alcance = 'personal', conSubcategoria = f
         total('Ingresos (personal)', sumaSi('Ingreso'), entradas, 'dinero');
         total('Gasto personal', `-${sumaSi('Gasto')}`, salidas, 'dinero');
         total('Ahorro', `${sumaSi('Ingreso')}+${sumaSi('Gasto')}`, entradas - salidas, 'dineroSigno');
-        if (lista.some(m => m.apartado)) hoja.anadir([null, null, null, null, { v: 'Los movimientos de los apartados no cuentan en estos totales.', estilo: 'nota' }]);
+        if (lista.some(m => !esPersonal(m))) hoja.anadir([null, null, null, null, { v: 'Los movimientos de los apartados y de las cuentas independientes no cuentan en estos totales.', estilo: 'nota' }]);
+    } else if (esCuenta) {
+        total('Gastado', `-${sumaSi('Gasto')}`, salidas, 'dinero');
+        total('Ingresos (recargas)', sumaSi('Ingreso'), entradas, 'dinero');
+        total('Neto', `${sumaSi('Ingreso')}+${sumaSi('Gasto')}`, entradas - salidas, 'dineroSigno');
     } else {
         total('Gastos', `-${sumaSi('Gasto')}`, salidas, 'dinero');
         total('Devoluciones', sumaSi('Ingreso'), entradas, 'dinero');
@@ -1143,7 +1152,7 @@ function hojaTotal(meses, lista) {
     const hoja = new Hoja('Total');
     hoja.anchos = [18, 15, 16, 15, 15, 3];
     hoja.anadir([{ v: 'Gastos e ingresos', estilo: 'titulo' }]);
-    hoja.anadir([{ v: `Generado el ${formatoFechaES(obtenerFechaHoy())} con Gestor de Gastos · De ${nombreHojaMes(meses[0])} a ${nombreHojaMes(meses[meses.length - 1])} · Gasto general = gasto personal (los apartados van en sus hojas)`, estilo: 'nota' }]);
+    hoja.anadir([{ v: `Generado el ${formatoFechaES(obtenerFechaHoy())} con Gestor de Gastos · De ${nombreHojaMes(meses[0])} a ${nombreHojaMes(meses[meses.length - 1])} · Gasto general = gasto personal (los apartados y las cuentas independientes van en sus hojas)`, estilo: 'nota' }]);
     hoja.anadir([]);
 
     const datos = meses.map(mes => {
@@ -1195,7 +1204,7 @@ function hojaTotal(meses, lista) {
         series: [{ nombre: 'Ahorro', rango: `D${primera}:D${ultima}`, valores: datos.map(d => d.ingresos - d.gasto), color: COLORES_GRAFICO[0], colorNegativo: COLORES_GRAFICO[7] }]
     });
 
-    tablaCategorias(hoja, lista.filter(m => !m.apartado), {
+    tablaCategorias(hoja, lista.filter(esPersonal), {
         titulo: 'Gasto personal por categoría', tituloGrafico: 'Gasto personal por categoría',
         ancla: { col: 6, fila: 37, ancho: 9, alto: 17 }, meses: datos.length
     });
@@ -1215,12 +1224,86 @@ function hojaTotal(meses, lista) {
         });
         hoja.anadir([{ v: 'Cada apartado tiene su detalle (mes a mes, categorías y movimientos) en su propia hoja.', estilo: 'nota' }]);
     }
+
+    // Resumen de las cuentas independientes (su detalle, en su propia hoja)
+    const independientes = cuentasConDatos(lista);
+    if (independientes.length) {
+        hoja.anadir([]);
+        hoja.anadir([{ v: 'Cuentas con saldo independiente (van aparte, no suman al gasto personal)', estilo: 'seccion' }]);
+        filaCabecera(hoja, ['Cuenta', 'Gastado', 'Ingresos', 'Saldo actual'], 1);
+        independientes.forEach(({ cuenta, lista }) => hoja.anadir([{ v: cuenta.nombre },
+            { v: sumar(lista.filter(m => !esIngreso(m))), tipo: 'dinero' }, { v: sumar(lista.filter(esIngreso)), tipo: 'dinero' },
+            { v: saldoDeCuenta(cuenta.id), tipo: 'dineroSigno' }]));
+        hoja.anadir([{ v: 'Cada cuenta tiene su detalle (mes a mes, categorías y movimientos) en su propia hoja.', estilo: 'nota' }]);
+    }
+    return hoja;
+}
+
+function cuentasConDatos(movimientosExportados) {
+    return cuentasIndependientes()
+        .map(cuenta => ({ cuenta, lista: movimientosExportados.filter(m => m.cuentaId === cuenta.id) }))
+        .filter(c => c.lista.length);
+}
+
+// --- UNA HOJA POR CUENTA CON SALDO INDEPENDIENTE ---
+
+function hojaCuentaIndependiente(cuenta, lista, meses) {
+    const hoja = new Hoja(cuenta.nombre);
+    hoja.anchos = [18, 14, 14, 16, 30, 24, 14, 3];
+    const gastado = sumar(lista.filter(m => !esIngreso(m)));
+    const ingresos = sumar(lista.filter(esIngreso));
+    const saldo = saldoDeCuenta(cuenta.id);
+    const desde = lista.map(mesDe).filter(Boolean).sort()[0] || meses[0];
+    const mesesCuenta = meses.filter(m => m >= desde);
+
+    hoja.anadir([{ v: cuenta.nombre, estilo: 'titulo' }]);
+    hoja.anadir([{ v: 'Cuenta con saldo independiente: sus gastos e ingresos van aparte y no se suman al gasto personal, los ingresos ni el ahorro · El saldo es el de hoy en la app', estilo: 'nota' }]);
+    hoja.anadir([]);
+    const filaTotal = 3 + 2 + 1 + 1 + 1 + mesesCuenta.length + 1;
+    cifrasClave(hoja, [
+        { etiqueta: 'Gastado', valor: { f: `B${filaTotal}`, v: gastado, tipo: 'dinero' } },
+        { etiqueta: 'Ingresos (recargas)', valor: { f: `C${filaTotal}`, v: ingresos, tipo: 'dinero' } },
+        { etiqueta: 'Gastado medio al mes', valor: { f: `B${filaTotal}/${mesesCuenta.length}`, v: gastado / mesesCuenta.length, tipo: 'dinero' } },
+        { etiqueta: 'Saldo actual', valor: { v: saldo, tipo: 'dineroSigno' } }
+    ]);
+    hoja.anadir([]);
+
+    hoja.anadir([{ v: 'Mes a mes', estilo: 'seccion' }]);
+    const cabecera = filaCabecera(hoja, ['Mes', 'Gastado', 'Ingresos', 'Neto'], 1);
+    const datos = mesesCuenta.map(mes => {
+        const delMes = lista.filter(m => mesDe(m) === mes);
+        return { mes, gastado: sumar(delMes.filter(m => !esIngreso(m))), ingresos: sumar(delMes.filter(esIngreso)) };
+    });
+    datos.forEach(d => {
+        const f = hoja.filaActual + 1;
+        hoja.anadir([{ v: nombreHojaMes(d.mes) }, { v: d.gastado, tipo: 'dinero' }, { v: d.ingresos, tipo: 'dinero' },
+            { f: `C${f}-B${f}`, v: d.ingresos - d.gastado, tipo: 'dineroSigno' }]);
+    });
+    const primera = cabecera + 1, ultima = hoja.filaActual;
+    hoja.anadir([{ v: 'Total', estilo: 'total' },
+        { f: `SUM(B${primera}:B${ultima})`, v: gastado, tipo: 'dinero', estilo: 'total' },
+        { f: `SUM(C${primera}:C${ultima})`, v: ingresos, tipo: 'dinero', estilo: 'total' },
+        { f: `SUM(D${primera}:D${ultima})`, v: ingresos - gastado, tipo: 'dineroSigno', estilo: 'total' }]);
+
+    const categoriasMes = { rango: `A${primera}:A${ultima}`, valores: datos.map(d => nombreHojaMes(d.mes)) };
+    const series = [{ nombre: 'Gastado', rango: `B${primera}:B${ultima}`, valores: datos.map(d => d.gastado), color: COLORES_GRAFICO[1] }];
+    if (ingresos > 0) series.push({ nombre: 'Ingresos', rango: `C${primera}:C${ultima}`, valores: datos.map(d => d.ingresos), color: COLORES_GRAFICO[2] });
+    hoja.graficos.push({ tipo: 'columnas', titulo: `${cuenta.nombre}: gastado e ingresos por mes`, ancla: { col: 8, fila: 3, ancho: 8, alto: 17 }, sinLeyenda: series.length === 1, categorias: categoriasMes, series });
+
+    tablaCategorias(hoja, lista, {
+        titulo: 'Gastado por categoría', tituloGrafico: `${cuenta.nombre}: gastado por categoría`,
+        ancla: { col: 8, fila: 21, ancho: 8, alto: 17 }, meses: mesesCuenta.length
+    });
+
+    hoja.anadir([]);
+    hoja.anadir([{ v: 'Movimientos', estilo: 'seccion' }]);
+    listaMovimientos(hoja, lista, cuenta.nombre, false, true);
     return hoja;
 }
 
 function apartadosConDatos(movimientosExportados) {
     return obtenerApartados()
-        .map(apartado => ({ apartado, lista: movimientosExportados.filter(m => m.apartado === apartado.id) }))
+        .map(apartado => ({ apartado, lista: movimientosExportados.filter(m => m.apartado === apartado.id && !esIndependiente(m)) }))
         .filter(a => a.lista.length);
 }
 
@@ -1300,7 +1383,7 @@ function hojaApartado(apartado, lista, meses, parcial) {
 function hojaMes(mes, lista) {
     const hoja = new Hoja(nombreHojaMes(mes));
     hoja.anchos = [12, 10, 14, 16, 30, 26, 14, 3];
-    const personales = lista.filter(m => !m.apartado);
+    const personales = lista.filter(esPersonal);
     const ingresos = sumar(personales.filter(esIngreso));
     const gastoPersonal = sumar(personales.filter(m => !esIngreso(m)));
 
@@ -1319,8 +1402,22 @@ function hojaMes(mes, lista) {
         ancla: { col: 8, fila: 3, ancho: 7, alto: 16 }, meses: 1
     });
 
-    // Apartados de este mes, aparte
-    const conApartado = lista.filter(m => m.apartado);
+    // Cuentas independientes de este mes, aparte
+    const independientes = cuentasConDatos(lista);
+    if (independientes.length) {
+        hoja.anadir([]);
+        hoja.anadir([{ v: 'Cuentas con saldo independiente (aparte del gasto personal)', estilo: 'seccion' }]);
+        filaCabecera(hoja, ['Cuenta', 'Gastado', 'Ingresos', 'Neto'], 1);
+        independientes.forEach(({ cuenta, lista: deCuenta }) => {
+            const f = hoja.filaActual + 1;
+            const g = sumar(deCuenta.filter(m => !esIngreso(m)));
+            const d = sumar(deCuenta.filter(esIngreso));
+            hoja.anadir([{ v: cuenta.nombre }, { v: g, tipo: 'dinero' }, { v: d, tipo: 'dinero' }, { f: `C${f}-B${f}`, v: d - g, tipo: 'dineroSigno' }]);
+        });
+    }
+
+    // Apartados de este mes, aparte (lo de las cuentas independientes ya va arriba)
+    const conApartado = lista.filter(m => m.apartado && !esIndependiente(m));
     if (conApartado.length) {
         hoja.anadir([]);
         hoja.anadir([{ v: 'Apartados (aparte del gasto personal)', estilo: 'seccion' }]);
@@ -1360,8 +1457,9 @@ export function hojasExcelGastos(rango = null) {
 
     const parcial = lista.length < movimientos.length;
     const porApartado = apartadosConDatos(lista).map(a => hojaApartado(a.apartado, a.lista, meses, parcial));
+    const porCuenta = cuentasConDatos(lista).map(c => hojaCuentaIndependiente(c.cuenta, c.lista, meses));
     const porMes = agruparPorMes(lista).filter(g => g.mes !== 'sin-fecha').map(g => hojaMes(g.mes, g.elementos));
-    return [total, todos, ...porApartado, ...porMes];
+    return [total, todos, ...porApartado, ...porCuenta, ...porMes];
 }
 
 // --- INICIO ---
