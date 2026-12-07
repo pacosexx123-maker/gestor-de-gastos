@@ -4,18 +4,23 @@
 //   { tipo: 'gasto' | 'ingreso', cantidad, concepto, categoria, subcategoria?, apartado?, cuentaId?, fecha, nota?, recurrenteId? }
 // Una inversión es una salida del mes (resta de su cuenta como un gasto) que queda pendiente en Inversiones:
 //   { tipo: 'inversion', id, cantidad, concepto, categoria: 'Inversión', cuentaId?, fecha, nota?, recurrenteId? }
+// Un gasto dividido (divididos.js) se guarda con TU parte en cantidad y divididoId, el registro con el total y el reparto.
 // cuentaId (opcional) es la cuenta de Resumen de la que sale o a la que llega el dinero: desde la fecha del
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=67';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=67';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=67';
-import { pedirCategoriaNueva } from './grupos.js?v=67';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=67';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=67';
-import { iconoCategoria } from './iconos-categoria.js?v=67';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=67';
+import { leerDato, nuevoId } from './datos.js?v=68';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=68';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=68';
+import { pedirCategoriaNueva } from './grupos.js?v=68';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=68';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=68';
+import { iconoCategoria } from './iconos-categoria.js?v=68';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=68';
+import {
+    ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
+    confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
+} from './divididos.js?v=68';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -45,10 +50,14 @@ let categoriaTocada = false; // si se elige categoría o "Para" a mano, el conce
 let paraTocado = false;
 
 function estadoVacio() {
-    return { tipo: 'gasto', importe: '', concepto: '', categoria: '', subcategoria: '', apartado: '', cuentaId: cuentaPorDefecto(), fecha: obtenerFechaHoy(), nota: '', repetir: false, notaAbierta: false };
+    // division: null o { personas, nombres } (gasto dividido); pagos: los ya marcados del gasto que se edita
+    return { tipo: 'gasto', importe: '', concepto: '', categoria: '', subcategoria: '', apartado: '', cuentaId: cuentaPorDefecto(), fecha: obtenerFechaHoy(), nota: '', repetir: false, notaAbierta: false, division: null, pagos: [] };
 }
 
-const instantaneaDe = e => JSON.stringify([e.tipo, e.importe, e.concepto, e.categoria, e.subcategoria, e.apartado, e.cuentaId, e.fecha, e.nota, e.repetir]);
+const instantaneaDe = e => JSON.stringify([e.tipo, e.importe, e.concepto, e.categoria, e.subcategoria, e.apartado, e.cuentaId, e.fecha, e.nota, e.repetir, e.division]);
+// El gasto se divide solo si es de tipo Gasto
+const divisionActiva = () => (estado.tipo === 'gasto' && estado.division ? estado.division : null);
+const reparto = () => repartir(importeNumero(), divisionActiva().personas);
 
 // --- DATOS ---
 
@@ -197,7 +206,20 @@ function pintarImporte() {
     caja.classList.toggle('ingreso', estado.tipo === 'ingreso');
     $('mf-signo').textContent = estado.tipo === 'ingreso' ? '+' : '';
     caja.setAttribute('aria-label', `Importe: ${estado.importe ? euros(importeNumero()) : 'sin escribir'}`);
+    pintarDivision();
     pintarGuardar();
+}
+
+// Bajo el importe: "Tu parte 15 € · te deben 45 € ✎" (se recalcula al cambiar el importe; tocarla abre el reparto)
+function pintarDivision() {
+    const boton = $('mf-division');
+    const division = divisionActiva();
+    boton.classList.toggle('oculto', !division);
+    if (!division) return;
+    const { tuParte, teDeben } = reparto();
+    const cobrado = estado.pagos.length && !estado.pagos.some(p => !p) && estado.pagos.length === division.personas - 1;
+    boton.innerHTML = `${ICONO_PERSONAS}<span>Tu parte <b>${euros(tuParte)}</b> · ${cobrado ? 'todo cobrado ✓' : `te deben ${euros(teDeben)}`}</span><span class="mf-division-editar" aria-hidden="true">✎</span>`;
+    boton.setAttribute('aria-label', `Gasto dividido entre ${division.personas}: tu parte ${euros(tuParte)}, te deben ${euros(teDeben)}. Cambiar el reparto`);
 }
 
 function pintarGuardar() {
@@ -208,21 +230,42 @@ function pintarGuardar() {
     $('btn-guardar-otro').classList.toggle('oculto', indiceEditando !== null || !(valor > 0));
     if (!(valor > 0)) { boton.textContent = 'Escribe un importe'; return; }
     if (indiceEditando !== null) { boton.textContent = 'Guardar cambios'; return; }
+    if (divisionActiva()) { boton.textContent = `Guardar · tu parte ${euros(reparto().tuParte)}`; return; }
     if (estado.tipo === 'inversion') { boton.textContent = `Guardar inversión · ${euros(valor)}`; return; }
     const apartado = apartadoPorId(estado.apartado);
     boton.textContent = `Guardar ${estado.tipo}${apartado ? ` de ${apartado.nombre}` : ''} · ${euros(valor)}`;
 }
 
+// Personal, los apartados y, en los gastos, "Dividir" (su nombre se cambia en Ajustes > Gastos divididos)
 function pintarPara() {
     const apartados = obtenerApartados();
-    $('mf-para').classList.toggle('oculto', !apartados.length || estado.tipo === 'inversion');
-    if (!apartados.length) return;
+    const gasto = estado.tipo === 'gasto';
+    $('mf-para').classList.toggle('oculto', estado.tipo === 'inversion' || (!apartados.length && !gasto));
+    if (!apartados.length && !gasto) return;
     const opciones = [{ id: '', nombre: 'Personal', icono: ICONO.persona },
         ...apartados.map(a => ({ id: a.id, nombre: a.nombre, icono: /hogar|casa/i.test(a.nombre) ? ICONO.casa : ICONO.carpeta }))];
+    const dividido = !!divisionActiva();
     $('mf-para-opciones').innerHTML = opciones.map(o => {
         const activo = o.id === estado.apartado;
         return `<button type="button" class="mf-pildora${activo ? ' activo' : ''}" data-para="${escaparHTML(o.id)}" aria-pressed="${activo}">${o.icono}<span>${escaparHTML(o.nombre)}</span></button>`;
-    }).join('');
+    }).join('') + (gasto
+        ? `<button type="button" class="mf-pildora mf-pildora-dividir${dividido ? ' activo' : ''}" data-dividir aria-pressed="${dividido}" aria-haspopup="dialog">${ICONO_PERSONAS}<span>${escaparHTML(nombreOpcion())}</span></button>`
+        : '');
+}
+
+function abrirDivision() {
+    abrirPanelDividir({
+        total: importeNumero(),
+        categoria: estado.categoria || categoriasPorUso('gasto')[0] || '',
+        division: estado.division,
+        pagos: estado.pagos,
+        alHecho: division => {
+            estado.division = division;
+            vibrar();
+            pintarPara();
+            pintarImporte();
+        }
+    });
 }
 
 function botonCategoria(nombre, extra = '') {
@@ -327,6 +370,7 @@ function elegirCategoria(nombre) {
 function cambiarTipo(tipo) {
     if (tipo === estado.tipo) return;
     estado.tipo = tipo;
+    if (tipo !== 'gasto') estado.division = null; // solo los gastos se dividen
     estado.categoria = categoriasPorUso(tipo)[0] || '';
     estado.subcategoria = '';
     categoriaTocada = false;
@@ -400,7 +444,8 @@ function movimientoDelFormulario() {
     const movimiento = {
         tipo: estado.tipo,
         concepto: estado.concepto.trim(),
-        cantidad: Math.round(importeNumero() * 100) / 100,
+        // Dividido: en Gastos cuenta solo tu parte
+        cantidad: divisionActiva() ? reparto().tuParte : Math.round(importeNumero() * 100) / 100,
         fecha: estado.fecha,
         categoria: estado.categoria || categoriasPorUso(estado.tipo)[0] || 'Otros'
     };
@@ -419,11 +464,24 @@ function guardarFormulario(otro = false) {
     const movimiento = movimientoDelFormulario();
     if (movimiento.tipo !== 'inversion') aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
 
+    const division = divisionActiva();
+    const total = Math.round(importeNumero() * 100) / 100;
+
     if (indiceEditando !== null) {
         const anterior = ayudas.obtenerMovimientos()[indiceEditando];
         if (anterior.recurrenteId) movimiento.recurrenteId = anterior.recurrenteId;
         if (anterior.id) movimiento.id = anterior.id; // las compras ya asignadas siguen apuntando a él
         else if (movimiento.tipo === 'inversion') movimiento.id = nuevoId();
+        // El reparto va con el movimiento: se crea, se actualiza o se quita (preguntando si ya hay pagos)
+        const registro = divisionDe(anterior);
+        if (division && registro) {
+            if (!confirmarCambioDivision(registro, total, division.personas)) return;
+            actualizarDivision(registro, movimiento, division, total);
+        } else if (division) crearDivision(movimiento, division, total);
+        else if (registro) {
+            if (!confirmarQuitarDivision(registro)) return;
+            quitarDivision(registro.id);
+        }
         if (ayudas.actualizarMovimiento(indiceEditando, movimiento) === false) return; // cancelado al avisar de lo ya asignado
         vibrar(25);
         cerrar(true);
@@ -437,17 +495,20 @@ function guardarFormulario(otro = false) {
         movimiento.recurrenteId = crearRecurrente({ ambito: 'gasto', datos: plantilla, fecha });
     }
     if (movimiento.tipo === 'inversion') movimiento.id = nuevoId();
+    if (division) crearDivision(movimiento, division, total);
     ayudas.anadirMovimiento(movimiento);
     vibrar(25);
 
     const apartado = apartadoPorId(movimiento.apartado);
     const mensaje = movimiento.tipo === 'inversion'
         ? `${euros(movimiento.cantidad)} pendientes en Inversiones` + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '')
-        : `${movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${euros(movimiento.cantidad)} guardado` +
-        (apartado ? ` en ${apartado.nombre}` : '') + (movimiento.recurrenteId ? ' · se repetirá cada mes' : '');
+        : `${movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${euros(division ? total : movimiento.cantidad)} guardado` +
+        (apartado ? ` en ${apartado.nombre}` : '') + (division ? ` · te deben ${euros(reparto().teDeben)}` : '') +
+        (movimiento.recurrenteId ? ' · se repetirá cada mes' : '');
     const deshacer = () => {
         // El número vuelve a su valor con la misma animación
         const previo = capturarCifras();
+        if (movimiento.divididoId) quitarDivision(movimiento.divididoId);
         ayudas.quitarMovimiento(movimiento);
         if (movimiento.recurrenteId) eliminarRecurrente(movimiento.recurrenteId);
         animarCifras(previo);
@@ -465,7 +526,7 @@ function guardarFormulario(otro = false) {
 
     // Listo para apuntar otro: se conservan el tipo, el "Para", la cuenta y la fecha
     const { tipo, apartado: para, cuentaId, fecha } = estado;
-    estado = { ...estadoVacio(), tipo, apartado: para, cuentaId, fecha };
+    estado = { ...estadoVacio(), tipo, apartado: para, cuentaId, fecha }; // sin dividir: cada gasto se reparte aparte
     estado.categoria = categoriasPorUso(tipo)[0] || '';
     categoriaTocada = false;
     subcategoriasNuevas = [];
@@ -476,7 +537,7 @@ function guardarFormulario(otro = false) {
 }
 
 function eliminar() {
-    if (indiceEditando === null || !confirm('¿Eliminar este movimiento?')) return;
+    if (indiceEditando === null || !confirm(textoEliminarMovimiento(ayudas.obtenerMovimientos()[indiceEditando]))) return;
     const indice = indiceEditando;
     cerrar(true);
     ayudas.eliminarMovimiento(indice, { retraso: CIERRE });
@@ -571,6 +632,13 @@ export function abrirFormularioMovimiento(opciones = {}) {
         estado.cuentaId = origen.cuentaId || (indiceEditando !== null ? '' : estado.cuentaId);
         estado.nota = origen.nota || '';
         estado.notaAbierta = !!estado.nota;
+        // Dividido: se escribe el total pagado y se recupera el reparto (al duplicar, sin los pagos)
+        const registro = divisionDe(origen);
+        if (registro && estado.tipo === 'gasto') {
+            estado.importe = String(registro.total).replace('.', ',');
+            estado.division = { personas: registro.personas, nombres: [...registro.nombres] };
+            if (indiceEditando !== null) estado.pagos = registro.pagos.map(p => (p ? { ...p } : null));
+        }
         if (indiceEditando !== null && origen.fecha) estado.fecha = origen.fecha; // al duplicar, hoy
     } else {
         if (opciones.apartado && apartadoPorId(opciones.apartado)) { estado.apartado = opciones.apartado; paraTocado = true; }
@@ -670,7 +738,9 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
         }, 0);
     });
 
+    $('mf-division').addEventListener('click', abrirDivision);
     $('mf-para-opciones').addEventListener('click', e => {
+        if (e.target.closest('[data-dividir]')) return abrirDivision();
         const boton = e.target.closest('[data-para]');
         if (!boton) return;
         estado.apartado = boton.getAttribute('data-para');

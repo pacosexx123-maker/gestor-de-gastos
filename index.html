@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=67">
-    <link rel="manifest" href="manifest.json?v=67">
+    <link rel="stylesheet" href="css/style.css?v=68">
+    <link rel="manifest" href="manifest.json?v=68">
 </head>
 <body>
 
@@ -108,6 +108,16 @@
                 <svg class="r-aportes-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
             <span id="r-ahorro-pildora" class="r-pildora oculto"></span>
+        </section>
+
+        <!-- Te deben: gastos divididos con pagos pendientes (divididos.js). Solo si hay algo pendiente. -->
+        <section id="r-te-deben" class="r-bloque-suelto r-te-deben oculto">
+            <div class="r-titulo-fila">
+                <h2 class="r-titulo">Te deben</h2>
+                <span id="r-te-deben-total" class="r-titulo-extra td-total"></span>
+            </div>
+            <div id="r-te-deben-lista" class="td-lista"></div>
+            <p id="r-te-deben-nota" class="td-nota"></p>
         </section>
 
         <!-- Evolución del ahorro (su periodo es independiente del de arriba) -->
@@ -245,7 +255,7 @@
                             </div>
                             <div class="filtro-grupo">
                                 <span class="filtro-titulo">Tipo</span>
-                                <select id="filtro-mov-tipo" class="select-oculto" tabindex="-1" aria-hidden="true"><option value="">Todo</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option><option value="inversion">Inversiones</option></select>
+                                <select id="filtro-mov-tipo" class="select-oculto" tabindex="-1" aria-hidden="true"><option value="">Todo</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option><option value="inversion">Inversiones</option><option value="divididos">Divididos</option></select>
                                 <div class="chips chips-filtro" id="chips-filtro-tipo" role="group" aria-label="Tipo"></div>
                             </div>
                             <div class="filtro-grupo">
@@ -555,6 +565,14 @@
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                <button type="button" class="ajustes-menu-fila bg-personal" data-apartado="divididos">
+                    <span class="total-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Gastos divididos</b>
+                        <small id="menu-resumen-divididos">Opción "Dividir" al apuntar un gasto</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
                 <button type="button" class="ajustes-menu-fila bg-activos" data-apartado="copia">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
                     <span class="ajustes-menu-texto">
@@ -723,6 +741,31 @@
                     <button type="button" id="btn-revisar-sin-vincular" class="btn-secundario btn-revisar-sin-vincular">Revisar operaciones sin vincular</button>
                 </div>
             </section>
+        </div>
+
+        <!-- Gastos divididos (divididos.js) -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="divididos">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Gastos divididos</h1>
+            <p class="grupos-ayuda">Cuando pagas tú por varios, en Gastos solo cuenta tu parte. Lo que te deben sale en Resumen hasta que te lo paguen.</p>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b id="etiqueta-divididos-nombre">Nombre de la opción</b>
+                        <small>Es la que sale en la fila "Para" al apuntar un gasto</small>
+                    </div>
+                    <input type="text" id="ajuste-divididos-nombre" class="ajuste-campo" maxlength="16" autocomplete="off" placeholder="Dividir" aria-labelledby="etiqueta-divididos-nombre">
+                </div>
+                <div class="ajuste-fila" id="ajuste-divididos-cuenta-fila">
+                    <div class="ajuste-texto">
+                        <b id="etiqueta-divididos-cuenta">Dónde llegan los pagos</b>
+                        <small>Cada pago que marques suma al saldo de esta cuenta</small>
+                    </div>
+                    <select id="ajuste-divididos-cuenta" class="ajuste-select" aria-labelledby="etiqueta-divididos-cuenta"></select>
+                </div>
+            </section>
+            <h2 class="titulo-ajustes titulo-combinadas">Historial</h2>
+            <section class="tarjeta tarjeta-ajustes" id="lista-divididos"></section>
         </div>
 
         <!-- Copia de seguridad -->
@@ -1005,6 +1048,7 @@
 
             <div class="mf-desplazable" id="mf-desplazable">
                 <p id="mf-importe" class="mf-importe vacio" role="status"><span id="mf-signo" class="mf-signo"></span><span id="mf-cifra">0</span><span class="mf-euro">€</span></p>
+                <button type="button" id="mf-division" class="mf-division oculto" aria-haspopup="dialog"></button>
 
                 <div class="mf-concepto">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
@@ -1212,6 +1256,34 @@
                 <button type="button" id="btn-eliminar-combinada" class="grupo-eliminar">Eliminar</button>
                 <button type="submit" id="btn-guardar-combinada" class="mf-guardar grupo-guardar">Guardar tarjeta</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Dividir el gasto (desde el formulario de movimiento; divididos.js) -->
+    <div id="modal-dividir" class="modal-overlay oculto mf-panel panel-grupo" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-dividir">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="titulo-modal-dividir">Dividir el gasto</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="dividir-caja">
+                <span class="dividir-pagado">Has pagado <b id="dividir-pagado">0 €</b></span>
+                <div class="dividir-selector" role="group" aria-label="Personas, contándote">
+                    <button type="button" id="dividir-menos" class="dividir-paso" aria-label="Una persona menos"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                    <span class="dividir-cuantas" aria-live="polite"><b id="dividir-personas">2 personas</b><small>contándote</small></span>
+                    <button type="button" id="dividir-mas" class="dividir-paso" aria-label="Una persona más"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                </div>
+            </div>
+            <div class="dividir-partes">
+                <div class="dividir-parte"><small>Tu parte</small><b id="dividir-tu-parte">0 €</b><span id="dividir-va-a"></span></div>
+                <div class="dividir-parte dividir-deben"><small>Te deben</small><b id="dividir-te-deben">0 €</b><span id="dividir-cuantos"></span></div>
+            </div>
+            <p id="dividir-nota" class="grupo-nota oculto" aria-live="polite"></p>
+            <span class="grupo-etiqueta">¿Quiénes? (opcional)</span>
+            <div id="dividir-nombres" class="dividir-nombres"></div>
+            <datalist id="dividir-sugerencias"></datalist>
+            <button type="button" id="btn-dividir-hecho" class="mf-guardar grupo-guardar">Hecho</button>
+            <button type="button" id="btn-dividir-quitar" class="grupo-eliminar oculto">No dividir</button>
         </div>
     </div>
 
@@ -1876,6 +1948,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=67"></script>
+    <script type="module" src="js/main.js?v=68"></script>
 </body>
 </html>

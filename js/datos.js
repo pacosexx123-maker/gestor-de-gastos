@@ -12,7 +12,8 @@ const CLAVES = {
     aportaciones: 'aportaciones',
     historicoValor: 'historicoValor',
     reglas: 'reglasCategorias',
-    grupos: 'grupos'
+    grupos: 'grupos',
+    divididos: 'divididos'
 };
 
 const POR_DEFECTO = {
@@ -31,7 +32,9 @@ const POR_DEFECTO = {
     // Reglas aprendidas para categorizar: [{ patron, tipo, categoria, apartado }]
     reglas: [],
     // Grupos de gasto y a qué grupo va cada categoría (grupos.js crea los de siempre la primera vez)
-    grupos: {}
+    grupos: {},
+    // Gastos divididos: lo que te deben de los gastos que pagaste por varios (divididos.js)
+    divididos: {}
 };
 
 function copia(valor) {

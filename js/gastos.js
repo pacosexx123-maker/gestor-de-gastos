@@ -2,33 +2,34 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=67';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=68';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=67';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=67';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=67';
-import { iniciarReglas } from './reglas.js?v=67';
-import { chipsDesdeSelect } from './selectores.js?v=67';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=67';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=67';
-import { iconoCategoria } from './iconos-categoria.js?v=67';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=67';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=67';
+} from './utils.js?v=68';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=68';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=68';
+import { iniciarReglas } from './reglas.js?v=68';
+import { chipsDesdeSelect } from './selectores.js?v=68';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=68';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=68';
+import { iconoCategoria } from './iconos-categoria.js?v=68';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=68';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=68';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta
-} from './grupos.js?v=67';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=67';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=67';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=67';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=67';
+} from './grupos.js?v=68';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=68';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=68';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=68';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=68';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=68';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=67';
+} from './periodos.js?v=68';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -499,7 +500,7 @@ function filaMovimiento(m, indice) {
                 <span class="g-mov-icono" style="--color-grupo:${grupo.color}" aria-hidden="true">${iconoCategoria(categoria)}</span>
                 <span class="mov-texto g-mov-texto">
                     <b>${escaparHTML(m.concepto || nombreCategoria)}</b>
-                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${escaparHTML(linea)}</span>${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
+                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${escaparHTML(linea)}</span>${etiquetaLista(m)}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
                     ${m.nota ? `<small class="nota-movimiento">${escaparHTML(m.nota)}</small>` : ''}
                 </span>
                 <span class="mov-importe g-mov-importe${ingreso ? ' g-importe-ingreso' : ''}">${ingreso ? '+' : '−'}${formatoEuros(importe(m))}</span>
@@ -557,7 +558,7 @@ function conectarAcciones(contenedor) {
         alAccion: (accion, indice) => {
             if (accion === 'editar') abrirFormularioGasto({ indice });
             if (accion === 'duplicar') abrirFormularioGasto({ plantilla: movimientos[indice] });
-            if (accion === 'eliminar' && confirm('¿Eliminar este movimiento?')) eliminarMovimiento(indice);
+            if (accion === 'eliminar' && confirm(textoEliminarMovimiento(movimientos[indice]))) eliminarMovimiento(indice);
         }
     });
 }
@@ -640,6 +641,7 @@ function pasaFiltros(m) {
     if (tipo === 'ingreso' && !esIngreso(m)) return false;
     if (tipo === 'inversion' && m.tipo !== 'inversion') return false;
     if (tipo === 'gasto' && (esIngreso(m) || m.tipo === 'inversion')) return false;
+    if (tipo === 'divididos' && !m.divididoId) return false;
     if (categoria && m.categoria !== categoria) return false;
     if (ambito === 'personal' && m.apartado) return false;
     if (ambito && ambito !== 'personal' && m.apartado !== ambito) return false;
@@ -895,6 +897,8 @@ function eliminarMovimiento(indice, { retraso = 0 } = {}) {
     }
     const antes = capturarCifras();
     const [quitado] = movimientos.splice(indice, 1);
+    // Un gasto dividido se lleva su reparto (y vuelve con "Deshacer")
+    const restaurarDivision = quitado && quitado.divididoId ? quitarDivision(quitado.divididoId) : null;
     guardar();
     renderizarGastos();
     animarCifras(antes, { retraso });
@@ -904,6 +908,7 @@ function eliminarMovimiento(indice, { retraso = 0 } = {}) {
         deshacer: () => {
             const previo = capturarCifras();
             if (deshacerCompras) deshacerCompras();
+            if (restaurarDivision) restaurarDivision();
             movimientos.splice(Math.min(indice, movimientos.length), 0, quitado);
             guardar();
             renderizarGastos();

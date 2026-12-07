@@ -12,20 +12,21 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=67';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=68';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=67';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=67';
+} from './utils.js?v=68';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=68';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=67';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas } from './grupos.js?v=67';
-import { htmlCombinadaResumen } from './combinadas.js?v=67';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=67';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=67';
+} from './periodos.js?v=68';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas } from './grupos.js?v=68';
+import { htmlCombinadaResumen } from './combinadas.js?v=68';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=68';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=68';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=68';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -206,6 +207,8 @@ function movidoEnCuenta(id, desde, movimientos, listaAportaciones) {
     listaAportaciones.forEach(a => {
         if (a && id && a.cuentaId === id && (a.fecha || '') >= desde) total -= signoAportacion(a);
     });
+    // Gastos divididos: la cuenta baja el total pagado y sube con cada pago que te hacen (no son ingresos)
+    total += ajusteSaldoDivididos(id, desde, movimientos);
     return total;
 }
 
@@ -824,6 +827,7 @@ export function renderizarResumen() {
     rangosSeleccion = seleccion.map(rangoPeriodo);
     pintarCabecera();
     pintarAhorro();
+    pintarTeDeben();
     pintarEvolucion();
     pintarCuentas();
     pintarObjetivos();
