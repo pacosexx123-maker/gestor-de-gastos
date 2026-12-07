@@ -3,10 +3,10 @@
 // y no deja dinero pendiente en Inversiones. Solo cambia los saldos (resumen.js los suma desde la fecha del saldo inicial).
 // Datos (localStorage "traspasos"): [{ id, desde, a, importe, fecha, nota? }]
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=71';
-import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=71';
-import { eurosCortos } from './grupos.js?v=71';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=71';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=72';
+import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=72';
+import { eurosCortos } from './grupos.js?v=72';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=72';
 
 const $ = id => document.getElementById(id);
 const redondear = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -64,7 +64,7 @@ export function traspasosDeCuenta(cuentaId) {
 const cuentas = () => { const l = leerDato('cuentas'); return Array.isArray(l) ? l.filter(c => c && c.id) : []; };
 const cuentaPorId = id => cuentas().find(c => c.id === id) || null;
 export const nombreCuenta = id => (cuentaPorId(id) || {}).nombre || 'Cuenta eliminada';
-const euros = v => `${formatoNumero(v, Number.isInteger(v) ? 0 : 2)} €`;
+const euros = v => `${formatoNumero(v, Number.isInteger(v) ? 0 : 2).replace('-', '−')} €`;
 
 // --- PANEL ---
 
@@ -123,11 +123,22 @@ function pintar() {
         const antes = saldoSin(id);
         const despues = redondear(antes + (lado === 'desde' ? -valor : valor));
         $(`tr-${lado}-nombre`).textContent = cuentaPorId(id) ? nombreCuenta(id) : 'Elige una cuenta';
-        $(`tr-${lado}-saldo`).textContent = cuentaPorId(id) ? (valor > 0 ? `${euros(antes)} → ${euros(despues)}` : euros(antes)) : '';
+        const caja = $(`tr-${lado}-saldo`);
+        caja.textContent = cuentaPorId(id) ? (valor > 0 ? `${euros(antes)} → ` : euros(antes)) : '';
+        if (cuentaPorId(id) && valor > 0) {
+            const queda = document.createElement('span');
+            queda.textContent = euros(despues);
+            if (despues < 0) queda.className = 'tr-negativo';
+            caja.appendChild(queda);
+        }
     });
     const misma = panel.desde && panel.desde === panel.a;
-    $('tr-aviso').textContent = lista.length < 2 ? 'Necesitas al menos dos cuentas para traspasar.' : misma ? 'Elige dos cuentas distintas.' : '';
-    $('tr-aviso').classList.toggle('oculto', !(lista.length < 2 || misma));
+    const negativo = !misma && valor > 0 && cuentaPorId(panel.desde) ? quedaEnOrigen() : null;
+    const aviso = $('tr-aviso');
+    aviso.textContent = lista.length < 2 ? 'Necesitas al menos dos cuentas para traspasar.' : misma ? 'Elige dos cuentas distintas.'
+        : negativo !== null && negativo < 0 ? `${nombreCuenta(panel.desde)} se quedará en ${euros(negativo)}` : '';
+    aviso.classList.toggle('oculto', !aviso.textContent);
+    aviso.classList.toggle('tr-aviso-negativo', !(lista.length < 2 || misma) && !!aviso.textContent);
     // Fecha
     let alguna = false;
     $('tr-fechas').querySelectorAll('[data-tr-fecha]').forEach(b => {
@@ -146,6 +157,9 @@ function pintar() {
     boton.disabled = !valido;
     boton.textContent = !(valor > 0) ? 'Escribe un importe' : panel.editandoId ? `Guardar traspaso · ${euros(valor)}` : `Traspasar ${euros(valor)}`;
 }
+
+// Cómo queda la cuenta de origen con el importe escrito
+const quedaEnOrigen = () => redondear(saldoSin(panel.desde) - redondear(importeNumero()));
 
 function pulsarTecla(tecla) {
     let texto = panel.importe;
@@ -203,6 +217,8 @@ function confirmar() {
     if (!panel) return;
     const valor = redondear(importeNumero());
     if (!(valor > 0) || !cuentaPorId(panel.desde) || !cuentaPorId(panel.a) || panel.desde === panel.a) return;
+    // Puede ser intencionado: se avisa, pero se deja
+    if (quedaEnOrigen() < 0 && !confirm(`¿Traspasar igualmente? ${nombreCuenta(panel.desde)} se quedará en negativo`)) return;
     const datos = limpiarTraspaso({ id: panel.editandoId || nuevoId(), desde: panel.desde, a: panel.a, importe: valor, fecha: panel.fecha, nota: $('tr-nota').value });
     const editandoId = panel.editandoId;
     cerrar();

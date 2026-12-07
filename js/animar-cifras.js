@@ -11,7 +11,7 @@
 // Solo se anima lo que está a la vista (nunca se desplaza la pantalla). Con "reducir movimiento" o
 // con el modo discreto no hay animación: los números ya están pintados con su valor nuevo.
 
-import { formatoNumero, modoDiscreto } from './utils.js?v=71';
+import { formatoNumero, modoDiscreto } from './utils.js?v=72';
 
 const DURACION = 800;
 const frenar = t => 1 - Math.pow(1 - t, 3); // ease-out

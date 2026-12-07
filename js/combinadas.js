@@ -2,12 +2,12 @@
 // Los datos y los cálculos están en grupos.js (van con los grupos en las copias). Aquí: cómo se pintan en Gastos
 // y en Resumen, el panel para crearlas o editarlas, el menú de mantener pulsada y la sección de Ajustes.
 
-import { escaparHTML, leerImporte } from './utils.js?v=71';
-import { periodoActual, esModoNomina } from './periodos.js?v=71';
+import { escaparHTML, leerImporte } from './utils.js?v=72';
+import { periodoActual, esModoNomina } from './periodos.js?v=72';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
     limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos
-} from './grupos.js?v=71';
+} from './grupos.js?v=72';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);
@@ -114,7 +114,6 @@ export function abrirCombinada(id = null, { meses = null } = {}) {
     $('combinada-con-limite').setAttribute('aria-label', `Límite ${ciclo ? 'por ciclo' : 'al mes'}`);
     pintarPanel();
     ayudas.abrirModal(modal());
-    if (!c) setTimeout(() => $('combinada-nombre').focus(), 150);
 }
 
 function leerLimite() {

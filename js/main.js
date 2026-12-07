@@ -1,42 +1,42 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=71';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=71';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=71';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=71';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=72';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=72';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=72';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=72';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=71';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=71';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=71';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=71';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=71';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=71';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=71';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=71';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=71';
+} from './inversiones.js?v=72';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=72';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=72';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=72';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=72';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=72';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=72';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=72';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=72';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=71';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=71';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=71';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=71';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=71';
-import { iniciarBloqueo } from './bloqueo.js?v=71';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=71';
-import { iniciarBienvenida } from './bienvenida.js?v=71';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=71';
-import { iniciarCombinadas } from './combinadas.js?v=71';
-import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=71';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=71';
-import { obtenerCategorias } from './configuracion.js?v=71';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=71';
-import { recargarAjustesPeriodo } from './periodos.js?v=71';
-import { iniciarVinculos } from './vinculos-inversion.js?v=71';
+} from './gastos.js?v=72';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=72';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=72';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=72';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=72';
+import { iniciarBloqueo } from './bloqueo.js?v=72';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=72';
+import { iniciarBienvenida } from './bienvenida.js?v=72';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=72';
+import { iniciarCombinadas } from './combinadas.js?v=72';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=72';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=72';
+import { obtenerCategorias } from './configuracion.js?v=72';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=72';
+import { recargarAjustesPeriodo } from './periodos.js?v=72';
+import { iniciarVinculos } from './vinculos-inversion.js?v=72';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -90,7 +90,69 @@ const DURACION_CIERRE = 200; // la ventana baja y el fondo se desvanece (.modal-
 const cierresPendientes = new Map(); // ventana -> temporizador de la animación de cierre
 let cierreAnimado = false; // true mientras se atiende un toque del usuario o el botón de atrás
 
+// --- PILA DE NAVEGACIÓN ---
+// Una ventana que se cierra para abrir otra en el mismo momento (p. ej. la cuenta → editar uno de sus
+// movimientos) no se cierra: se queda debajo tal cual (con su scroll) y vuelve al cerrarse la de encima,
+// sea con la X, con atrás, con "Cancelar" o al guardar. Al volver recibe el evento 'ventana:vuelve' para
+// repintar lo que haya cambiado. Las ventanas con data-sin-vuelta (menús de acciones) no vuelven.
+let cerradaAhora = null;          // ventana cerrada por la app en esta misma tarea
+const ventanaDeDebajo = new Map(); // ventana → la que vuelve al cerrarla
+
+function marcarCerradaAhora(modal) {
+    if (modal.hasAttribute('data-sin-vuelta')) return;
+    cerradaAhora = modal;
+    setTimeout(() => { if (cerradaAhora === modal) cerradaAhora = null; }, 0);
+}
+
+function dejarDebajo(modal) {
+    if (cierresPendientes.has(modal)) {
+        quitarAnimacionCierre(modal);
+        alCerrarVentana(modal); // atrás ya no la cierra a ella, sino a la de encima
+    }
+    modal.classList.remove('oculto');
+    modal.classList.add('en-pila');
+    modal.inert = true;
+}
+
+function volverAVentana(modal) {
+    if (!modal.classList.contains('en-pila')) return;
+    modal.classList.remove('en-pila');
+    modal.inert = false;
+    alAbrirVentana(modal);
+    modal.dispatchEvent(new CustomEvent('ventana:vuelve'));
+}
+
+// Al cerrarse del todo una ventana: vuelve la de debajo (si no ha pasado a quedarse ella misma debajo de otra)
+function alTerminarDeCerrar(modal) {
+    const debajo = ventanaDeDebajo.get(modal);
+    if (!debajo) return;
+    const volver = () => {
+        if (modal.classList.contains('en-pila') || !modal.classList.contains('oculto')) return; // sigue en la pila
+        ventanaDeDebajo.delete(modal);
+        volverAVentana(debajo);
+    };
+    if (cerradaAhora === modal) setTimeout(volver, 0); else volver();
+}
+
+// Cierra también las de debajo (p. ej. al restaurar una copia o cambiar de pestaña desde una ventana)
+function vaciarPila() {
+    document.querySelectorAll('.modal-overlay.en-pila').forEach(m => { m.classList.remove('en-pila'); m.inert = false; m.classList.add('oculto'); });
+    ventanaDeDebajo.clear();
+}
+
 function abrirModal(modal) {
+    if (modal.classList.contains('en-pila')) {
+        // Se abre de nuevo una que estaba debajo: deja de estarlo
+        modal.classList.remove('en-pila');
+        modal.inert = false;
+        ventanaDeDebajo.forEach((debajo, encima) => { if (debajo === modal) ventanaDeDebajo.delete(encima); });
+    }
+    if (cerradaAhora && cerradaAhora !== modal && !cerradaAhora.classList.contains('en-pila')) {
+        const debajo = cerradaAhora;
+        cerradaAhora = null;
+        dejarDebajo(debajo);
+        ventanaDeDebajo.set(modal, debajo);
+    }
     if (cierresPendientes.has(modal)) quitarAnimacionCierre(modal); // se vuelve a abrir mientras bajaba
     modal.classList.remove('oculto');
     document.body.classList.add('body-fijo');
@@ -109,6 +171,7 @@ function cerrarModalAlInstante(modal) {
     modal.classList.add('oculto');
     if (document.querySelectorAll('.modal-overlay:not(.oculto)').length === 0) document.body.classList.remove('body-fijo');
     alCerrarVentana(modal);
+    alTerminarDeCerrar(modal);
 }
 
 // Cierra bajando la ventana (como al deslizarla hacia abajo) mientras el fondo se desvanece.
@@ -126,6 +189,7 @@ function cerrarModalAnimado(modal) {
 // Lo que cierran los módulos (X, tocar fuera, guardar...). Si lo ha pedido el usuario con un toque o con
 // atrás, baja animada; los cierres internos de la app (p. ej. pasar de una ventana a otra) son al instante.
 function cerrarModal(modal) {
+    if (!modal.classList.contains('oculto') && !cierresPendientes.has(modal)) marcarCerradaAhora(modal);
     if (cierreAnimado) cerrarModalAnimado(modal);
     else if (!cierresPendientes.has(modal)) cerrarModalAlInstante(modal);
 }
@@ -156,6 +220,7 @@ let seccionActiva = SECCIONES.includes(seccionGuardada) ? seccionGuardada : 'gas
 function cambiarSeccion(seccion, opciones = {}) {
     const anterior = seccionActiva;
     seccionActiva = seccion;
+    vaciarPila();
     // "Te deben": los ya cobrados del todo se ven ("Todo cobrado ✓") hasta salir de Resumen
     if (anterior === 'resumen' && seccion !== 'resumen') intentar(olvidarCobrados);
     try { localStorage.setItem('seccionActiva', seccion); } catch (error) { /* almacenamiento lleno */ }

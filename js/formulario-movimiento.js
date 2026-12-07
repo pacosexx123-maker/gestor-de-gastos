@@ -9,18 +9,18 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=71';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=71';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=71';
-import { pedirCategoriaNueva } from './grupos.js?v=71';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=71';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=71';
-import { iconoCategoria } from './iconos-categoria.js?v=71';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=71';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=72';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=72';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=72';
+import { pedirCategoriaNueva } from './grupos.js?v=72';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=72';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=72';
+import { iconoCategoria } from './iconos-categoria.js?v=72';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=72';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=71';
+} from './divididos.js?v=72';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -240,7 +240,30 @@ function pintarDivision() {
     boton.setAttribute('aria-label', `Gasto dividido entre ${division.personas}: tu parte ${euros(tuParte)}, te deben ${euros(teDeben)}. Cambiar el reparto`);
 }
 
+// Aviso discreto (no bloquea): un gasto o inversión que deja la cuenta elegida por debajo de 0
+function pintarAvisoSaldo() {
+    const aviso = $('mf-aviso-saldo');
+    const cuenta = cuentas().find(c => c.id === estado.cuentaId);
+    const valor = importeNumero(); // dividido: la cuenta paga el total
+    let texto = '';
+    if (cuenta && valor > 0 && estado.tipo !== 'ingreso' && ayudas.saldoCuenta) {
+        let saldo = ayudas.saldoCuenta(cuenta.id);
+        // Al editar, el saldo ya cuenta el movimiento de antes: se devuelve para no restarlo dos veces
+        const anterior = indiceEditando !== null ? ayudas.obtenerMovimientos()[indiceEditando] : null;
+        if (anterior && anterior.cuentaId === cuenta.id && (anterior.fecha || '') >= (cuenta.fechaSaldoInicial || '')) {
+            const registro = divisionDe(anterior);
+            const cantidad = parseFloat(anterior.cantidad) || 0;
+            saldo += esIngreso(anterior) ? -cantidad : registro ? registro.total : cantidad;
+        }
+        const queda = Math.round((saldo - valor) * 100) / 100;
+        if (queda < 0) texto = `${cuenta.nombre} se quedará en ${euros(queda).replace('-', '−')}`;
+    }
+    aviso.textContent = texto;
+    aviso.classList.toggle('oculto', !texto);
+}
+
 function pintarGuardar() {
+    pintarAvisoSaldo();
     const boton = $('btn-guardar-gasto');
     const valor = importeNumero();
     boton.disabled = !(valor > 0);
@@ -347,6 +370,7 @@ function pintarOpciones() {
         boton.disabled = deshabilitada;
     };
     opcion('mf-op-cuenta', cuenta ? cuenta.nombre : 'Sin cuenta', estado.cuentaId !== cuentaPorDefecto(estado.tipo));
+    pintarAvisoSaldo();
     opcion('mf-op-fecha', textoFecha(estado.fecha), estado.fecha !== obtenerFechaHoy());
     const editando = indiceEditando !== null;
     const recurrente = editando && !!ayudas.obtenerMovimientos()[indiceEditando].recurrenteId;
@@ -588,6 +612,11 @@ function cerrar(sinPreguntar) {
 // --- PANELES (cuenta, fecha y todas las categorías) ---
 
 function abrirPanelCuenta() {
+    pintarPanelCuenta();
+    ayudas.abrirModal($('modal-mf-cuenta'));
+}
+
+function pintarPanelCuenta() {
     const lista = cuentasDeTipo(estado.tipo);
     // Al editar uno antiguo con una cuenta que ya no sale para su tipo, se sigue mostrando la suya
     const actual = cuentas().find(c => c.id === estado.cuentaId);
@@ -602,7 +631,6 @@ function abrirPanelCuenta() {
             <span class="mf-panel-texto"><b>${escaparHTML(f.nombre)}</b>${f.detalle ? `<small>${escaparHTML(f.detalle)}</small>` : ''}</span>
             <span class="mf-panel-check" aria-hidden="true">${ICONO.check}</span></button>`;
     }).join('') + (lista.length ? '' : '<button type="button" class="r-enlace mf-crear-cuenta" data-crear-cuenta>Crear una cuenta</button>');
-    ayudas.abrirModal($('modal-mf-cuenta'));
 }
 
 function abrirPanelFecha() {
@@ -820,7 +848,8 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
         if (cuenta && valeParaTipo(cuenta, estado.tipo)) { estado.cuentaId = cuenta.id; pintarOpciones(); }
     });
 
-    // Panel de cuenta
+    // Panel de cuenta (vuelve tras "Crear una cuenta": con la nueva ya en la lista y elegida)
+    $('modal-mf-cuenta').addEventListener('ventana:vuelve', () => { if (estado) pintarPanelCuenta(); });
     $('mf-lista-cuentas').addEventListener('click', e => {
         if (e.target.closest('[data-crear-cuenta]')) {
             // La ventana de cuenta de Resumen se abre encima del formulario, con la opción de este tipo puesta

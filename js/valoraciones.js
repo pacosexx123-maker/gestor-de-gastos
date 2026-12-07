@@ -8,8 +8,8 @@
 //   'rentabilidad' -> % de rentabilidad (valor = invertido × (1 + %/100)); se guarda el %,
 //                     así las aportaciones nuevas no aparecen como pérdida
 
-import { guardarTexto } from './datos.js?v=71';
-import { formatoNumero, formatoEuros, formatoEurosVisible, formatoDecimalVariable, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=71';
+import { guardarTexto } from './datos.js?v=72';
+import { formatoNumero, formatoEuros, formatoEurosVisible, formatoDecimalVariable, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=72';
 
 const modalValor = document.getElementById('modal-valor');
 const tituloValor = document.getElementById('valor-titulo');
@@ -150,7 +150,6 @@ export function abrirValorActual(activo) {
     fijarModo(modoInicial);
     btnQuitar.classList.toggle('oculto', !actual);
     ayudas.abrirModal(modalValor);
-    setTimeout(() => inputValor.focus(), 150);
 }
 
 function guardarValor() {

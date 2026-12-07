@@ -2,8 +2,8 @@
 // propio navegador), aviso periódico y envío con el menú de compartir del móvil.
 // Los datos solo salen del dispositivo cifrados y por la app que elija el usuario.
 
-import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=71';
-import { bytesABase64, base64ABytes } from './excel.js?v=71';
+import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=72';
+import { bytesABase64, base64ABytes } from './excel.js?v=72';
 
 const FORMATO_CIFRADO = 'gestor-gastos-cifrado';
 const ITERACIONES = 310000;
@@ -275,7 +275,6 @@ export function pedirContrasenaYDescifrar(copia) {
         inputRestaurar.value = leer('contrasenaCopia') || '';
         errorContrasena.classList.add('oculto');
         ayudas.abrirModal(modalContrasena);
-        setTimeout(() => inputRestaurar.focus(), 100);
 
         const terminar = resultado => {
             btnRestaurar.removeEventListener('click', intentar);

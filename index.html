@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=71">
-    <link rel="manifest" href="manifest.json?v=71">
+    <link rel="stylesheet" href="css/style.css?v=72">
+    <link rel="manifest" href="manifest.json?v=72">
 </head>
 <body>
 
@@ -1092,6 +1092,7 @@
                         <span class="mf-op-texto">Nota</span>
                     </button>
                 </div>
+                <p id="mf-aviso-saldo" class="mf-aviso-saldo oculto" aria-live="polite"></p>
                 <div id="mf-nota-grupo" class="mf-nota oculto">
                     <textarea id="mf-nota" rows="2" maxlength="500" placeholder="Detalles que quieras recordar" aria-label="Nota"></textarea>
                 </div>
@@ -1319,7 +1320,7 @@
     </div>
 
     <!-- Mantener pulsada una tarjeta combinada: Editar o Eliminar (combinadas.js) -->
-    <div id="modal-acciones-tarjeta" class="modal-overlay oculto mf-panel panel-grupo" role="dialog" aria-modal="true" aria-labelledby="acciones-tarjeta-titulo">
+    <div id="modal-acciones-tarjeta" data-sin-vuelta class="modal-overlay oculto mf-panel panel-grupo" role="dialog" aria-modal="true" aria-labelledby="acciones-tarjeta-titulo">
         <div class="modal-contenido">
             <div class="cabecera-modal">
                 <b id="acciones-tarjeta-titulo">Tarjeta combinada</b>
@@ -1513,7 +1514,7 @@
     </div>
 
     <!-- Modal vista previa de importación de órdenes del bróker -->
-    <div id="modal-importar-ordenes" class="modal-overlay oculto">
+    <div id="modal-importar-ordenes" data-sin-vuelta class="modal-overlay oculto">
         <div class="modal-contenido modal-ancho">
             <div class="cabecera-modal">
                 <div>
@@ -1533,7 +1534,7 @@
     </div>
 
     <!-- Modal copia de seguridad (manual o como aviso periódico) -->
-    <div id="modal-copia" class="modal-overlay oculto">
+    <div id="modal-copia" data-sin-vuelta class="modal-overlay oculto">
         <div class="modal-contenido">
             <div class="cabecera-modal">
                 <div>
@@ -1584,7 +1585,7 @@
     </div>
 
     <!-- Modal contraseña para restaurar una copia cifrada -->
-    <div id="modal-contrasena" class="modal-overlay oculto">
+    <div id="modal-contrasena" data-sin-vuelta class="modal-overlay oculto">
         <div class="modal-contenido">
             <div class="cabecera-modal">
                 <b>Copia cifrada</b>
@@ -1801,7 +1802,7 @@
     </div>
 
     <!-- Al editar una aportación que se repite cada mes -->
-    <div id="modal-alcance" class="modal-overlay oculto">
+    <div id="modal-alcance" data-sin-vuelta class="modal-overlay oculto">
         <div class="modal-contenido r-hoja">
             <div class="cabecera-modal">
                 <b>Esta aportación se repite cada mes</b>
@@ -1816,7 +1817,7 @@
     </div>
 
     <!-- Modal PIN (activar, cambiar o desactivar el bloqueo) -->
-    <div id="modal-pin" class="modal-overlay oculto">
+    <div id="modal-pin" data-sin-vuelta class="modal-overlay oculto">
         <div class="modal-contenido">
             <div class="cabecera-modal">
                 <b id="titulo-modal-pin">Activar bloqueo con PIN</b>
@@ -1870,7 +1871,7 @@
     </div>
 
     <!-- Modal vista previa del extracto del banco -->
-    <div id="modal-importar-banco" class="modal-overlay oculto">
+    <div id="modal-importar-banco" data-sin-vuelta class="modal-overlay oculto">
         <div class="modal-contenido modal-ancho">
             <div class="cabecera-modal">
                 <div>
@@ -1997,6 +1998,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=71"></script>
+    <script type="module" src="js/main.js?v=72"></script>
 </body>
 </html>

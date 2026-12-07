@@ -13,9 +13,9 @@
 // Una tarjeta combinada solo suma el gasto de sus grupos (un grupo puede estar en varias): no cambia ni los grupos
 // ni las categorías. Las copias anteriores no traen combinadas ni orden: se restauran sin ellas.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=71';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=71';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=71';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=72';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=72';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=72';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
@@ -465,7 +465,6 @@ function abrirGrupo(id = null) {
     $('grupo-limite-otro').value = edicion.otro ? String(edicion.limite).replace('.', ',') : '';
     pintarPanel();
     ayudas.abrirModal(modalGrupo);
-    if (!g) setTimeout(() => $('grupo-nombre').focus(), 150);
 }
 
 function pintarPanel() {
@@ -586,7 +585,6 @@ export function pedirCategoriaNueva(tipo) {
     pintarGruposNuevaCategoria();
     $('btn-guardar-nueva-categoria').disabled = true;
     ayudas.abrirModal(modal);
-    setTimeout(() => $('nueva-categoria-nombre').focus(), 150);
     return new Promise(resolver => { resolverCategoria = resolver; });
 }
 

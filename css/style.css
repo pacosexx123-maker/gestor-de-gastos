@@ -4345,3 +4345,13 @@ body.reordenando { overscroll-behavior: none; }
 .cuenta-mov-importe { flex: none; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .cuenta-mov-importe.positivo { color: var(--acento); }
 .mf-crear-cuenta { display: block; margin: 6px auto 0; }
+
+/* Pila de navegación: la ventana de debajo sigue a la vista, por detrás de la de encima, hasta que vuelve */
+.modal-overlay.en-pila { z-index: 990 !important; }
+/* Ayuda bajo "Saldo actual": con su propio espacio, sin meterse debajo del campo */
+#modal-cuenta .grupo-input > .texto-ayuda-form { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--texto-secundario); overflow: visible; }
+
+/* Aviso de saldo negativo (traspasos y formulario): en el color de gastos, sin bloquear */
+.tr-negativo { color: color-mix(in srgb, var(--gasto) 82%, var(--texto-principal)); font-weight: 700; }
+.panel-traspaso #tr-aviso.tr-aviso-negativo { color: var(--gasto); font-weight: 600; }
+.mf-aviso-saldo { margin: 8px 4px 0; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--gasto); }

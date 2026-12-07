@@ -5,17 +5,17 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=71';
-import { formatoNumero } from './utils.js?v=71';
-import { CLAVES_ALMACEN } from './datos.js?v=71';
-import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=71';
+} from './copia-seguridad.js?v=72';
+import { formatoNumero } from './utils.js?v=72';
+import { CLAVES_ALMACEN } from './datos.js?v=72';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=72';
 import {
     modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
-} from './periodos.js?v=71';
-import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=71';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=71';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=71';
-import { pintarAjustesDivididos } from './divididos.js?v=71';
+} from './periodos.js?v=72';
+import { modoImportar, cambiarModoImportar, CLAVE_IMPORTAR, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=72';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=72';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=72';
+import { pintarAjustesDivididos } from './divididos.js?v=72';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
