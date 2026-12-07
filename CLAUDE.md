@@ -6,6 +6,8 @@
 - Contraste AA en las 6 paletas, en claro y en oscuro. Usar siempre las variables de la paleta.
 - Cambios grandes, por partes y con un commit por parte.
 - Ningún cambio puede modificar datos guardados sin que siga funcionando restaurar copias antiguas.
+- La copia de seguridad contiene TODO lo que la app guarda: restaurada en otro dispositivo, la app queda exactamente igual (datos, configuración y preferencias). Toda clave nueva de localStorage se añade a `CLAVES_APP` en js/datos.js ('dato', 'preferencia' o 'dispositivo'); solo quedan fuera las 'dispositivo' (PIN, contraseña recordada, registro de Archivos). `python pruebas/claves_copia.py` falla si alguna clave no está en la lista.
+- Antes de cada commit, prueba de ida y vuelta: `sh pruebas/ida_y_vuelta.sh` (datos en todas las secciones y ajustes cambiados → exportar sin cifrar y cifrada → borrar → restaurar → cada clave idéntica y las pantallas iguales; lo mismo en un navegador con perfil nuevo; y restaurar copias antiguas). Tiene que terminar en «IDA Y VUELTA: PASA». Si se añade una sección o un ajuste, añadirlo también a pruebas/datos_completos.py.
 - Para diseño: tipografía Manrope, tarjetas con esquinas de 20–24px y botones de al menos 44px.
 
 ## Nivel de pruebas

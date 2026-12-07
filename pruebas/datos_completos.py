@@ -1,0 +1,35 @@
+# Datos en TODAS las secciones y ajustes distintos de los de por defecto (para la prueba de ida y vuelta)
+import json
+exec(open(os.path.join(S2, 'datos_ricos.py'), encoding='utf-8').read())  # movimientos, inversiones, apartados, cuenta, objetivo, aportaciones, divididos
+# Lo que la app crea al abrir (grupos) se completa después de una primera carga
+js("""(() => {
+  const g = JSON.parse(localStorage.getItem('grupos'));
+  g.aviso80 = false; g.sobrante = 'acumula';
+  g.combinadas = [{ id: 'cb1', nombre: 'Gastos personales', grupos: g.lista.slice(1, 3).map(x => x.id), limite: 650, limiteDesde: '2026-07-01', destacar: true, enResumen: true }];
+  g.orden = ['cb1', ...g.lista.map(x => x.id).reverse()];
+  g.lista[0].limite = 900; g.lista[0].limiteDesde = '2026-08-01';
+  localStorage.setItem('grupos', JSON.stringify(g));
+  const c = JSON.parse(localStorage.getItem('cuentas'));
+  c.push({ id: 'c2', nombre: 'MyInvestor', saldoInicial: 500, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 500, fecha: '2026-07-01', paraGastos: false, paraInversiones: true });
+  c[0].paraInversiones = false;
+  localStorage.setItem('cuentas', JSON.stringify(c));
+  localStorage.setItem('traspasos', JSON.stringify([{ id: 't1', desde: 'c1', a: 'c2', importe: 200, fecha: '2026-11-15', nota: 'Al bróker' }]));
+  const cat = JSON.parse(localStorage.getItem('categorias')); cat.subcategorias = { Comida: ['Súper', 'Restaurante'] }; localStorage.setItem('categorias', JSON.stringify(cat));
+  localStorage.setItem('recurrentes', JSON.stringify([{ id: 'r1', ambito: 'gasto', datos: { tipo: 'gasto', concepto: 'Netflix', cantidad: 12, categoria: 'Ocio' }, dia: 15, ultimoMes: '2026-11', activo: true },
+     { id: 'r2', ambito: 'objetivo', datos: { objetivoId: 'o1', cuentaId: 'c1', importe: 100, tipo: 'aportacion', nombre: 'Viaje Japón' }, dia: 1, ultimoMes: '2026-11', activo: false }]));
+  localStorage.setItem('reglasCategorias', JSON.stringify([{ patron: 'mercadona', tipo: 'gasto', categoria: 'Comida', apartado: '' }]));
+  localStorage.setItem('presupuestos', JSON.stringify({ '2026-10': { Comida: 300 } }));
+  localStorage.setItem('carteras', JSON.stringify([{ id: 'k1', nombre: 'Indexados', activos: ['ES0000000001'] }]));
+  localStorage.setItem('valoraciones', JSON.stringify({ ES0000000001: { valor: 61.5, tipo: 'precio', fecha: '2026-12-01' }, ES0000000002: { valor: 4, tipo: 'rentabilidad', fecha: '2026-12-02' } }));
+  localStorage.setItem('historicoValor', JSON.stringify([{ fecha: '2026-11-30', invertido: 180, valor: 190 }, { fecha: '2026-12-01', invertido: 180, valor: 203 }]));
+  const d = JSON.parse(localStorage.getItem('divididos')); d.opcion = 'Pagar a medias'; d.cuentaCobro = 'c2'; localStorage.setItem('divididos', JSON.stringify(d));
+  // Ajustes y preferencias
+  Object.entries({ paleta: 'oceano', tema: 'oscuro', cicloCuentas: 'nomina', diaCobro: '25', categoriaNomina: 'Nómina', cicloDesde: '2026-07-01',
+    modoDiscreto: '1', discretoAlAbrir: '1', importarInversiones: 'siempre', vistaGastos: 'calendario', seccionInicio: 'gastos', seccionActiva: 'inversiones',
+    modoDistribucion: 'tarta', diasRecordatorio: '14', recordatorioPospuesto: '2026-12-05T10:00:00.000Z', ultimaCopia: '2026-12-01T09:00:00.000Z',
+    avisosGrupos: JSON.stringify({ mes: '2026-12', avisados: { fijos: true } }), ultimaCuentaPorTipo: JSON.stringify({ gasto: 'c1', inversion: 'c2' }),
+    totalesPorDia: '1', modoAnalisisGastos: 'categorias', ambitoAnalisisGastos: 'personal' }).forEach(([k, v]) => localStorage.setItem(k, v));
+  // Propios de este dispositivo (no deben viajar): PIN y contraseña recordada de la copia
+  localStorage.setItem('contrasenaCopia', 'secreta123');
+})()""")
+recargar(); wait(800)
