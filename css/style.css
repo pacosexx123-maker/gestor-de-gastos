@@ -4261,3 +4261,9 @@ body.reordenando { overscroll-behavior: none; }
 .dividido-texto small, .dividido-estado { font-size: 13px; font-weight: 600; color: var(--texto-secundario); font-variant-numeric: tabular-nums; }
 .dividido-estado { flex-shrink: 0; max-width: 50%; text-align: right; }
 .dividido-fila:not(.cobrado) .dividido-estado { color: var(--texto-principal); font-weight: 700; }
+
+/* Zona de abajo del formulario: alto fijo, no cambia al escribir el importe */
+.mf-guardar-otro { height: 44px; }
+.mf-guardar-otro:disabled { opacity: 0.45; cursor: default; }
+.mf-guardar-otro.mf-sin-uso { visibility: hidden; }
+.mf-teclado button { -webkit-tap-highlight-color: transparent; }

@@ -9,18 +9,18 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=68';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=68';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=68';
-import { pedirCategoriaNueva } from './grupos.js?v=68';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=68';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=68';
-import { iconoCategoria } from './iconos-categoria.js?v=68';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=68';
+import { leerDato, nuevoId } from './datos.js?v=69';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=69';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=69';
+import { pedirCategoriaNueva } from './grupos.js?v=69';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=69';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=69';
+import { iconoCategoria } from './iconos-categoria.js?v=69';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=69';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=68';
+} from './divididos.js?v=69';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -226,8 +226,11 @@ function pintarGuardar() {
     const boton = $('btn-guardar-gasto');
     const valor = importeNumero();
     boton.disabled = !(valor > 0);
-    // "Guardar y añadir otro": solo al crear, y cuando ya se puede guardar
-    $('btn-guardar-otro').classList.toggle('oculto', indiceEditando !== null || !(valor > 0));
+    // "Guardar y añadir otro" está siempre (desactivado sin importe) para que la zona de abajo no cambie de alto
+    // al escribir la primera cifra; al editar no tiene sentido y se oculta sin dejar de ocupar su sitio
+    const otro = $('btn-guardar-otro');
+    otro.disabled = !(valor > 0) || indiceEditando !== null;
+    otro.classList.toggle('mf-sin-uso', indiceEditando !== null);
     if (!(valor > 0)) { boton.textContent = 'Escribe un importe'; return; }
     if (indiceEditando !== null) { boton.textContent = 'Guardar cambios'; return; }
     if (divisionActiva()) { boton.textContent = `Guardar · tu parte ${euros(reparto().tuParte)}`; return; }

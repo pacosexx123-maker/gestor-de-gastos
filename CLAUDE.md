@@ -7,3 +7,10 @@
 - Cambios grandes, por partes y con un commit por parte.
 - Ningún cambio puede modificar datos guardados sin que siga funcionando restaurar copias antiguas.
 - Para diseño: tipografía Manrope, tarjetas con esquinas de 20–24px y botones de al menos 44px.
+
+## Nivel de pruebas
+- Cambio pequeño (un fallo o un ajuste en una pantalla): probar solo esa pantalla y lo que afecta, con scripts que informen en texto (pasa/falla), sin capturas. Mantener la regla de los toques reales y de comprobar qué elemento hay en cada punto.
+- Cambio mediano (una función nueva en una zona): lo anterior + recorrido rápido por las pestañas a 390×844, con una sola paleta, sin capturas salvo que algo falle.
+- Cambio grande (varias zonas, datos o copias de seguridad): recorrido completo, en los dos tamaños, contraste en las 6 paletas en claro y oscuro, y capturas solo de las pantallas nuevas.
+- No repetir pruebas que ya pasaron si el cambio no toca esa zona.
+- Resúmenes de pruebas cortos: solo lo que se probó y lo que falló.
