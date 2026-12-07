@@ -1,41 +1,42 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=70';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=70';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=70';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=70';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=71';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=71';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=71';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=71';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=70';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=70';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=70';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=70';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=70';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=70';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=70';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=70';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=70';
+} from './inversiones.js?v=71';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=71';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=71';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=71';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=71';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=71';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=71';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=71';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=71';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=70';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=70';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=70';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=70';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=70';
-import { iniciarBloqueo } from './bloqueo.js?v=70';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=70';
-import { iniciarBienvenida } from './bienvenida.js?v=70';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=70';
-import { iniciarCombinadas } from './combinadas.js?v=70';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=70';
-import { obtenerCategorias } from './configuracion.js?v=70';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=70';
-import { recargarAjustesPeriodo } from './periodos.js?v=70';
-import { iniciarVinculos } from './vinculos-inversion.js?v=70';
+} from './gastos.js?v=71';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=71';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=71';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=71';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=71';
+import { iniciarBloqueo } from './bloqueo.js?v=71';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=71';
+import { iniciarBienvenida } from './bienvenida.js?v=71';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=71';
+import { iniciarCombinadas } from './combinadas.js?v=71';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=71';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=71';
+import { obtenerCategorias } from './configuracion.js?v=71';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=71';
+import { recargarAjustesPeriodo } from './periodos.js?v=71';
+import { iniciarVinculos } from './vinculos-inversion.js?v=71';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -364,6 +365,7 @@ function obtenerDatosApp() {
         presupuestos: obtenerPresupuestos(),
         grupos: obtenerDatosGrupos(),
         divididos: obtenerDatosDivididos(),
+        traspasos: obtenerTraspasos(),
         recurrentes: obtenerRecurrentes(),
         historicoValor: obtenerHistoricoValor(),
         reglas: obtenerReglas(),
@@ -409,6 +411,7 @@ function restaurarCopia(datos) {
     if (Array.isArray(datos)) {
         // Copias muy antiguas: solo contienen los movimientos de gastos
         reemplazarDivididos(null);
+        reemplazarTraspasos(null);
         reemplazarMovimientos(datos, true);
         restaurarPreferencias(null);
     } else if (datos && Array.isArray(datos.movimientos)) {
@@ -417,6 +420,8 @@ function restaurarCopia(datos) {
         reemplazarPresupuestos(datos.presupuestos || {});
         reemplazarRecurrentes(datos.recurrentes || []);
         if (Array.isArray(datos.reglas)) reemplazarReglas(datos.reglas);
+        // Las copias anteriores a los traspasos no los traen: se restauran sin ninguno (antes de los saldos)
+        reemplazarTraspasos(datos.traspasos);
         reemplazarDatosResumen(datos);
         reemplazarCarteras(Array.isArray(datos.carteras) ? datos.carteras : []);
         reemplazarValoraciones(datos.valoraciones || {});
@@ -612,6 +617,10 @@ intentar(() => iniciarDivididos({
     alCambiar: () => { renderizarGastos(); intentar(pintarAjustesDivididos); if (seccionActiva === 'resumen') intentar(renderizarResumen); },
     alCambiarOpcion: () => intentar(refrescarFormularioMovimiento)
 }), 'los gastos divididos');
+intentar(() => iniciarTraspasos({
+    ...comunes, saldoCuenta,
+    alCambiar: () => { intentar(refrescarFormularioMovimiento); if (seccionActiva === 'resumen') intentar(renderizarResumen); }
+}), 'los traspasos');
 intentar(() => iniciarResumen({
     ...comunes, irA: cambiarSeccion, abrirFormularioGasto,
     verGastos: opciones => { cambiarSeccion('gastos'); intentar(() => mostrarGastos(opciones)); }

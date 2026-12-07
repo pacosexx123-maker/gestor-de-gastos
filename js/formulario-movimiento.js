@@ -9,18 +9,18 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=70';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=70';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=70';
-import { pedirCategoriaNueva } from './grupos.js?v=70';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=70';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=70';
-import { iconoCategoria } from './iconos-categoria.js?v=70';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=70';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=71';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=71';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=71';
+import { pedirCategoriaNueva } from './grupos.js?v=71';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=71';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=71';
+import { iconoCategoria } from './iconos-categoria.js?v=71';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=71';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=70';
+} from './divididos.js?v=71';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -66,9 +66,27 @@ function cuentas() {
     return Array.isArray(lista) ? lista : [];
 }
 
-// La principal es la primera de la lista de Resumen
-function cuentaPorDefecto() {
-    const lista = cuentas();
+// Cuentas que salen para cada tipo: Gasto, Ingreso y dividir usan las de "Gastos e ingresos";
+// Inversión, las de "Inversiones" (cada cuenta elige en Resumen dónde aparece)
+const cuentasDeTipo = tipo => cuentas().filter(c => valeParaTipo(c, tipo));
+
+// La última cuenta usada para cada tipo (en este dispositivo)
+const CLAVE_ULTIMA_CUENTA = 'ultimaCuentaPorTipo';
+function ultimasCuentas() {
+    try { const v = JSON.parse(localStorage.getItem(CLAVE_ULTIMA_CUENTA)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+}
+function recordarCuenta(tipo, id) {
+    if (!id) return;
+    const v = ultimasCuentas();
+    v[tipo] = id;
+    try { localStorage.setItem(CLAVE_ULTIMA_CUENTA, JSON.stringify(v)); } catch (e) { /* sin espacio: no pasa nada */ }
+}
+
+// Por defecto: la última usada para ese tipo; si no vale, la primera válida de la lista de Resumen
+function cuentaPorDefecto(tipo = 'gasto') {
+    const lista = cuentasDeTipo(tipo);
+    const ultima = ultimasCuentas()[tipo];
+    if (ultima && lista.some(c => c.id === ultima)) return ultima;
     return lista.length ? lista[0].id : '';
 }
 
@@ -328,7 +346,7 @@ function pintarOpciones() {
         boton.classList.toggle('marcada', marcada);
         boton.disabled = deshabilitada;
     };
-    opcion('mf-op-cuenta', cuenta ? cuenta.nombre : 'Sin cuenta', estado.cuentaId !== cuentaPorDefecto());
+    opcion('mf-op-cuenta', cuenta ? cuenta.nombre : 'Sin cuenta', estado.cuentaId !== cuentaPorDefecto(estado.tipo));
     opcion('mf-op-fecha', textoFecha(estado.fecha), estado.fecha !== obtenerFechaHoy());
     const editando = indiceEditando !== null;
     const recurrente = editando && !!ayudas.obtenerMovimientos()[indiceEditando].recurrenteId;
@@ -372,6 +390,10 @@ function elegirCategoria(nombre) {
 
 function cambiarTipo(tipo) {
     if (tipo === estado.tipo) return;
+    // La cuenta: si era la de por defecto, pasa a la de por defecto del tipo nuevo; si no vale para él, a la primera válida
+    const cuenta = cuentas().find(c => c.id === estado.cuentaId);
+    if (estado.cuentaId === cuentaPorDefecto(estado.tipo)) estado.cuentaId = cuentaPorDefecto(tipo);
+    else if (!cuenta || !valeParaTipo(cuenta, tipo)) estado.cuentaId = (cuentasDeTipo(tipo)[0] || { id: '' }).id;
     estado.tipo = tipo;
     if (tipo !== 'gasto') estado.division = null; // solo los gastos se dividen
     estado.categoria = categoriasPorUso(tipo)[0] || '';
@@ -384,6 +406,7 @@ function cambiarTipo(tipo) {
     pintarPara();
     pintarCategorias();
     pintarSugerencias();
+    pintarOpciones();
 }
 
 // Copia la categoría, la subcategoría y el "Para" de la última vez que se usó ese concepto
@@ -465,6 +488,7 @@ function guardarFormulario(otro = false) {
     if (!(importeNumero() > 0)) return;
     const antes = capturarCifras();
     const movimiento = movimientoDelFormulario();
+    recordarCuenta(movimiento.tipo, movimiento.cuentaId);
     if (movimiento.tipo !== 'inversion') aprenderRegla(movimiento.concepto, movimiento.tipo, movimiento.categoria, movimiento.apartado);
 
     const division = divisionActiva();
@@ -564,16 +588,20 @@ function cerrar(sinPreguntar) {
 // --- PANELES (cuenta, fecha y todas las categorías) ---
 
 function abrirPanelCuenta() {
-    const lista = cuentas();
+    const lista = cuentasDeTipo(estado.tipo);
+    // Al editar uno antiguo con una cuenta que ya no sale para su tipo, se sigue mostrando la suya
+    const actual = cuentas().find(c => c.id === estado.cuentaId);
+    if (actual && !lista.some(c => c.id === actual.id)) lista.unshift(actual);
     const saldo = c => ayudas.saldoCuenta ? ayudas.saldoCuenta(c.id) : Number(c.saldo) || 0;
     const filas = lista.map(c => ({ id: c.id, nombre: c.nombre, detalle: `${formatoNumero(saldo(c), 2)} €` }));
-    if (!lista.length || !lista.some(c => c.id === estado.cuentaId)) filas.push({ id: '', nombre: 'Sin cuenta', detalle: lista.length ? '' : 'Crea tus cuentas en Resumen' });
+    const para = estado.tipo === 'inversion' ? 'inversiones' : 'gastos e ingresos';
+    if (!lista.length || !lista.some(c => c.id === estado.cuentaId)) filas.push({ id: '', nombre: 'Sin cuenta', detalle: lista.length ? '' : `No tienes cuentas para ${para}` });
     $('mf-lista-cuentas').innerHTML = filas.map(f => {
         const activa = f.id === estado.cuentaId;
         return `<button type="button" class="mf-panel-fila${activa ? ' activa' : ''}" data-cuenta="${escaparHTML(f.id)}" aria-pressed="${activa}">
             <span class="mf-panel-texto"><b>${escaparHTML(f.nombre)}</b>${f.detalle ? `<small>${escaparHTML(f.detalle)}</small>` : ''}</span>
             <span class="mf-panel-check" aria-hidden="true">${ICONO.check}</span></button>`;
-    }).join('');
+    }).join('') + (lista.length ? '' : '<button type="button" class="r-enlace mf-crear-cuenta" data-crear-cuenta>Crear una cuenta</button>');
     ayudas.abrirModal($('modal-mf-cuenta'));
 }
 
@@ -632,7 +660,7 @@ export function abrirFormularioMovimiento(opciones = {}) {
         estado.categoria = esInversion(origen) ? '' : origen.categoria || '';
         estado.subcategoria = origen.subcategoria || '';
         estado.apartado = origen.apartado && apartadoPorId(origen.apartado) ? origen.apartado : '';
-        estado.cuentaId = origen.cuentaId || (indiceEditando !== null ? '' : estado.cuentaId);
+        estado.cuentaId = origen.cuentaId || (indiceEditando !== null ? '' : cuentaPorDefecto(estado.tipo));
         estado.nota = origen.nota || '';
         estado.notaAbierta = !!estado.nota;
         // Dividido: se escribe el total pagado y se recupera el reparto (al duplicar, sin los pagos)
@@ -664,6 +692,7 @@ export function refrescarFormularioMovimiento() {
     filaCategorias = [];
     pintarPara();
     pintarCategorias();
+    pintarOpciones();
     pintarGuardar();
     if (!$('modal-mf-categorias').classList.contains('oculto')) pintarPanelCategorias();
 }
@@ -784,8 +813,21 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
     $('mf-eliminar').addEventListener('click', eliminar);
     $('mf-duplicar').addEventListener('click', duplicar);
 
+    // Cuenta creada desde "Crear una cuenta": queda elegida si vale para el tipo
+    document.addEventListener('app:cuenta-creada', e => {
+        if (!estado || ventana.classList.contains('oculto')) return;
+        const cuenta = cuentas().find(c => c.id === e.detail.id);
+        if (cuenta && valeParaTipo(cuenta, estado.tipo)) { estado.cuentaId = cuenta.id; pintarOpciones(); }
+    });
+
     // Panel de cuenta
     $('mf-lista-cuentas').addEventListener('click', e => {
+        if (e.target.closest('[data-crear-cuenta]')) {
+            // La ventana de cuenta de Resumen se abre encima del formulario, con la opción de este tipo puesta
+            ayudas.cerrarModal($('modal-mf-cuenta'));
+            document.dispatchEvent(new CustomEvent('app:crear-cuenta', { detail: { tipo: estado.tipo } }));
+            return;
+        }
         const fila = e.target.closest('[data-cuenta]');
         if (!fila) return;
         estado.cuentaId = fila.getAttribute('data-cuenta');

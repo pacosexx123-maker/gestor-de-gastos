@@ -8,8 +8,8 @@
 // parte de un movimiento desde "Asignar". Los movimientos que se crean desde una operación llevan
 // origen: 'operacion'. Las ventas no se vinculan nunca. Las copias anteriores no traen estos campos: no cambia nada.
 
-import { leerDato, nuevoId } from './datos.js?v=70';
-import { calcularTotalInversion, esVenta, tieneDetalleTitulos } from './utils.js?v=70';
+import { leerDato, nuevoId, usosCuenta } from './datos.js?v=71';
+import { calcularTotalInversion, esVenta, tieneDetalleTitulos } from './utils.js?v=71';
 
 const redondear = n => Math.round(n * 100) / 100;
 const TOLERANCIA_IMPORTE = 1; // €
@@ -25,9 +25,13 @@ export function iniciarVinculos(funcionesAyuda) {
 export const esCompra = op => !!op && !esVenta(op);
 export const totalOperacion = op => redondear(calcularTotalInversion(op));
 
-// La cuenta principal: la primera de la lista de Resumen (como en el formulario de movimiento)
+// "Salió de la cuenta": solo las cuentas que aparecen en Inversiones. La principal es la primera de ellas.
+const todasLasCuentas = () => (leerDato('cuentas') || []).filter(c => c && c.id);
 export function cuentas() {
-    return (leerDato('cuentas') || []).filter(c => c && c.id);
+    return todasLasCuentas().filter(c => usosCuenta(c).inversiones);
+}
+export function cuentaPorId(id) {
+    return todasLasCuentas().find(c => c.id === id) || null;
 }
 export function cuentaPrincipal() {
     const lista = cuentas();
@@ -86,7 +90,7 @@ function nuevoMovimiento(op, cuentaId) {
         tipo: 'inversion', id: nuevoId(), concepto: op.nombre || 'Inversión', categoria: 'Inversión',
         cantidad: totalOperacion(op), fecha: op.fecha, origen: 'operacion'
     };
-    if (cuentaId && cuentas().some(c => c.id === cuentaId)) m.cuentaId = cuentaId;
+    if (cuentaId && cuentaPorId(cuentaId)) m.cuentaId = cuentaId;
     return m;
 }
 

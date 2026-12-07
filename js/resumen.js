@@ -12,21 +12,22 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=70';
+import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=71';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
-    escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=70';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=70';
+    escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia
+} from './utils.js?v=71';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=71';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=70';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas } from './grupos.js?v=70';
-import { htmlCombinadaResumen } from './combinadas.js?v=70';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=70';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=70';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=70';
+} from './periodos.js?v=71';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas } from './grupos.js?v=71';
+import { htmlCombinadaResumen } from './combinadas.js?v=71';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=71';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=71';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=71';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=71';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -209,6 +210,8 @@ function movidoEnCuenta(id, desde, movimientos, listaAportaciones) {
     });
     // Gastos divididos: la cuenta baja el total pagado y sube con cada pago que te hacen (no son ingresos)
     total += ajusteSaldoDivididos(id, desde, movimientos);
+    // Traspasos: restan en la cuenta de origen y suman en la de destino (no son gasto ni ingreso)
+    total += movidoPorTraspasos(id, desde);
     return total;
 }
 
@@ -662,6 +665,11 @@ function conectarEvolucion() {
 
 let cuentasPintadas = [];
 
+function textoUsos(c) {
+    const u = usosCuenta(c);
+    return u.gastos && u.inversiones ? 'Gastos, ingresos e inversiones' : u.inversiones ? 'Solo inversiones' : 'Gastos e ingresos';
+}
+
 function pintarCuentas() {
     const contenedor = $('lista-cuentas');
     cuentasPintadas = [...cuentas];
@@ -673,7 +681,7 @@ function pintarCuentas() {
         <div class="mov" data-indice="${i}">
             <div class="mov-acciones"><button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${i}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button></div>
             <button type="button" class="mov-fila r-fila">
-                <span class="r-fila-nombre">${escaparHTML(c.nombre)}</span>
+                <span class="r-fila-nombre"><b>${escaparHTML(c.nombre)}</b><small>${textoUsos(c)}</small></span>
                 <b class="r-fila-importe" data-cifra="r:cuenta:${escaparHTML(c.id)}" data-valor="${saldoActual(c)}">${euros(saldoActual(c))}</b>
             </button>
         </div>`).join('');
@@ -856,13 +864,18 @@ function eliminarElemento(tipo, id) {
 
 // --- VENTANAS DE CUENTA Y OBJETIVO ---
 
-function abrirCuenta(id = null) {
+// tipo: al crearla desde el formulario ("Crear una cuenta"), sale puesta solo la opción que hace falta
+function abrirCuenta(id = null, tipo = null) {
     editandoCuenta = id;
     const cuenta = cuentaPorId(id);
     $('cuenta-nombre').value = cuenta ? cuenta.nombre : '';
     $('cuenta-saldo').value = cuenta ? saldoActual(cuenta) : '';
     $('titulo-modal-cuenta').textContent = cuenta ? 'Editar cuenta' : 'Nueva cuenta';
     $('btn-eliminar-cuenta').classList.toggle('oculto', !cuenta);
+    const usos = tipo ? { gastos: tipo !== 'inversion', inversiones: tipo === 'inversion' } : usosCuenta(cuenta || {});
+    $('cuenta-para-gastos').checked = usos.gastos;
+    $('cuenta-para-inversiones').checked = usos.inversiones;
+    pintarMovimientosCuenta(cuenta);
     ayudas.abrirModal(modalCuenta);
     setTimeout(() => $(cuenta ? 'cuenta-saldo' : 'cuenta-nombre').focus(), 150);
 }
@@ -872,20 +885,88 @@ function guardarCuenta(evento) {
     const nombre = $('cuenta-nombre').value.trim();
     const saldo = leerImporte($('cuenta-saldo').value);
     if (!nombre || !isFinite(saldo)) return;
+    const paraGastos = $('cuenta-para-gastos').checked;
+    const paraInversiones = $('cuenta-para-inversiones').checked;
+    if (!paraGastos && !paraInversiones) return;
     // Si se cambia el saldo (o es una cuenta nueva), lo escrito es el nuevo saldo inicial, con fecha de hoy
     const existente = cuentaPorId(editandoCuenta);
+    let nuevaCreada = null;
     if (existente) {
         existente.nombre = nombre;
+        existente.paraGastos = paraGastos;
+        existente.paraInversiones = paraInversiones;
         if (Math.abs(redondear(saldo) - saldoActual(existente)) >= 0.005 || !tieneSaldoInicial(existente)) fijarSaldo(existente, saldo);
     } else {
-        const nueva = { id: nuevoId(), nombre };
+        const nueva = { id: nuevoId(), nombre, paraGastos, paraInversiones };
         fijarSaldo(nueva, saldo);
         cuentas.push(nueva);
+        nuevaCreada = nueva.id;
     }
     guardarTodo();
     ayudas.cerrarModal(modalCuenta);
     renderizarResumen();
     ayudas.mostrarToast('Cuenta guardada');
+    if (nuevaCreada) document.dispatchEvent(new CustomEvent('app:cuenta-creada', { detail: { id: nuevaCreada } }));
+}
+
+// Al menos una de las dos opciones: si se apaga la última, se vuelve a encender la otra
+function cambiarUsoCuenta(e) {
+    const g = $('cuenta-para-gastos'), i = $('cuenta-para-inversiones');
+    if (!g.checked && !i.checked) {
+        (e.target === g ? i : g).checked = true;
+        ayudas.mostrarToast('La cuenta tiene que aparecer en algún sitio', { arriba: true });
+    }
+}
+
+// Últimos movimientos de la cuenta: gastos, ingresos, inversiones y traspasos (los más recientes primero)
+let movimientosCuentaPintados = [];
+
+function pintarMovimientosCuenta(cuenta) {
+    const bloque = $('cuenta-movimientos-bloque');
+    bloque.classList.toggle('oculto', !cuenta);
+    if (!cuenta) return;
+    const lista = [];
+    obtenerMovimientos().forEach((m, indice) => {
+        if (m && m.cuentaId === cuenta.id) lista.push({ fecha: m.fecha || '', indice, m });
+    });
+    traspasosDeCuenta(cuenta.id).forEach(t => lista.push({ fecha: t.fecha, traspaso: t }));
+    lista.sort((x, y) => (y.fecha > x.fecha ? 1 : y.fecha < x.fecha ? -1 : 0));
+    movimientosCuentaPintados = lista.slice(0, 15);
+    if (!movimientosCuentaPintados.length) {
+        $('cuenta-movimientos').innerHTML = '<p class="texto-ayuda">Aún no hay movimientos en esta cuenta.</p>';
+        return;
+    }
+    $('cuenta-movimientos').innerHTML = movimientosCuentaPintados.map((x, i) => {
+        const cuando = x.fecha ? etiquetaDia(x.fecha, true) : '';
+        let icono, titulo, detalle, importe;
+        if (x.traspaso) {
+            const t = x.traspaso, sale = t.desde === cuenta.id;
+            icono = '⇄';
+            titulo = sale ? `a ${nombreCuenta(t.a)}` : `desde ${nombreCuenta(t.desde)}`;
+            detalle = ['Traspaso', t.nota].filter(Boolean).join(' · ');
+            importe = sale ? -t.importe : t.importe;
+        } else {
+            const m = x.m, ingreso = m.tipo === 'ingreso';
+            icono = ingreso ? '+' : m.tipo === 'inversion' ? '↗' : '−';
+            titulo = m.concepto || m.categoria || (m.tipo === 'inversion' ? 'Inversión' : ingreso ? 'Ingreso' : 'Gasto');
+            detalle = [m.tipo === 'inversion' ? 'Inversión' : m.categoria !== titulo ? m.categoria : '', m.divididoId ? 'tu parte' : ''].filter(Boolean).join(' · ');
+            importe = (ingreso ? 1 : -1) * numero(m.cantidad);
+        }
+        return `<button type="button" class="cuenta-mov${x.traspaso ? ' es-traspaso' : ''}" data-mov-cuenta="${i}">
+            <span class="cuenta-mov-icono" aria-hidden="true">${icono}</span>
+            <span class="r-fila-nombre"><b>${escaparHTML(titulo)}</b><small>${escaparHTML([cuando, detalle].filter(Boolean).join(' · '))}</small></span>
+            <b class="cuenta-mov-importe${importe > 0 ? ' positivo' : ''}">${importe > 0 ? '+' : ''}${euros(importe)}</b>
+        </button>`;
+    }).join('');
+}
+
+function tocarMovimientoCuenta(e) {
+    const boton = e.target.closest('[data-mov-cuenta]');
+    const x = boton && movimientosCuentaPintados[Number(boton.getAttribute('data-mov-cuenta'))];
+    if (!x) return;
+    ayudas.cerrarModal(modalCuenta);
+    if (x.traspaso) abrirTraspaso({ editandoId: x.traspaso.id });
+    else ayudas.abrirFormularioGasto({ indice: x.indice });
 }
 
 function abrirObjetivo(id = null) {
@@ -1180,6 +1261,11 @@ export function iniciarResumen(funcionesAyuda) {
 
     // Cuentas y objetivos
     $('btn-nueva-cuenta').addEventListener('click', () => abrirCuenta());
+    $('btn-traspasar-cuentas').addEventListener('click', () => abrirTraspaso());
+    document.addEventListener('app:crear-cuenta', e => abrirCuenta(null, e.detail && e.detail.tipo));
+    $('cuenta-para-gastos').addEventListener('change', cambiarUsoCuenta);
+    $('cuenta-para-inversiones').addEventListener('change', cambiarUsoCuenta);
+    $('cuenta-movimientos').addEventListener('click', tocarMovimientoCuenta);
     $('btn-nuevo-objetivo').addEventListener('click', () => abrirObjetivo());
     $('formulario-cuenta').addEventListener('submit', guardarCuenta);
     $('formulario-objetivo').addEventListener('submit', guardarObjetivo);

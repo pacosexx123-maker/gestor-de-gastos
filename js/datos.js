@@ -13,7 +13,8 @@ const CLAVES = {
     historicoValor: 'historicoValor',
     reglas: 'reglasCategorias',
     grupos: 'grupos',
-    divididos: 'divididos'
+    divididos: 'divididos',
+    traspasos: 'traspasos'
 };
 
 const POR_DEFECTO = {
@@ -34,7 +35,9 @@ const POR_DEFECTO = {
     // Grupos de gasto y a qué grupo va cada categoría (grupos.js crea los de siempre la primera vez)
     grupos: {},
     // Gastos divididos: lo que te deben de los gastos que pagaste por varios (divididos.js)
-    divididos: {}
+    divididos: {},
+    // Traspasos entre cuentas: [{ id, desde, a, importe, fecha, nota? }] (traspasos.js). No son gasto ni ingreso.
+    traspasos: []
 };
 
 function copia(valor) {
@@ -68,6 +71,13 @@ export function guardarTexto(clave, texto) {
 export function guardarDato(nombre, valor) {
     return guardarTexto(CLAVES[nombre], JSON.stringify(valor));
 }
+
+// Dónde aparece cada cuenta al añadir: "Gastos e ingresos" e "Inversiones". Las cuentas de antes no tienen
+// estas opciones y valen para las dos (no se ocultan). Los traspasos usan siempre todas las cuentas.
+export function usosCuenta(c) {
+    return { gastos: !!c && c.paraGastos !== false, inversiones: !!c && c.paraInversiones !== false };
+}
+export const valeParaTipo = (c, tipo) => (tipo === 'inversion' ? usosCuenta(c).inversiones : usosCuenta(c).gastos);
 
 export function nuevoId() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

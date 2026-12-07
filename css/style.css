@@ -4278,3 +4278,70 @@ body.reordenando { overscroll-behavior: none; }
 .td-mensaje small { font-size: 13px; font-weight: 600; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
 @keyframes tdMensaje { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .td-mensaje { animation: none; } }
+
+/* --- Traspasos entre cuentas y dónde aparece cada cuenta --- */
+.r-titulo-acciones { display: inline-flex; align-items: center; gap: 4px 14px; margin-left: auto; }
+.panel-traspaso .tr-importe { margin: 0 0 8px; min-height: 60px; font-size: 52px; }
+.tr-importe.vacio #tr-cifra { color: var(--texto-terciario); }
+.tr-atajos, .tr-fechas { position: relative; display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+.tr-atajos::-webkit-scrollbar, .tr-fechas::-webkit-scrollbar { display: none; }
+.tr-atajos { justify-content: center; }
+.tr-atajos button, .tr-fechas button {
+    flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-principal);
+    font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+.tr-atajos button[aria-pressed="true"], .tr-fechas button[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); }
+.tr-cuentas { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 12px; }
+.tr-caja {
+    position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 76px; margin: 0;
+    padding: 10px 14px; border: 1px solid var(--borde); border-radius: 20px; background: var(--superficie-2); cursor: pointer;
+}
+.tr-caja:focus-within { border-color: var(--acento); }
+.tr-caja small { font-size: 12px; font-weight: 700; color: var(--texto-secundario); }
+.tr-caja b { font-size: 15px; font-weight: 800; color: var(--texto-principal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-saldo { font-size: 12.5px; font-weight: 600; color: var(--texto-secundario); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tr-caja select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.tr-intercambiar {
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+    border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto-principal); cursor: pointer;
+    transition: transform 0.25s ease;
+}
+.tr-intercambiar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tr-intercambiar:active { transform: rotate(180deg); }
+.tr-nota {
+    display: block; width: 100%; min-height: 44px; margin-bottom: 12px; padding: 0 14px;
+    border: 1px solid var(--borde); border-radius: 16px; background: var(--superficie); color: var(--texto-principal);
+    font-family: inherit; font-size: 16px;
+}
+.tr-nota::placeholder { color: var(--texto-terciario); }
+.panel-traspaso .tr-teclado button { height: 50px; }
+.panel-traspaso #tr-aviso { margin-top: -4px; }
+@media (max-height: 700px) {
+    .panel-traspaso .tr-importe { font-size: 44px; min-height: 52px; }
+    .panel-traspaso .tr-teclado { gap: 6px; }
+    .panel-traspaso .tr-teclado button { height: 44px; }
+    .tr-caja { min-height: 68px; padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .tr-intercambiar { transition: none; } .tr-intercambiar:active { transform: none; } }
+
+.cuenta-usos { margin: 4px 0 16px; }
+.cuenta-usos .grupo-limite-tarjeta { margin-bottom: 8px; }
+.cuenta-usos .grupo-limite-cabecera + .grupo-limite-cabecera { margin-top: 12px; }
+.cuenta-movimientos-bloque { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--borde); }
+.cuenta-movimientos { display: flex; flex-direction: column; gap: 2px; }
+.cuenta-mov {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 6px;
+    border: 0; border-radius: 14px; background: none; color: var(--texto-principal); font-family: inherit; text-align: left; cursor: pointer;
+}
+.cuenta-mov:active { background: var(--superficie-2); }
+.cuenta-mov .r-fila-nombre { flex: 1; font-size: 14px; }
+.cuenta-mov .r-fila-nombre b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuenta-mov-icono {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--superficie-2); color: var(--texto-secundario); font-size: 16px; font-weight: 800;
+}
+.cuenta-mov.es-traspaso .cuenta-mov-icono { background: var(--tono-suave); color: var(--texto-principal); }
+.cuenta-mov-importe { flex: none; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cuenta-mov-importe.positivo { color: var(--acento); }
+.mf-crear-cuenta { display: block; margin: 6px auto 0; }
