@@ -9,18 +9,19 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=75';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=75';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=75';
-import { pedirCategoriaNueva } from './grupos.js?v=75';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=75';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=75';
-import { iconoCategoria } from './iconos-categoria.js?v=75';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=75';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=76';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=76';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=76';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=76';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=76';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=76';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=76';
+import { iconoCategoria } from './iconos-categoria.js?v=76';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=76';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=75';
+} from './divididos.js?v=76';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -240,6 +241,17 @@ function pintarDivision() {
     boton.setAttribute('aria-label', `Gasto dividido entre ${division.personas}: tu parte ${euros(tuParte)}, te deben ${euros(teDeben)}. Cambiar el reparto`);
 }
 
+// Cuenta con saldo independiente: el movimiento va a su grupo y no cuenta en lo general
+function pintarAvisoIndependiente(cuenta) {
+    const aviso = $('mf-aviso-independiente');
+    const grupo = esCuentaIndependiente(cuenta) ? grupoDeCuenta(cuenta.id) : null;
+    const texto = esCuentaIndependiente(cuenta)
+        ? `Va al grupo ${grupo ? grupo.nombre : cuenta.nombre} · no cuenta en tus ${estado.tipo === 'ingreso' ? 'ingresos' : 'gastos'} generales`
+        : '';
+    aviso.textContent = texto;
+    aviso.classList.toggle('oculto', !texto);
+}
+
 // Aviso discreto (no bloquea): un gasto o inversión que deja la cuenta elegida por debajo de 0
 function pintarAvisoSaldo() {
     const aviso = $('mf-aviso-saldo');
@@ -371,6 +383,7 @@ function pintarOpciones() {
     };
     opcion('mf-op-cuenta', cuenta ? cuenta.nombre : 'Sin cuenta', estado.cuentaId !== cuentaPorDefecto(estado.tipo));
     pintarAvisoSaldo();
+    pintarAvisoIndependiente(cuenta);
     opcion('mf-op-fecha', textoFecha(estado.fecha), estado.fecha !== obtenerFechaHoy());
     const editando = indiceEditando !== null;
     const recurrente = editando && !!ayudas.obtenerMovimientos()[indiceEditando].recurrenteId;

@@ -12,13 +12,20 @@
 // Los grupos, los límites y los avisos se calculan sobre el gasto personal (sin apartados), como el resto de la app.
 // Una tarjeta combinada solo suma el gasto de sus grupos (un grupo puede estar en varias): no cambia ni los grupos
 // ni las categorías. Las copias anteriores no traen combinadas ni orden: se restauran sin ellas.
+//
+// Grupos de cuentas independientes (cuentas-independientes.js): uno por cada cuenta con "Saldo independiente",
+// con cuenta: id de la cuenta. Se crean, renombran y quitan solos con la cuenta (sincronizarGruposDeCuentas).
+// Todos los movimientos de la cuenta van a su grupo. No tienen categorías, no entran en las combinadas ni en
+// lo general (obtenerGrupos solo da los generales); sí tienen color, límite, aviso del 80 % y orden.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=75';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=75';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=75';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=76';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=76';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=76';
+import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=76';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
+export const ICONO_CARTERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></svg>';
 const ID_DIA = 'dia';
 
 const GRUPOS_INICIALES = [
@@ -82,12 +89,14 @@ function limpiar(valor, categoriasGasto) {
         .map((g, i) => ({
             id: String(g.id), nombre: String(g.nombre), color: /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : COLORES_GRUPO[i % COLORES_GRUPO.length],
             limite: Number(g.limite) > 0 ? Number(g.limite) : null, limiteDesde: typeof g.limiteDesde === 'string' ? g.limiteDesde : '',
-            orden: Number.isFinite(Number(g.orden)) ? Number(g.orden) : i
+            orden: Number.isFinite(Number(g.orden)) ? Number(g.orden) : i,
+            ...(g.cuenta ? { cuenta: String(g.cuenta) } : {})
         }))
         .sort((a, b) => a.orden - b.orden);
     if (!lista.length) return gruposPorDefecto(categoriasGasto);
     lista.forEach((g, i) => { g.orden = i; });
-    const ids = new Set(lista.map(g => g.id));
+    // Los grupos de cuentas no tienen categorías ni entran en las combinadas
+    const ids = new Set(lista.filter(g => !g.cuenta).map(g => g.id));
     const categorias = {};
     Object.entries(valor.categorias && typeof valor.categorias === 'object' ? valor.categorias : {}).forEach(([c, id]) => { if (ids.has(id)) categorias[c] = id; });
     const combinadas = limpiarCombinadas(valor.combinadas, ids);
@@ -111,8 +120,63 @@ function guardar() {
 
 // --- CONSULTAS ---
 
+// Los grupos generales (sin los de cuentas independientes)
 export function obtenerGrupos() {
-    return datos.lista;
+    return datos.lista.filter(g => !g.cuenta);
+}
+
+export function gruposDeCuentas() {
+    return datos.lista.filter(g => g.cuenta);
+}
+
+export const esGrupoDeCuenta = id => !!(grupoPorId(id) || {}).cuenta;
+export const grupoDeCuenta = cuentaId => datos.lista.find(g => g.cuenta === cuentaId) || null;
+
+// Crea, renombra o quita los grupos de las cuentas independientes para que sean uno por cuenta, con su nombre.
+// Devuelve si ha cambiado algo.
+export function sincronizarGruposDeCuentas() {
+    const cuentas = cuentasIndependientes();
+    const ids = new Set(cuentas.map(c => c.id));
+    let cambiado = false;
+    const sobran = datos.lista.filter(g => g.cuenta && !ids.has(g.cuenta)).map(g => g.id);
+    if (sobran.length) {
+        datos.lista = datos.lista.filter(g => !sobran.includes(g.id));
+        datos.orden = datos.orden.filter(id => !sobran.includes(id));
+        cambiado = true;
+    }
+    cuentas.forEach(c => {
+        const g = grupoDeCuenta(c.id);
+        if (g) {
+            if (g.nombre !== c.nombre) { g.nombre = c.nombre; cambiado = true; }
+            return;
+        }
+        const usados = new Set(datos.lista.map(x => x.color));
+        const color = COLORES_GRUPO.find(x => !usados.has(x)) || COLORES_GRUPO[datos.lista.length % COLORES_GRUPO.length];
+        const nuevo = { id: `cuenta-${c.id}`, nombre: c.nombre, color, limite: null, limiteDesde: '', orden: datos.lista.length, cuenta: c.id };
+        datos.lista.push(nuevo);
+        datos.orden.push(nuevo.id);
+        cambiado = true;
+    });
+    if (cambiado) {
+        datos.lista.forEach((g, i) => { g.orden = i; });
+        guardar();
+        if (!pantalla.classList.contains('oculto')) renderizarPantallaGrupos();
+    }
+    return cambiado;
+}
+
+// Antes de quitar el grupo de una cuenta (al eliminarla o pasarla a dinero general): cómo volver a ponerlo igual
+export function copiaGrupoDeCuenta(cuentaId) {
+    const g = grupoDeCuenta(cuentaId);
+    if (!g) return () => {};
+    const grupo = { ...g }, posicionLista = datos.lista.indexOf(g), posicionOrden = datos.orden.indexOf(g.id);
+    return () => {
+        if (grupoDeCuenta(cuentaId)) return;
+        datos.lista.splice(Math.min(posicionLista, datos.lista.length), 0, grupo);
+        datos.lista.forEach((x, i) => { x.orden = i; });
+        datos.orden.splice(posicionOrden < 0 ? datos.orden.length : Math.min(posicionOrden, datos.orden.length), 0, grupo.id);
+        guardar();
+    };
 }
 
 export function grupoPorId(id) {
@@ -150,7 +214,7 @@ export const formulaCombinada = c => gruposDeCombinada(c).map(g => g.nombre).joi
 
 // Lo gastado por una tarjeta (grupo o combinada) en unos periodos. porGrupo: gastoPorGrupo ya calculado (opcional)
 export function gastoDeTarjeta(tarjeta, movimientos, meses, porGrupo = null) {
-    const totales = porGrupo || gastoPorGrupo(movimientos, meses);
+    const totales = porGrupo || gastoPorGrupo(movimientos, meses, !!(tarjeta && tarjeta.cuenta));
     if (tarjeta && Array.isArray(tarjeta.grupos)) return tarjeta.grupos.reduce((s, id) => s + (totales[id] || 0), 0);
     return tarjeta ? totales[tarjeta.id] || 0 : 0;
 }
@@ -159,7 +223,7 @@ export function gastoDeTarjeta(tarjeta, movimientos, meses, porGrupo = null) {
 export function tarjetasEnOrden() {
     return datos.orden.map(id => {
         const g = grupoPorId(id);
-        if (g) return { tipo: 'grupo', tarjeta: g };
+        if (g) return { tipo: g.cuenta ? 'cuenta' : 'grupo', tarjeta: g };
         const c = combinadaPorId(id);
         return c && !c.destacar ? { tipo: 'combinada', tarjeta: c } : null;
     }).filter(Boolean);
@@ -204,15 +268,15 @@ export function eliminarCombinada(id) {
     return () => { datos.combinadas = antes.combinadas; datos.orden = antes.orden; guardar(); };
 }
 
-const grupoPorDefecto = () => (grupoPorId(ID_DIA) || datos.lista.find(g => g.id !== ID_INVERSION) || datos.lista[0]).id;
+const grupoPorDefecto = () => (grupoPorId(ID_DIA) || obtenerGrupos().find(g => g.id !== ID_INVERSION) || obtenerGrupos()[0] || datos.lista[0]).id;
 
 export function grupoDeCategoria(categoria) {
     const id = datos.categorias[categoria];
-    return id && grupoPorId(id) ? id : grupoPorDefecto();
+    return id && grupoPorId(id) && !esGrupoDeCuenta(id) ? id : grupoPorDefecto();
 }
 
 export function asignarGrupo(categoria, id) {
-    if (!categoria || !grupoPorId(id)) return;
+    if (!categoria || !grupoPorId(id) || esGrupoDeCuenta(id)) return;
     datos.categorias[categoria] = id;
     guardar();
 }
@@ -232,20 +296,26 @@ export function quitarCategoriaDeGrupos(categoria) {
     guardar();
 }
 
-// Gasto personal: sin apartado y que no sea ingreso (gastos e inversiones)
-export const esSalidaPersonal = m => !m.apartado && m.tipo !== 'ingreso';
+// Gasto personal general: sin apartado, que no sea de una cuenta independiente y que no sea ingreso
+export const esSalidaPersonal = m => esPersonal(m) && m.tipo !== 'ingreso';
 
+// El grupo de un movimiento: el de su cuenta independiente (lo decide la cuenta) o el de su categoría
 export function grupoDeMovimiento(m) {
+    const cuenta = cuentaIndependienteDe(m);
+    const deCuenta = cuenta && grupoDeCuenta(cuenta.id);
+    if (deCuenta) return deCuenta.id;
     if (m.tipo === 'inversion') return grupoPorId(ID_INVERSION) ? ID_INVERSION : grupoPorDefecto();
     return grupoDeCategoria(m.categoria || 'Otros');
 }
 
-// { idGrupo: total } de las salidas personales de los periodos dados (claves 'AAAA-MM' de periodos.js)
-export function gastoPorGrupo(movimientos, meses) {
+// { idGrupo: total } de las salidas personales de los periodos dados (claves 'AAAA-MM' de periodos.js).
+// Solo los grupos generales; conCuentas: también los de las cuentas independientes (lo que sale de ellas).
+export function gastoPorGrupo(movimientos, meses, conCuentas = false) {
     const elegidos = new Set(meses);
     const totales = {};
     movimientos.forEach(m => {
-        if (!esSalidaPersonal(m) || !elegidos.has(periodoDeFecha(m.fecha))) return;
+        const vale = esSalidaPersonal(m) || (conCuentas && m.tipo !== 'ingreso' && !!cuentaIndependienteDe(m) && !!grupoDeCuenta(cuentaIndependienteDe(m).id));
+        if (!vale || !elegidos.has(periodoDeFecha(m.fecha))) return;
         const id = grupoDeMovimiento(m);
         totales[id] = (totales[id] || 0) + (parseFloat(m.cantidad) || 0);
     });
@@ -302,7 +372,7 @@ export function comprobarAvisosGrupos() {
     const mes = periodoActual();
     const movimientos = ayudas.obtenerMovimientos();
     const avisados = leerAvisos(mes);
-    const gastado = gastoPorGrupo(movimientos, [mes]);
+    const gastado = gastoPorGrupo(movimientos, [mes], true); // también los grupos de cuentas independientes
     const mensajes = [];
     [...datos.lista, ...datos.combinadas].forEach(g => {
         const limite = limiteDelMes(g, mes, movimientos);
@@ -358,7 +428,7 @@ export function renderizarPantallaGrupos() {
     if (!listaPantalla) return;
     if (pintarExtra) pintarExtra();
     pintarTextosPeriodo();
-    listaPantalla.innerHTML = datos.lista.map((g, i) => {
+    listaPantalla.innerHTML = obtenerGrupos().map((g, i) => {
         const categorias = g.id === ID_INVERSION && !categoriasDeGrupo(g.id).length ? ['Movimientos de inversión'] : categoriasDeGrupo(g.id);
         return `<div class="grupo-fila" data-grupo="${escaparHTML(g.id)}" data-indice="${i}">
             <button type="button" class="grupo-asa" aria-label="Mover ${escaparHTML(g.nombre)} (usa las flechas arriba y abajo)" title="Arrastra para cambiar el orden">${ICONO_ASA}</button>
@@ -369,6 +439,16 @@ export function renderizarPantallaGrupos() {
             </button>
         </div>`;
     }).join('');
+    // Grupos de cuentas independientes: se gestionan desde la cuenta (aquí, color y límite)
+    const deCuentas = gruposDeCuentas();
+    $('grupos-cuentas-bloque').classList.toggle('oculto', !deCuentas.length);
+    $('lista-grupos-cuentas').innerHTML = deCuentas.map(g => `<div class="grupo-fila grupo-fila-cuenta">
+            <button type="button" class="grupo-abrir" data-editar-grupo="${escaparHTML(g.id)}">
+                <span class="grupo-color grupo-color-cuenta" style="--color-grupo:${g.color}" aria-hidden="true">${ICONO_CARTERA}</span>
+                <span class="grupo-texto"><b>${escaparHTML(g.nombre)}</b><small>Todos los movimientos de la cuenta</small></span>
+                <span class="grupo-limite${g.limite > 0 ? '' : ' sin-limite'}">${textoLimite(g)}</span>
+            </button>
+        </div>`).join('');
     $('check-aviso-grupos').checked = datos.aviso80;
     pantalla.querySelectorAll('[data-grupo-sobrante] button').forEach(b => {
         const activo = b.getAttribute('data-valor') === datos.sobrante;
@@ -382,14 +462,18 @@ export function resumenGruposAjustes() {
     return `${datos.lista.length} grupos${conLimite ? ` · ${conLimite} con límite` : ''}`;
 }
 
+// Ordena los grupos generales (los de cuentas se quedan en su sitio)
 function cambiarOrden(desde, hasta) {
-    if (desde === hasta || hasta < 0 || hasta >= datos.lista.length) return false;
-    const [grupo] = datos.lista.splice(desde, 1);
-    datos.lista.splice(hasta, 0, grupo);
+    const generales = obtenerGrupos();
+    if (desde === hasta || hasta < 0 || hasta >= generales.length) return false;
+    const [grupo] = generales.splice(desde, 1);
+    generales.splice(hasta, 0, grupo);
+    let k = 0;
+    datos.lista = datos.lista.map(g => (g.cuenta ? g : generales[k++]));
     datos.lista.forEach((g, i) => { g.orden = i; });
     // En la vista Grupos de Gastos, los grupos ocupan los mismos huecos en su nuevo orden (las combinadas no se mueven)
     let n = 0;
-    datos.orden = datos.orden.map(id => (grupoPorId(id) ? datos.lista[n++].id : id));
+    datos.orden = datos.orden.map(id => (grupoPorId(id) && !esGrupoDeCuenta(id) ? generales[n++].id : id));
     guardar();
     renderizarPantallaGrupos();
     ayudas.alCambiar();
@@ -460,8 +544,13 @@ function abrirGrupo(id = null) {
         propias: new Set(g ? categoriasDeGrupo(g.id) : []),
         borrando: false
     };
+    edicion.cuenta = !!(g && g.cuenta);
     $('titulo-modal-grupo').textContent = g ? 'Editar grupo' : 'Nuevo grupo';
     $('grupo-nombre').value = edicion.nombre;
+    // El de una cuenta independiente lleva el nombre de la cuenta y todos sus movimientos: sin categorías ni eliminar
+    $('grupo-nombre').readOnly = edicion.cuenta;
+    $('grupo-bloque-categorias').classList.toggle('oculto', edicion.cuenta);
+    $('grupo-nota-cuenta').classList.toggle('oculto', !edicion.cuenta);
     $('grupo-limite-otro').value = edicion.otro ? String(edicion.limite).replace('.', ',') : '';
     pintarPanel();
     ayudas.abrirModal(modalGrupo);
@@ -491,12 +580,12 @@ function pintarPanel() {
         </button>`;
     }).join('') || '<p class="texto-ayuda">Aún no tienes categorías de gasto.</p>';
 
-    const puedeBorrar = edicion.id && datos.lista.length > 1 && edicion.id !== ID_INVERSION;
+    const puedeBorrar = edicion.id && !edicion.cuenta && obtenerGrupos().length > 1 && edicion.id !== ID_INVERSION;
     $('btn-eliminar-grupo').classList.toggle('oculto', !puedeBorrar || edicion.borrando);
     $('grupo-borrar').classList.toggle('oculto', !edicion.borrando);
     if (edicion.borrando) {
-        const otros = datos.lista.filter(g => g.id !== edicion.id && g.id !== ID_INVERSION);
-        const destinos = otros.length ? otros : datos.lista.filter(g => g.id !== edicion.id);
+        const otros = obtenerGrupos().filter(g => g.id !== edicion.id && g.id !== ID_INVERSION);
+        const destinos = otros.length ? otros : obtenerGrupos().filter(g => g.id !== edicion.id);
         $('grupo-borrar-destinos').innerHTML = destinos.map(g =>
             `<button type="button" class="grupo-pildora" data-destino="${escaparHTML(g.id)}"><span class="chip-punto" style="background:${g.color}"></span><span>${escaparHTML(g.nombre)}</span></button>`).join('');
     }
@@ -531,8 +620,8 @@ function guardarGrupo() {
         datos.orden.push(grupo.id);
     }
     if ((limite || null) !== (grupo.limite || null)) grupo.limiteDesde = limite ? mes : '';
-    Object.assign(grupo, { nombre, color: edicion.color, limite: limite || null });
-    edicion.categorias.forEach(c => { datos.categorias[c] = grupo.id; });
+    Object.assign(grupo, { nombre: grupo.cuenta ? grupo.nombre : nombre, color: edicion.color, limite: limite || null });
+    if (!grupo.cuenta) edicion.categorias.forEach(c => { datos.categorias[c] = grupo.id; });
     guardar();
     try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
     ayudas.cerrarModal(modalGrupo);
@@ -544,7 +633,7 @@ function guardarGrupo() {
 function eliminarGrupo(destino) {
     const id = edicion.id;
     const indice = datos.lista.findIndex(g => g.id === id);
-    if (indice < 0 || datos.lista.length <= 1) return;
+    if (indice < 0 || datos.lista[indice].cuenta || obtenerGrupos().length <= 1) return;
     const nombre = datos.lista[indice].nombre;
     const antes = JSON.parse(JSON.stringify(datos));
     Object.keys(datos.categorias).forEach(c => { if (datos.categorias[c] === id) datos.categorias[c] = destino; });
@@ -589,7 +678,7 @@ export function pedirCategoriaNueva(tipo) {
 }
 
 function pintarGruposNuevaCategoria() {
-    $('nueva-categoria-grupos').innerHTML = datos.lista.map(g => {
+    $('nueva-categoria-grupos').innerHTML = obtenerGrupos().map(g => {
         const activo = g.id === grupoNuevaCategoria;
         return `<button type="button" class="grupo-pildora${activo ? ' activo' : ''}" data-grupo-nueva="${escaparHTML(g.id)}" aria-pressed="${activo}"><span class="chip-punto" style="background:${g.color}"></span><span>${escaparHTML(g.nombre)}</span></button>`;
     }).join('');
@@ -613,6 +702,7 @@ function guardarCategoriaNueva() {
 
 export function iniciarGrupos(funcionesAyuda) {
     ayudas = funcionesAyuda;
+    sincronizarGruposDeCuentas(); // por si las cuentas cambiaron fuera (p. ej. al restaurar una copia)
     // Al cambiar de periodo (mes natural o nómina), los avisos del 80 % empiezan de nuevo y los textos cambian
     alCambiarPeriodos(antes => {
         if (antes && antes.modo) { try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ } }
@@ -622,10 +712,10 @@ export function iniciarGrupos(funcionesAyuda) {
     renderizarPantallaGrupos();
     conectarArrastre();
 
-    listaPantalla.addEventListener('click', e => {
+    [listaPantalla, $('lista-grupos-cuentas')].forEach(lista => lista.addEventListener('click', e => {
         const boton = e.target.closest('[data-editar-grupo]');
         if (boton) abrirGrupo(boton.getAttribute('data-editar-grupo'));
-    });
+    }));
     $('btn-nuevo-grupo').addEventListener('click', () => abrirGrupo(null));
     $('check-aviso-grupos').addEventListener('change', e => {
         datos.aviso80 = e.target.checked;

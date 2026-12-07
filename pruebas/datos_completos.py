@@ -12,7 +12,16 @@ js("""(() => {
   const c = JSON.parse(localStorage.getItem('cuentas'));
   c.push({ id: 'c2', nombre: 'MyInvestor', saldoInicial: 500, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 500, fecha: '2026-07-01', paraGastos: false, paraInversiones: true });
   c[0].paraInversiones = false;
+  // Cuenta con saldo independiente (tarjeta restaurante) con su grupo, límite, una recarga y un gasto
+  c.push({ id: 'c3', nombre: 'Tarjeta restaurante', saldoInicial: 0, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 0, fecha: '2026-07-01', paraGastos: true, paraInversiones: false, uso: 'independiente' });
   localStorage.setItem('cuentas', JSON.stringify(c));
+  g.lista.push({ id: 'cuenta-c3', nombre: 'Tarjeta restaurante', color: '#b88a1e', limite: 150, limiteDesde: '2026-10', orden: g.lista.length, cuenta: 'c3' });
+  g.orden.splice(1, 0, 'cuenta-c3');
+  localStorage.setItem('grupos', JSON.stringify(g));
+  const m = JSON.parse(localStorage.getItem('gastos'));
+  m.push({ fecha: '2026-12-01', tipo: 'ingreso', cantidad: 220, categoria: 'Otros', concepto: 'Recarga empresa', cuentaId: 'c3' },
+         { fecha: '2026-12-03', tipo: 'gasto', cantidad: 45, categoria: 'Comida', concepto: 'Menú', cuentaId: 'c3' });
+  localStorage.setItem('gastos', JSON.stringify(m));
   localStorage.setItem('traspasos', JSON.stringify([{ id: 't1', desde: 'c1', a: 'c2', importe: 200, fecha: '2026-11-15', nota: 'Al bróker' }]));
   const cat = JSON.parse(localStorage.getItem('categorias')); cat.subcategorias = { Comida: ['Súper', 'Restaurante'] }; localStorage.setItem('categorias', JSON.stringify(cat));
   localStorage.setItem('recurrentes', JSON.stringify([{ id: 'r1', ambito: 'gasto', datos: { tipo: 'gasto', concepto: 'Netflix', cantidad: 12, categoria: 'Ocio' }, dia: 15, ultimoMes: '2026-11', activo: true },

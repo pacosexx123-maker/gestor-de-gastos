@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=75">
-    <link rel="manifest" href="manifest.json?v=75">
+    <link rel="stylesheet" href="css/style.css?v=76">
+    <link rel="manifest" href="manifest.json?v=76">
 </head>
 <body>
 
@@ -650,6 +650,13 @@
                 <div id="lista-grupos" class="lista-grupos"></div>
             </section>
             <button type="button" id="btn-nuevo-grupo" class="grupos-nuevo">+ Nuevo grupo</button>
+            <div id="grupos-cuentas-bloque" class="oculto">
+                <h2 class="titulo-ajustes titulo-combinadas">Grupos de cuentas independientes</h2>
+                <p class="grupos-ayuda">Se crean y se eliminan desde la cuenta. Puedes cambiar su color y su límite; el orden, en Gastos &gt; Grupos.</p>
+                <section class="tarjeta tarjeta-ajustes grupos-tarjeta">
+                    <div id="lista-grupos-cuentas" class="lista-grupos"></div>
+                </section>
+            </div>
             <h2 class="titulo-ajustes titulo-combinadas">Tarjetas combinadas</h2>
             <section class="tarjeta tarjeta-ajustes grupos-tarjeta">
                 <div id="lista-combinadas" class="lista-combinadas"></div>
@@ -1093,6 +1100,7 @@
                     </button>
                 </div>
                 <p id="mf-aviso-saldo" class="mf-aviso-saldo oculto" aria-live="polite"></p>
+                <p id="mf-aviso-independiente" class="mf-aviso-independiente oculto" aria-live="polite"></p>
                 <div id="mf-nota-grupo" class="mf-nota oculto">
                     <textarea id="mf-nota" rows="2" maxlength="500" placeholder="Detalles que quieras recordar" aria-label="Nota"></textarea>
                 </div>
@@ -1207,9 +1215,12 @@
                         </div>
                     </div>
                 </div>
-                <span class="grupo-etiqueta">Categorías de este grupo</span>
-                <div id="grupo-categorias" class="grupo-pildoras"></div>
-                <p class="grupo-nota">Si eliges una categoría que está en otro grupo, se moverá a este.</p>
+                <div id="grupo-bloque-categorias">
+                    <span class="grupo-etiqueta">Categorías de este grupo</span>
+                    <div id="grupo-categorias" class="grupo-pildoras"></div>
+                    <p class="grupo-nota">Si eliges una categoría que está en otro grupo, se moverá a este.</p>
+                </div>
+                <p id="grupo-nota-cuenta" class="grupo-nota oculto">Es el grupo de una cuenta con saldo independiente: van a él todos sus movimientos, sea cual sea la categoría. Su nombre es el de la cuenta y se elimina desde la cuenta.</p>
                 <div id="grupo-borrar" class="grupo-borrar oculto">
                     <b>¿A qué grupo pasan sus categorías?</b>
                     <div id="grupo-borrar-destinos" class="grupo-pildoras"></div>
@@ -1693,6 +1704,14 @@
                     </div>
                     <p id="cuenta-usos-ayuda" class="texto-ayuda texto-ayuda-form">En los traspasos salen siempre todas las cuentas.</p>
                 </div>
+                <div class="cuenta-uso-dinero">
+                    <span class="grupo-etiqueta" id="etiqueta-cuenta-uso">Uso del dinero</span>
+                    <div class="control-segmentado control-ancho" id="cuenta-uso" role="group" aria-labelledby="etiqueta-cuenta-uso">
+                        <button type="button" data-valor="general" aria-pressed="true" class="activo">Dinero general</button>
+                        <button type="button" data-valor="independiente" aria-pressed="false">Saldo independiente</button>
+                    </div>
+                    <p id="cuenta-uso-ayuda" class="texto-ayuda texto-ayuda-form oculto">Tendrá su propio grupo y sus gastos e ingresos no cuentan en tus grupos generales, tu ahorro ni tus límites. Ideal para tarjetas restaurante o de empresa.</p>
+                </div>
                 <button type="submit" class="btn-guardar">Guardar cuenta</button>
                 <button type="button" id="btn-eliminar-cuenta" class="r-enlace r-enlace-peligro r-enlace-centrado oculto">Eliminar cuenta</button>
             </form>
@@ -1998,6 +2017,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=75"></script>
+    <script type="module" src="js/main.js?v=76"></script>
 </body>
 </html>

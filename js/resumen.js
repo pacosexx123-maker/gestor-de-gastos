@@ -2,8 +2,10 @@
 // cuentas, objetivos (con aportaciones), próximos movimientos fijos y en qué se va el dinero.
 //
 // Todo sale de los datos de la app:
-// - ingresos y gastos: los movimientos de Gastos (lo personal; los apartados, como Hogar, van aparte)
-// - cuentas: [{ id, nombre, saldoInicial, fechaSaldoInicial, incluidoAlFijar, saldo, fecha }]
+// - ingresos y gastos: los movimientos de Gastos (lo personal; los apartados, como Hogar, y las cuentas con saldo
+//   independiente van aparte)
+// - cuentas: [{ id, nombre, saldoInicial, fechaSaldoInicial, incluidoAlFijar, saldo, fecha, paraGastos, paraInversiones,
+//   uso: 'independiente' (opcional, ver cuentas-independientes.js) }]
 //   El saldo actual se calcula (ver SALDOS DE LAS CUENTAS): saldo inicial + ingresos − gastos − aportaciones
 //   + retiradas de esa cuenta con fecha desde fechaSaldoInicial.
 // - objetivos: [{ id, nombre, meta, ahorrado, fechaLimite }]
@@ -12,22 +14,27 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=75';
+import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=76';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia
-} from './utils.js?v=75';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=75';
+} from './utils.js?v=76';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=76';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=75';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas } from './grupos.js?v=75';
-import { htmlCombinadaResumen } from './combinadas.js?v=75';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=75';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=75';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=75';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=75';
+} from './periodos.js?v=76';
+import {
+    obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
+    copiaGrupoDeCuenta, ICONO_CARTERA
+} from './grupos.js?v=76';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=76';
+import { invalidarPeriodos } from './periodos.js?v=76';
+import { htmlCombinadaResumen } from './combinadas.js?v=76';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=76';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=76';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=76';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=76';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -47,6 +54,8 @@ const modalAportaciones = $('modal-aportaciones');
 const modalAlcance = $('modal-alcance');
 
 let cuentas = leerDato('cuentas');
+// Las cuentas independientes se consultan sobre esta lista (la que se edita), con su saldo
+registrarCuentas({ cuentas: () => cuentas, saldoCuenta: id => saldoCuenta(id) });
 let objetivos = leerDato('objetivos');
 let aportaciones = leerDato('aportaciones');
 let editandoCuenta = null;
@@ -158,7 +167,7 @@ function estadoVacio(texto, boton, accion) {
 function totales(lista) {
     let ingresos = 0, gastos = 0, inversiones = 0;
     lista.forEach(m => {
-        if (m.apartado) return;
+        if (!esPersonal(m)) return; // ni apartados ni cuentas independientes
         if (m.tipo === 'ingreso') ingresos += numero(m.cantidad);
         else if (m.tipo === 'inversion') inversiones += numero(m.cantidad);
         else gastos += numero(m.cantidad);
@@ -787,8 +796,9 @@ function pintarDonde() {
     const grupos = obtenerGrupos().filter(g => (porGrupo[g.id] || 0) > 0.005);
     const salidas = grupos.reduce((s, g) => s + porGrupo[g.id], 0);
     const contenedor = $('r-donde');
+    const deCuentas = filasGruposDeCuentas(movimientos);
     if (!(salidas > 0)) {
-        contenedor.innerHTML = estadoVacio('No hay gastos en este periodo.', 'Añadir gasto', 'movimiento');
+        contenedor.innerHTML = estadoVacio('No hay gastos en este periodo.', 'Añadir gasto', 'movimiento') + deCuentas;
         return;
     }
     const sobra = ingresos > salidas ? ingresos - salidas : 0;
@@ -822,7 +832,30 @@ function pintarDonde() {
                 const gastado = c.grupos.reduce((suma, id) => suma + (porGrupo[id] || 0), 0);
                 return gastado > 0.005 || c.limite > 0 ? htmlCombinadaResumen(c, { movimientos, meses: seleccion, porGrupo, euros }) : '';
             }).join('')}
-        </ul>`;
+        </ul>${deCuentas}`;
+}
+
+// Grupos de las cuentas con saldo independiente: aparte, debajo (fuera de la barra), con lo gastado en el periodo,
+// el saldo de la cuenta (que no depende del periodo) y su límite
+function filasGruposDeCuentas(movimientos) {
+    const grupos = gruposDeCuentas();
+    if (!grupos.length) return '';
+    const porGrupo = gastoPorGrupo(movimientos, seleccion, true);
+    return `<ul class="r-ido-lista r-ido-cuentas" aria-label="Cuentas con saldo independiente">${grupos.map(g => {
+        const gastado = porGrupo[g.id] || 0;
+        const limite = limiteDePeriodo(g, seleccion, movimientos);
+        const pasado = limite && gastado > limite + 0.005;
+        const progreso = limite ? Math.min(100, (gastado / limite) * 100) : 0;
+        return `<li><button type="button" class="r-ido-fila" data-ver-grupo="${escaparHTML(g.id)}">
+            <span class="r-ido-cabecera">
+                <span class="r-ido-cartera" style="--color-grupo:${g.color}" aria-hidden="true">${ICONO_CARTERA}</span>
+                <span class="r-ido-nombre">${escaparHTML(g.nombre)}<small class="r-ido-saldo">Saldo: ${euros(saldoCuenta(g.cuenta))}</small></span>
+                <span class="r-ido-importe"><b data-cifra="r:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${euros(gastado)}</b>${limite ? ` <small>de ${euros(limite)}</small>` : ''}</span>
+            </span>
+            ${limite ? `<span class="r-ido-progreso"><span class="r-ido-pista" aria-hidden="true"><i class="${pasado ? 'pasado' : ''}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
+                <small class="${pasado ? 'r-ido-pasa' : ''}">${pasado ? `Te pasas ${euros(gastado - limite)}` : `Quedan ${euros(limite - gastado)}`}</small></span>` : ''}
+        </button></li>`;
+    }).join('')}</ul>`;
 }
 
 // --- PINTAR TODO ---
@@ -850,13 +883,17 @@ function eliminarElemento(tipo, id) {
     const lista = tipo === 'cuenta' ? cuentas : objetivos;
     const indice = lista.findIndex(x => x.id === id);
     if (indice < 0) return;
+    // Una cuenta independiente se lleva su grupo; al deshacer vuelve igual (color, límite y sitio)
+    const volverGrupo = tipo === 'cuenta' ? copiaGrupoDeCuenta(id) : () => {};
     const [quitado] = lista.splice(indice, 1);
     guardarTodo();
+    if (tipo === 'cuenta') cambiosDeCuentas();
     renderizarResumen();
     ayudas.mostrarToast(tipo === 'cuenta' ? 'Cuenta eliminada' : 'Objetivo eliminado', {
         deshacer: () => {
             lista.splice(indice, 0, quitado);
             guardarTodo();
+            if (tipo === 'cuenta') { volverGrupo(); cambiosDeCuentas(); }
             renderizarResumen();
         }
     });
@@ -875,6 +912,7 @@ function abrirCuenta(id = null, tipo = null) {
     const usos = tipo ? { gastos: tipo !== 'inversion', inversiones: tipo === 'inversion' } : usosCuenta(cuenta || {});
     $('cuenta-para-gastos').checked = usos.gastos;
     $('cuenta-para-inversiones').checked = usos.inversiones;
+    pintarUsoDinero(esCuentaIndependiente(cuenta) ? 'independiente' : 'general');
     pintarMovimientosCuenta(cuenta);
     ayudas.abrirModal(modalCuenta);
 }
@@ -889,23 +927,56 @@ function guardarCuenta(evento) {
     if (!paraGastos && !paraInversiones) return;
     // Si se cambia el saldo (o es una cuenta nueva), lo escrito es el nuevo saldo inicial, con fecha de hoy
     const existente = cuentaPorId(editandoCuenta);
+    const independiente = usoDinero() === 'independiente';
+    const eraIndependiente = esCuentaIndependiente(existente);
+    // Volver a dinero general quita su grupo: sus movimientos vuelven a los grupos de su categoría
+    if (eraIndependiente && !independiente) {
+        const grupo = grupoDeCuenta(existente.id);
+        const aviso = `¿Pasar "${nombre}" a dinero general?\n\nSe eliminará el grupo "${grupo ? grupo.nombre : existente.nombre}" y sus gastos volverán a los grupos de su categoría. Sus gastos e ingresos contarán en tus grupos, tu ahorro y tus límites.`;
+        if (!confirm(aviso)) return;
+    }
     let nuevaCreada = null;
+    const conUso = c => { if (independiente) c.uso = 'independiente'; else delete c.uso; };
     if (existente) {
         existente.nombre = nombre;
         existente.paraGastos = paraGastos;
         existente.paraInversiones = paraInversiones;
+        conUso(existente);
         if (Math.abs(redondear(saldo) - saldoActual(existente)) >= 0.005 || !tieneSaldoInicial(existente)) fijarSaldo(existente, saldo);
     } else {
         const nueva = { id: nuevoId(), nombre, paraGastos, paraInversiones };
+        conUso(nueva);
         fijarSaldo(nueva, saldo);
         cuentas.push(nueva);
         nuevaCreada = nueva.id;
     }
     guardarTodo();
+    cambiosDeCuentas();
     ayudas.cerrarModal(modalCuenta);
     renderizarResumen();
-    ayudas.mostrarToast('Cuenta guardada');
+    const grupoNuevo = independiente && !eraIndependiente;
+    ayudas.mostrarToast(grupoNuevo ? `Cuenta guardada · grupo "${nombre}" creado` : eraIndependiente && !independiente ? 'Cuenta guardada · grupo eliminado' : 'Cuenta guardada');
     if (nuevaCreada) document.dispatchEvent(new CustomEvent('app:cuenta-creada', { detail: { id: nuevaCreada } }));
+}
+
+// Uso del dinero: general (por defecto) o saldo independiente (con su propio grupo)
+function pintarUsoDinero(valor) {
+    document.querySelectorAll('#cuenta-uso [data-valor]').forEach(b => {
+        const activo = b.getAttribute('data-valor') === valor;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    $('cuenta-uso-ayuda').classList.toggle('oculto', valor !== 'independiente');
+}
+
+const usoDinero = () => (document.querySelector('#cuenta-uso [data-valor="independiente"]').classList.contains('activo') ? 'independiente' : 'general');
+
+// Tras cambiar el uso, el nombre o la lista de cuentas: sus grupos al día y todo se vuelve a calcular
+// (una recarga de una cuenta independiente no cuenta como nómina para los ciclos)
+function cambiosDeCuentas() {
+    sincronizarGruposDeCuentas();
+    invalidarPeriodos();
+    if (ayudas.alCambiarCuentas) ayudas.alCambiarCuentas();
 }
 
 // Al menos una de las dos opciones: si se apaga la última, se vuelve a encender la otra
@@ -1262,6 +1333,10 @@ export function iniciarResumen(funcionesAyuda) {
     document.addEventListener('app:crear-cuenta', e => abrirCuenta(null, e.detail && e.detail.tipo));
     $('cuenta-para-gastos').addEventListener('change', cambiarUsoCuenta);
     $('cuenta-para-inversiones').addEventListener('change', cambiarUsoCuenta);
+    $('cuenta-uso').addEventListener('click', e => {
+        const b = e.target.closest('[data-valor]');
+        if (b) pintarUsoDinero(b.getAttribute('data-valor'));
+    });
     $('cuenta-movimientos').addEventListener('click', tocarMovimientoCuenta);
     // Vuelve tras editar uno de sus movimientos o traspasos: saldo y lista al día, en el mismo sitio
     modalCuenta.addEventListener('ventana:vuelve', () => {

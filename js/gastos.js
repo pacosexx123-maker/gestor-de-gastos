@@ -2,34 +2,36 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=75';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=76';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=75';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=75';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=75';
-import { iniciarReglas } from './reglas.js?v=75';
-import { chipsDesdeSelect } from './selectores.js?v=75';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=75';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=75';
-import { iconoCategoria } from './iconos-categoria.js?v=75';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=75';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=75';
+} from './utils.js?v=76';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=76';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=76';
+import { iniciarReglas } from './reglas.js?v=76';
+import { chipsDesdeSelect } from './selectores.js?v=76';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=76';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=76';
+import { iconoCategoria } from './iconos-categoria.js?v=76';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=76';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=76';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
-    limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta
-} from './grupos.js?v=75';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=75';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=75';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=75';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=75';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=75';
+    limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
+    gruposDeCuentas, ICONO_CARTERA
+} from './grupos.js?v=76';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta } from './cuentas-independientes.js?v=76';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=76';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=76';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=76';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=76';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=76';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=75';
+} from './periodos.js?v=76';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -69,7 +71,8 @@ function guardar() {
 export function obtenerMovimientos() {
     return movimientos;
 }
-registrarFuentePeriodos({ movimientos: () => movimientos, categoriasIngreso: () => obtenerCategorias('ingreso') });
+// Una recarga de una cuenta independiente no es la nómina: no marca los ciclos
+registrarFuentePeriodos({ movimientos: () => movimientos.filter(m => !esIndependiente(m)), categoriasIngreso: () => obtenerCategorias('ingreso') });
 
 // Datos antiguos: la categoría "Hogar" y el ingreso "Bizum Hogar" pasan al apartado "Hogar"
 export function migrarMovimientos(lista) {
@@ -300,7 +303,7 @@ const enPeriodo = m => mesesVista.includes(periodoDe(m));
 // La misma base que "En qué se ha ido" de Resumen: lo que sale de lo personal (gastos e inversiones,
 // sin apartados) frente a los ingresos personales del periodo.
 
-const ingresosDelPeriodo = () => sumar(movimientos.filter(m => !m.apartado && esIngreso(m) && enPeriodo(m)));
+const ingresosDelPeriodo = () => sumar(movimientos.filter(m => esPersonal(m) && esIngreso(m) && enPeriodo(m)));
 
 // Lo gastado menos lo devuelto de un apartado (como cuenta Resumen). Un apartado acumulado (Hogar, por defecto)
 // es un saldo: todo desde el primer movimiento hasta hoy, sea cual sea el periodo que se mire y tanto en mes
@@ -314,9 +317,9 @@ function gastoApartado(apartado) {
 
 function renderizarGrupos() {
     const ingresos = ingresosDelPeriodo();
-    const porGrupo = gastoPorGrupo(movimientos, mesesVista);
+    const porGrupo = gastoPorGrupo(movimientos, mesesVista, true); // también los grupos de cuentas independientes
     const grupos = obtenerGrupos();
-    const salidas = Object.values(porGrupo).reduce((a, b) => a + b, 0);
+    const salidas = grupos.reduce((s, g) => s + (porGrupo[g.id] || 0), 0); // solo lo general
     const sobra = ingresos - salidas;
     const conGasto = grupos.filter(g => (porGrupo[g.id] || 0) > 0.005);
     const descripcion = [...conGasto.map(g => `${g.nombre} ${eurosCortos(porGrupo[g.id])}`), ...(sobra > 0.005 ? [`Te sobran ${eurosCortos(sobra)}`] : [])].join(', ');
@@ -337,10 +340,27 @@ function renderizarGrupos() {
         </button>`;
     };
 
+    // Grupo de una cuenta independiente: lo gastado en el periodo y el saldo de la cuenta (que no depende del periodo)
+    const tarjetaCuenta = g => {
+        const gastado = porGrupo[g.id] || 0;
+        const limite = limiteDePeriodo(g, mesesVista, movimientos);
+        const pasado = !!limite && gastado > limite + 0.005;
+        const saldo = saldoDeCuenta(g.cuenta);
+        const pie = !limite ? '' : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
+        return `<button type="button" class="g-grupo g-grupo-cuenta${pasado ? ' pasado' : ''}" style="--color-grupo:${g.color}" data-tarjeta="${escaparHTML(g.id)}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)} en el periodo. Saldo ${eurosCortos(saldo)}.${pie ? ` ${pie}.` : ''} Ver sus movimientos`)}">
+            <span class="g-grupo-nombre"><span class="g-cartera" aria-hidden="true">${ICONO_CARTERA}</span><span>${escaparHTML(g.nombre)}</span></span>
+            <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
+            <small class="g-grupo-saldo${saldo < -0.005 ? ' negativo' : ''}">Saldo: ${eurosCortos(saldo)}</small>
+            ${limite ? `<span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${Math.min(100, (gastado / limite) * 100)}%;${pasado ? '' : `background:${g.color}`}"></i></span>
+            <small class="g-grupo-pie">${pie}</small>` : ''}
+        </button>`;
+    };
+
     // Grupos y combinadas mezclados en el orden guardado; las combinadas destacadas van a lo ancho, encima
     const contexto = { movimientos, meses: mesesVista, porGrupo, salidas };
     const destacadas = combinadasDestacadas();
-    const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta) : htmlCombinadaCuadro(tarjeta, contexto)).join('');
+    const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta)
+        : tipo === 'cuenta' ? tarjetaCuenta(tarjeta) : htmlCombinadaCuadro(tarjeta, contexto)).join('');
     const apartados = obtenerApartados();
     $('g-vista-grupos').innerHTML = `
         <section class="g-tarjeta g-sobra">
@@ -473,8 +493,11 @@ function colorApartado(id) {
     return indice >= 0 ? COLORES_APARTADO[indice % COLORES_APARTADO.length][0] : 'var(--serie-otros)';
 }
 
-// Color y nombre del "grupo" de un movimiento: su grupo de gasto, "Ingreso" o su apartado
+// Color y nombre del "grupo" de un movimiento: el de su cuenta independiente, su grupo de gasto, "Ingreso" o su apartado
 function grupoVisible(m) {
+    const independiente = cuentaIndependienteDe(m);
+    const deCuenta = independiente && grupoPorId(grupoDeMovimiento(m));
+    if (deCuenta && deCuenta.cuenta) return { nombre: deCuenta.nombre, color: deCuenta.color, cuenta: true };
     const apartado = m.apartado ? apartadoPorId(m.apartado) : null;
     if (apartado) return { nombre: apartado.nombre, color: colorApartado(apartado.id) };
     if (esIngreso(m)) return { nombre: 'Ingreso', color: 'var(--ingreso)' };
@@ -487,7 +510,10 @@ function filaMovimiento(m, indice) {
     const grupo = grupoVisible(m);
     const categoria = m.categoria || 'Otros';
     const nombreCategoria = m.subcategoria ? `${categoria} › ${m.subcategoria}` : categoria;
-    const linea = [nombreCategoria !== grupo.nombre ? nombreCategoria : '', grupo.nombre].filter(Boolean).join(' · ');
+    // De una cuenta independiente: la categoría y la etiqueta de la cuenta (su grupo)
+    const linea = grupo.cuenta
+        ? `${escaparHTML(nombreCategoria)} · <span class="g-etiqueta-cuenta">${ICONO_CARTERA}${escaparHTML(grupo.nombre)}</span>`
+        : escaparHTML([nombreCategoria !== grupo.nombre ? nombreCategoria : '', grupo.nombre].filter(Boolean).join(' · '));
     const ingreso = esIngreso(m);
     return `
         <div class="mov" data-indice="${indice}" data-ancho-acciones="216">
@@ -500,7 +526,7 @@ function filaMovimiento(m, indice) {
                 <span class="g-mov-icono" style="--color-grupo:${grupo.color}" aria-hidden="true">${iconoCategoria(categoria)}</span>
                 <span class="mov-texto g-mov-texto">
                     <b>${escaparHTML(m.concepto || nombreCategoria)}</b>
-                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${escaparHTML(linea)}</span>${etiquetaLista(m)}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
+                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${linea}</span>${etiquetaLista(m)}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
                     ${m.nota ? `<small class="nota-movimiento">${escaparHTML(m.nota)}</small>` : ''}
                 </span>
                 <span class="mov-importe g-mov-importe${ingreso ? ' g-importe-ingreso' : ''}">${ingreso ? '+' : '−'}${formatoEuros(importe(m))}</span>
@@ -618,26 +644,35 @@ function pintarFiltros() {
 
 function pintarPildorasGrupos() {
     if (grupoFiltro && !grupoPorId(grupoFiltro) && !combinadaPorId(grupoFiltro)) grupoFiltro = '';
-    const opciones = [{ id: '', nombre: 'Todos' }, ...obtenerGrupos(), ...obtenerCombinadas().map(c => ({ ...c, combinada: true }))];
+    const opciones = [{ id: '', nombre: 'Todos' }, ...obtenerGrupos(), ...gruposDeCuentas(), ...obtenerCombinadas().map(c => ({ ...c, combinada: true }))];
     $('g-pildoras-grupos').innerHTML = opciones.map(g => {
         const activo = g.id === grupoFiltro;
-        const marca = g.combinada ? `<span class="comb-icono" aria-hidden="true">${ICONO_MAS}</span>` : g.color ? `<i class="g-punto" style="background:${g.color}" aria-hidden="true"></i>` : '';
+        const marca = g.combinada ? `<span class="comb-icono" aria-hidden="true">${ICONO_MAS}</span>`
+            : g.cuenta ? `<span class="g-cartera g-cartera-pildora" style="--color-grupo:${g.color}" aria-hidden="true">${ICONO_CARTERA}</span>` : g.color ? `<i class="g-punto" style="background:${g.color}" aria-hidden="true"></i>` : '';
         return `<button type="button" class="g-pildora${activo ? ' activo' : ''}" data-grupo-filtro="${escaparHTML(g.id)}" aria-pressed="${activo}">${marca}${escaparHTML(g.nombre)}</button>`;
     }).join('');
 }
 
 function pasaFiltros(m) {
+    if (grupoFiltro) {
+        // Una combinada filtra por todos sus grupos a la vez
+        const combinada = combinadaPorId(grupoFiltro);
+        const grupo = grupoPorId(grupoFiltro);
+        // El grupo de una cuenta independiente: todos los movimientos de la cuenta (también las recargas)
+        if (grupo && grupo.cuenta) return m.cuentaId === grupo.cuenta && pasaResto(m);
+        if (!esSalidaPersonal(m)) return false;
+        if (combinada ? !combinada.grupos.includes(grupoDeMovimiento(m)) : grupoDeMovimiento(m) !== grupoFiltro) return false;
+    }
+    return pasaResto(m);
+}
+
+// Los demás filtros (tipo, categoría, apartado, cuenta y texto)
+function pasaResto(m) {
     const tipo = $('filtro-mov-tipo').value;
     const categoria = $('filtro-mov-categoria').value;
     const ambito = $('filtro-mov-ambito').value;
     const cuenta = $('filtro-mov-cuenta').value;
     const texto = $('filtro-mov-texto').value.trim().toLowerCase();
-    if (grupoFiltro) {
-        // Una combinada filtra por todos sus grupos a la vez
-        const combinada = combinadaPorId(grupoFiltro);
-        if (!esSalidaPersonal(m)) return false;
-        if (combinada ? !combinada.grupos.includes(grupoDeMovimiento(m)) : grupoDeMovimiento(m) !== grupoFiltro) return false;
-    }
     if (tipo === 'ingreso' && !esIngreso(m)) return false;
     if (tipo === 'inversion' && m.tipo !== 'inversion') return false;
     if (tipo === 'gasto' && (esIngreso(m) || m.tipo === 'inversion')) return false;
@@ -660,9 +695,12 @@ function renderizarLista() {
         .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
     const n = base.length;
     const resumen = $('resumen-historial');
-    // Con un filtro (categoría, grupo, apartado…), cuánto suma lo que se ve
-    const gastado = sumar(filtrados.filter(({ m }) => !esIngreso(m)).map(({ m }) => m));
-    const ingresado = sumar(filtrados.filter(({ m }) => esIngreso(m)).map(({ m }) => m));
+    // Con un filtro (categoría, grupo, apartado…), cuánto suma lo que se ve. Lo de las cuentas independientes no
+    // suma con lo general: solo cuando se mira esa cuenta (su grupo o el filtro de cuenta)
+    const deCuenta = (grupoPorId(grupoFiltro) || {}).cuenta || $('filtro-mov-cuenta').value;
+    const sumables = filtrados.filter(({ m }) => !esIndependiente(m) || m.cuentaId === deCuenta).map(({ m }) => m);
+    const gastado = sumar(sumables.filter(m => !esIngreso(m)));
+    const ingresado = sumar(sumables.filter(esIngreso));
     const suma = [gastado > 0 ? `<b data-cifra="g:lista:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</b>` : '',
         ingresado > 0 ? `<b class="g-importe-ingreso" data-cifra="g:lista:ingresado" data-valor="${ingresado}">+${formatoEuros(ingresado)}</b>` : ''].filter(Boolean).join(' · ');
     const cuantos = texto
