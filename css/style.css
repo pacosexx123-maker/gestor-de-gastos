@@ -4094,3 +4094,6 @@ body.en-gastos { background-color: var(--r-fondo); }
     display: block; min-height: 44px; margin: 8px 0 0; padding: 0; border: 0; background: none;
     color: var(--acento); font-family: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
 }
+
+/* Tarjeta de un apartado: si es acumulado o del periodo */
+.g-apartado-pie { font-size: 12px; font-weight: 600; color: var(--r-texto-2); }

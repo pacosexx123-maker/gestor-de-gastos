@@ -2,32 +2,32 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=65';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=66';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=65';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=65';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=65';
-import { iniciarReglas } from './reglas.js?v=65';
-import { chipsDesdeSelect } from './selectores.js?v=65';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=65';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=65';
-import { iconoCategoria } from './iconos-categoria.js?v=65';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=65';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=65';
+} from './utils.js?v=66';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=66';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=66';
+import { iniciarReglas } from './reglas.js?v=66';
+import { chipsDesdeSelect } from './selectores.js?v=66';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=66';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=66';
+import { iconoCategoria } from './iconos-categoria.js?v=66';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=66';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=66';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos
-} from './grupos.js?v=65';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=65';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=65';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=65';
+} from './grupos.js?v=66';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=66';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=66';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=66';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=65';
+} from './periodos.js?v=66';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -300,9 +300,13 @@ const enPeriodo = m => mesesVista.includes(periodoDe(m));
 
 const ingresosDelPeriodo = () => sumar(movimientos.filter(m => !m.apartado && esIngreso(m) && enPeriodo(m)));
 
-// Gasto de un apartado en el periodo: lo gastado menos lo devuelto (como cuenta Resumen)
-function gastoApartado(id) {
-    const lista = movimientos.filter(m => m.apartado === id && enPeriodo(m));
+// Lo gastado menos lo devuelto de un apartado (como cuenta Resumen). Un apartado acumulado (Hogar, por defecto)
+// es un saldo: todo desde el primer movimiento hasta hoy, sea cual sea el periodo que se mire y tanto en mes
+// natural como en ciclos de nómina. Uno mensual, solo el periodo elegido.
+function gastoApartado(apartado) {
+    const hoy = obtenerFechaHoy();
+    const lista = movimientos.filter(m => m.apartado === apartado.id &&
+        (apartado.acumulado ? (m.fecha || '') <= hoy : enPeriodo(m)));
     return sumar(lista.filter(m => !esIngreso(m))) - sumar(lista.filter(esIngreso));
 }
 
@@ -343,11 +347,15 @@ function renderizarGrupos() {
             </div>
         </section>
         <div class="g-grupos">${grupos.map(tarjetaGrupo).join('')}</div>
-        ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => `
+        ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => {
+            const valor = gastoApartado(a);
+            return `
             <button type="button" class="g-apartado" data-ir-apartado="${escaparHTML(a.id)}" style="--color-apartado:${colorApartado(a.id)}">
                 <span class="g-apartado-nombre"><span class="g-apartado-icono" aria-hidden="true">${a.id === 'hogar' ? ICONO.hogar : ICONO.apartado}</span><span>${escaparHTML(a.nombre)}</span></span>
-                <b data-cifra="g:apartado:${escaparHTML(a.id)}" data-valor="${gastoApartado(a.id)}">${eurosCortos(gastoApartado(a.id))}</b>
-            </button>`).join('')}</div>` : ''}`;
+                <b data-cifra="g:apartado:${escaparHTML(a.id)}" data-valor="${valor}">${eurosCortos(valor)}</b>
+                <small class="g-apartado-pie">${a.acumulado ? 'Acumulado' : 'En el periodo'}</small>
+            </button>`;
+        }).join('')}</div>` : ''}`;
 }
 
 // El apartado que se está viendo (la Lista filtrada por él), o ''

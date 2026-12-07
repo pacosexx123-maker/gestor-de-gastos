@@ -12,19 +12,19 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=65';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=66';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=65';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=65';
+} from './utils.js?v=66';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=66';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=65';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=65';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=65';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=65';
+} from './periodos.js?v=66';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=66';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=66';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=66';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -533,10 +533,13 @@ function tramosEvolucion() {
         if (meses <= 24) return tramosMeses(primero, ultimo, meses > 8, rangoEvo);
         return tramosAnios(Number(desde.substring(0, 4)), Number(hasta.substring(0, 4)), rangoEvo);
     }
-    // Todo: por años, desde el primer movimiento
+    // Todo: por años naturales, desde el primer movimiento hasta hoy. No depende del periodo: en ciclos de
+    // nómina, a final de año el ciclo en curso ya se llama como el año siguiente y no debe añadir otro año.
+    const hoy = obtenerFechaHoy();
+    const anioHoy = Number(hoy.substring(0, 4));
     const fechas = obtenerMovimientos().map(m => m.fecha).filter(Boolean).sort();
-    const primero = fechas.length ? Number(fechas[0].substring(0, 4)) : Number(anioActual());
-    return tramosAnios(Math.min(primero, Number(anioActual())), Number(anioActual()));
+    const primero = fechas.length ? Number(fechas[0].substring(0, 4)) : anioHoy;
+    return tramosAnios(Math.min(primero, anioHoy), anioHoy, { desde: '0000-01-01', hasta: hoy });
 }
 
 function textoTotalEvo(total) {
