@@ -3213,6 +3213,11 @@ body.en-resumen { background-color: var(--r-fondo); }
     color: var(--r-texto); font-size: 15px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer;
 }
 .r-periodo-boton span { overflow: hidden; text-overflow: ellipsis; }
+/* Ciclos de nómina: el nombre y, debajo, sus días ("27 nov – 26 dic") */
+.r-periodo-textos { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; }
+.r-periodo-textos > span { max-width: 100%; }
+.r-periodo-rango { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; letter-spacing: -0.01em; color: var(--r-texto-2); }
+.r-periodo-boton.con-rango { gap: 4px; }
 .r-periodo-boton svg { width: 16px; height: 16px; color: var(--r-texto-2); transition: transform 0.2s; }
 .r-periodo-boton.abierto svg { transform: rotate(180deg); }
 .r-periodo-boton:active { background: var(--r-gris); }
@@ -3239,6 +3244,11 @@ body.en-resumen { background-color: var(--r-fondo); }
 .r-rejilla-meses button.actual { box-shadow: inset 0 0 0 2px var(--r-acento-claro); }
 .r-rejilla-meses button.activo { background: var(--r-acento); color: var(--r-acento-texto); box-shadow: none; }
 .r-rejilla-meses button:disabled { opacity: 0.35; cursor: default; }
+/* Ciclos de nómina: tres columnas, con los días de cada ciclo debajo del nombre */
+.r-rejilla-meses.con-rangos { grid-template-columns: repeat(3, 1fr); }
+.r-rejilla-meses button.con-rango { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; }
+.r-rejilla-meses button small { font-size: 11.5px; font-weight: 600; color: var(--r-texto-2); white-space: nowrap; }
+.r-rejilla-meses button.activo small { color: inherit; }
 .r-acciones-meses { display: flex; gap: 8px; margin-top: 14px; }
 .r-acciones-meses .r-btn-texto { margin-right: auto; padding: 0 8px; }
 
@@ -3963,6 +3973,12 @@ body.en-gastos { background-color: var(--r-fondo); }
 #seccion-gastos .calendario-gastos { padding: 16px 12px; }
 .g-cal-mes { margin: 18px 4px 10px; font-size: 15px; font-weight: 800; }
 .g-cal-mes:first-child { margin-top: 0; }
+.g-cal-mes small { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+/* Ciclo de nómina que cruza de mes: el nombre del mes junto al día en que empieza o cambia, y en gris
+   los días de la semana que quedan fuera del ciclo */
+.cal-num small { margin-left: 2px; font-size: 10px; font-weight: 700; }
+#seccion-gastos .cal-fuera { cursor: default; pointer-events: none; background: transparent; }
+#seccion-gastos .cal-fuera .cal-num { color: var(--r-texto-3); font-size: 11.5px; font-weight: 500; opacity: 0.6; }
 #seccion-gastos .cal-semana span { color: var(--r-texto-2); font-size: 12px; }
 #seccion-gastos .cal-dia { height: 52px; border-radius: 12px; color: var(--r-texto); }
 #seccion-gastos .cal-importe { color: var(--r-texto-2); font-weight: 700; }

@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=61">
-    <link rel="manifest" href="manifest.json?v=61">
+    <link rel="stylesheet" href="css/style.css?v=62">
+    <link rel="manifest" href="manifest.json?v=62">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
                     <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
                 <button type="button" id="r-periodo-boton" class="r-periodo-boton" aria-expanded="false" aria-controls="r-panel-meses">
-                    <span id="r-periodo-texto">Este mes</span>
+                    <span class="r-periodo-textos"><span id="r-periodo-texto">Este mes</span><small id="r-periodo-rango" class="r-periodo-rango oculto"></small></span>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
                 <button type="button" id="r-mes-siguiente" class="r-periodo-flecha" aria-label="Mes siguiente" title="Mes siguiente">
@@ -181,7 +181,7 @@
                     <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
                 <button type="button" id="g-periodo-boton" class="r-periodo-boton" aria-expanded="false" aria-controls="g-panel-meses">
-                    <span id="titulo-mes-actual">Este mes</span>
+                    <span class="r-periodo-textos"><span id="titulo-mes-actual">Este mes</span><small id="g-periodo-rango" class="r-periodo-rango oculto"></small></span>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
                 <button type="button" id="g-mes-siguiente" class="r-periodo-flecha" aria-label="Mes siguiente" title="Mes siguiente">
@@ -221,7 +221,7 @@
             <button type="button" data-vista="grupos">Grupos</button>
             <button type="button" data-vista="lista">Lista</button>
             <button type="button" data-vista="calendario">Calendario</button>
-            <button type="button" data-vista="meses">12 meses</button>
+            <button type="button" data-vista="meses" id="g-vista-boton-meses">12 meses</button>
         </div>
 
         <!-- Grupos: lo que sobra de los ingresos, una tarjeta por grupo y los apartados -->
@@ -539,6 +539,14 @@
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                <button type="button" class="ajustes-menu-fila bg-ingreso" data-apartado="periodo">
+                    <span class="total-icono"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                    <span class="ajustes-menu-texto">
+                        <b>Periodo</b>
+                        <small id="menu-resumen-periodo">Mes natural</small>
+                    </span>
+                    <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
                 <button type="button" class="ajustes-menu-fila bg-activos" data-apartado="copia">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
                     <span class="ajustes-menu-texto">
@@ -608,7 +616,7 @@
         <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="grupos">
             <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
             <h1 class="titulo-apartado">Grupos de gasto</h1>
-            <p class="grupos-ayuda">Cada categoría pertenece a un grupo. Ponle un límite al mes a los grupos que quieras vigilar. Arrastra para cambiar el orden.</p>
+            <p class="grupos-ayuda" id="grupos-ayuda">Cada categoría pertenece a un grupo. Ponle un límite al mes a los grupos que quieras vigilar. Arrastra para cambiar el orden.</p>
             <section class="tarjeta tarjeta-ajustes grupos-tarjeta">
                 <div id="lista-grupos" class="lista-grupos"></div>
             </section>
@@ -617,18 +625,61 @@
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
                         <b>Avisarme al 80 % del límite</b>
-                        <small>Un aviso al llegar al 80 % y otro si te pasas, una vez al mes por grupo</small>
+                        <small id="grupos-aviso-texto">Un aviso al llegar al 80 % y otro si te pasas, una vez al mes por grupo</small>
                     </div>
                     <label class="interruptor"><input type="checkbox" id="check-aviso-grupos" aria-label="Avisarme al 80 % del límite"><span></span></label>
                 </div>
                 <div class="ajuste-fila ajuste-columna">
                     <div class="ajuste-texto">
                         <b>Lo que sobre del límite</b>
-                        <small>Si pasa al mes siguiente, el límite de ese mes será el límite más lo que sobró</small>
+                        <small id="grupos-sobrante-texto">Si pasa al mes siguiente, el límite de ese mes será el límite más lo que sobró</small>
                     </div>
                     <div class="control-segmentado control-ancho" data-grupo-sobrante role="group" aria-label="Lo que sobre del límite">
                         <button type="button" data-valor="pierde">Se pierde</button>
-                        <button type="button" data-valor="acumula">Pasa al mes siguiente</button>
+                        <button type="button" data-valor="acumula" id="grupos-sobrante-acumula">Pasa al mes siguiente</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Periodo: mes natural o de nómina a nómina (ajustes.js y periodos.js) -->
+        <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="periodo">
+            <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
+            <h1 class="titulo-apartado">Periodo</h1>
+            <section class="tarjeta tarjeta-ajustes">
+                <div class="ajuste-fila ajuste-columna">
+                    <div class="ajuste-texto">
+                        <b>Ciclo de cuentas</b>
+                        <small>Cómo se agrupan los movimientos en Resumen y Gastos. No cambia ningún dato ni los saldos de las cuentas.</small>
+                    </div>
+                    <div class="control-segmentado control-ancho" data-grupo="ciclo" role="group" aria-label="Ciclo de cuentas">
+                        <button type="button" data-valor="mes">Mes natural</button>
+                        <button type="button" data-valor="nomina">De nómina a nómina</button>
+                    </div>
+                </div>
+                <div id="ajustes-nomina" class="oculto">
+                    <div class="ajuste-fila">
+                        <div class="ajuste-texto">
+                            <b id="etiqueta-dia-cobro">Día de cobro aproximado</b>
+                            <small>Solo se usa cuando no hay una nómina apuntada</small>
+                        </div>
+                        <select id="ajuste-dia-cobro" class="ajuste-select" aria-labelledby="etiqueta-dia-cobro"></select>
+                    </div>
+                    <div class="ajuste-fila">
+                        <div class="ajuste-texto">
+                            <b id="etiqueta-categoria-nomina">Categoría de la nómina</b>
+                            <small id="ajuste-categoria-nomina-texto">La categoría de ingreso con la que apuntas la nómina</small>
+                        </div>
+                        <select id="ajuste-categoria-nomina" class="ajuste-select" aria-labelledby="etiqueta-categoria-nomina"></select>
+                    </div>
+                    <div class="ajuste-fila ajuste-columna">
+                        <p id="ajuste-ayuda-nomina" class="texto-ayuda">Cada ingreso en la categoría Nómina empieza un ciclo nuevo. Si aún no la has apuntado, se usa el día de cobro aproximado.</p>
+                    </div>
+                    <div class="ajuste-fila">
+                        <div class="ajuste-texto">
+                            <b>Ciclo actual</b>
+                            <small id="ajuste-ciclo-actual"></small>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1058,7 +1109,7 @@
                 <div id="grupo-colores" class="grupo-colores" role="radiogroup" aria-labelledby="etiqueta-grupo-colores"></div>
                 <div class="grupo-limite-tarjeta">
                     <div class="grupo-limite-cabecera">
-                        <span class="ajuste-texto"><b>Límite al mes</b><small>Te avisamos al acercarte</small></span>
+                        <span class="ajuste-texto"><b id="grupo-limite-etiqueta">Límite al mes</b><small>Te avisamos al acercarte</small></span>
                         <label class="interruptor"><input type="checkbox" id="grupo-con-limite" aria-label="Límite al mes"><span></span></label>
                     </div>
                     <div id="grupo-limite-opciones" class="oculto">
@@ -1694,6 +1745,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=61"></script>
+    <script type="module" src="js/main.js?v=62"></script>
 </body>
 </html>

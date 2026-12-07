@@ -1,15 +1,17 @@
 // Grupos de gasto: cada categoría de gasto pertenece a un grupo (Fijos, Día a día, Caprichos…).
-// Un grupo puede tener un límite al mes; la app avisa al llegar al 80 % y cuando se pasa.
+// Un grupo puede tener un límite por periodo (mes natural o ciclo de nómina, ver periodos.js); la app avisa al
+// llegar al 80 % y cuando se pasa.
 // Las categorías de ingreso no tienen grupo. Los movimientos de tipo "inversion" van siempre al grupo Inversión.
 //
 // Se guarda en localStorage ('grupos'):
-//   { lista: [{ id, nombre, color, limite (número o null), limiteDesde: 'AAAA-MM', orden }],
+//   { lista: [{ id, nombre, color, limite (número o null), limiteDesde: 'AAAA-MM' (clave del periodo), orden }],
 //     categorias: { 'Comida': 'dia', … },   // categoría de gasto -> id del grupo
 //     aviso80: true, sobrante: 'pierde' | 'acumula' }
 // Los grupos, los límites y los avisos se calculan sobre el gasto personal (sin apartados), como el resto de la app.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=61';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, obtenerMesActual, sumarMeses, leerImporte } from './utils.js?v=61';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=62';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=62';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=62';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
@@ -139,35 +141,38 @@ export function grupoDeMovimiento(m) {
     return grupoDeCategoria(m.categoria || 'Otros');
 }
 
-// { idGrupo: total } de las salidas personales de los meses dados (array de 'AAAA-MM')
+// { idGrupo: total } de las salidas personales de los periodos dados (claves 'AAAA-MM' de periodos.js)
 export function gastoPorGrupo(movimientos, meses) {
     const elegidos = new Set(meses);
     const totales = {};
     movimientos.forEach(m => {
-        if (!esSalidaPersonal(m) || !elegidos.has((m.fecha || '').substring(0, 7))) return;
+        if (!esSalidaPersonal(m) || !elegidos.has(periodoDeFecha(m.fecha))) return;
         const id = grupoDeMovimiento(m);
         totales[id] = (totales[id] || 0) + (parseFloat(m.cantidad) || 0);
     });
     return totales;
 }
 
-// Límite del grupo en un mes. Si lo que sobra pasa al mes siguiente, el límite de cada mes es el límite
-// más lo que sobró el anterior (desde el mes en que se puso el límite), y nunca menos que el límite.
+// Límite del grupo en un periodo. Si lo que sobra pasa al siguiente, el límite de cada periodo es el límite
+// más lo que sobró el anterior (desde el periodo en que se puso el límite), y nunca menos que el límite.
+// Al cambiar entre mes natural y ciclos de nómina, lo sobrante empieza de cero en el periodo del cambio.
 export function limiteDelMes(grupo, mes, movimientos) {
     if (!grupo || !(grupo.limite > 0)) return null;
     if (datos.sobrante !== 'acumula') return grupo.limite;
-    const desde = grupo.limiteDesde && grupo.limiteDesde <= mes ? grupo.limiteDesde : mes;
-    let inicio = desde;
-    if (inicio < sumarMeses(mes, -36)) inicio = sumarMeses(mes, -36); // hasta 3 años atrás
+    let inicio = grupo.limiteDesde && grupo.limiteDesde <= mes ? grupo.limiteDesde : mes;
+    const cambio = fechaCambioCiclo() ? periodoDeFecha(fechaCambioCiclo()) : '';
+    if (cambio && cambio > inicio) inicio = cambio <= mes ? cambio : mes;
+    const tope = periodoDesplazado(mes, -36); // hasta 3 años atrás
+    if (inicio < tope) inicio = tope;
     let limite = grupo.limite;
-    for (let m = inicio; m < mes; m = sumarMeses(m, 1)) {
+    for (let m = inicio; m < mes; m = periodoDesplazado(m, 1)) {
         const gastado = gastoPorGrupo(movimientos, [m])[grupo.id] || 0;
         limite = grupo.limite + Math.max(0, limite - gastado);
     }
     return limite;
 }
 
-// Varios meses: el límite por el número de meses
+// Varios periodos: el límite por el número de periodos
 export function limiteDePeriodo(grupo, meses, movimientos) {
     if (!grupo || !(grupo.limite > 0)) return null;
     if (meses.length === 1) return limiteDelMes(grupo, meses[0], movimientos);
@@ -182,7 +187,7 @@ export function eurosCortos(numero, visible = false) {
 }
 
 // --- AVISOS DEL 80 % ---
-// Una vez por grupo y mes al llegar al 80 % y otra si se pasa. Se comprueba al abrir la app y al guardar un gasto.
+// Una vez por grupo y periodo (mes o ciclo) al llegar al 80 % y otra si se pasa. Se comprueba al abrir la app y al guardar un gasto.
 
 function leerAvisos(mes) {
     try {
@@ -195,7 +200,7 @@ function leerAvisos(mes) {
 
 export function comprobarAvisosGrupos() {
     if (!datos.aviso80 || !ayudas.obtenerMovimientos) return;
-    const mes = obtenerMesActual();
+    const mes = periodoActual();
     const movimientos = ayudas.obtenerMovimientos();
     const avisados = leerAvisos(mes);
     const gastado = gastoPorGrupo(movimientos, [mes]);
@@ -230,11 +235,25 @@ function categoriasDeGrupo(id) {
 }
 
 function textoLimite(g) {
-    return g.limite > 0 ? `${eurosCortos(g.limite)}/mes` : 'Sin límite';
+    return g.limite > 0 ? `${eurosCortos(g.limite)}/${palabraPeriodo()}` : 'Sin límite';
+}
+
+// Los textos de la pantalla dicen "mes" o "ciclo" según Ajustes > Periodo
+function pintarTextosPeriodo() {
+    const ciclo = esModoNomina();
+    $('grupos-ayuda').textContent = `Cada categoría pertenece a un grupo. Ponle un límite ${ciclo ? 'por ciclo' : 'al mes'} a los grupos que quieras vigilar. Arrastra para cambiar el orden.`;
+    $('grupos-aviso-texto').textContent = `Un aviso al llegar al 80 % y otro si te pasas, una vez ${ciclo ? 'por ciclo' : 'al mes'} por grupo`;
+    $('grupos-sobrante-texto').textContent = `Si pasa al ${ciclo ? 'ciclo' : 'mes'} siguiente, el límite de ese ${ciclo ? 'ciclo' : 'mes'} será el límite más lo que sobró`;
+    $('grupos-sobrante-acumula').textContent = `Pasa al ${ciclo ? 'ciclo' : 'mes'} siguiente`;
+    $('grupo-limite-etiqueta').textContent = `Límite ${ciclo ? 'por ciclo' : 'al mes'}`;
+    $('grupo-con-limite').setAttribute('aria-label', `Límite ${ciclo ? 'por ciclo' : 'al mes'}`);
+    $('grupo-limite-otro').placeholder = `Importe ${ciclo ? 'por ciclo' : 'al mes'}`;
+    $('grupo-limite-otro').setAttribute('aria-label', `Límite ${ciclo ? 'por ciclo' : 'al mes'} en euros`);
 }
 
 export function renderizarPantallaGrupos() {
     if (!listaPantalla) return;
+    pintarTextosPeriodo();
     listaPantalla.innerHTML = datos.lista.map((g, i) => {
         const categorias = g.id === ID_INVERSION && !categoriasDeGrupo(g.id).length ? ['Movimientos de inversión'] : categoriasDeGrupo(g.id);
         return `<div class="grupo-fila" data-grupo="${escaparHTML(g.id)}" data-indice="${i}">
@@ -399,7 +418,7 @@ function guardarGrupo() {
     if (!nombre) return $('grupo-nombre').focus();
     if (Number.isNaN(limite)) return $('grupo-limite-otro').focus();
     let grupo = edicion.id ? grupoPorId(edicion.id) : null;
-    const mes = obtenerMesActual();
+    const mes = periodoActual();
     if (!grupo) {
         grupo = { id: nuevoId(), nombre, color: edicion.color, limite: null, limiteDesde: '', orden: datos.lista.length };
         datos.lista.push(grupo);
@@ -479,6 +498,11 @@ function guardarCategoriaNueva() {
 
 export function iniciarGrupos(funcionesAyuda) {
     ayudas = funcionesAyuda;
+    // Al cambiar de periodo (mes natural o nómina), los avisos del 80 % empiezan de nuevo y los textos cambian
+    alCambiarPeriodos(antes => {
+        if (antes && antes.modo) { try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ } }
+        renderizarPantallaGrupos();
+    });
     // Categorías de gasto que aún no tienen grupo (p. ej. creadas al importar): van a Día a día
     renderizarPantallaGrupos();
     conectarArrastre();

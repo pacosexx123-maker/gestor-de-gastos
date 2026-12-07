@@ -5,12 +5,15 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=61';
-import { formatoNumero } from './utils.js?v=61';
-import { CLAVES_ALMACEN } from './datos.js?v=61';
-import { abrirConfiguracion } from './configuracion.js?v=61';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=61';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=61';
+} from './copia-seguridad.js?v=62';
+import { formatoNumero } from './utils.js?v=62';
+import { CLAVES_ALMACEN } from './datos.js?v=62';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=62';
+import {
+    modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
+} from './periodos.js?v=62';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=62';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=62';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -28,7 +31,8 @@ const PALETAS = [
 const PALETA_DE_COLOR_ANTIGUO = { azul: 'indigo', indigo: 'indigo', violeta: 'lavanda', rosa: 'terracota', naranja: 'terracota', turquesa: 'oceano' };
 const CLAVES_DATOS = [...CLAVES_ALMACEN, 'inversiones', 'carteras', 'valoraciones', 'exportaciones', 'ultimaCopia', 'recordatorioPospuesto',
     'contrasenaCopia', 'diasRecordatorio', 'seccionActiva', 'seccionInicio', 'modoDistribucion', 'modoAnalisisGastos', 'vistaGastos',
-    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp', 'paleta'];
+    'migracionApartados', 'bloqueo', 'ambitoAnalisisGastos', 'modoDiscreto', 'discretoAlAbrir', 'colorApp', 'paleta',
+    'cicloCuentas', 'diaCobro', 'categoriaNomina', 'cicloDesde', 'avisosGrupos'];
 
 let ayudas = {}; // mostrarToast, obtenerDatos (vienen de main.js)
 
@@ -122,7 +126,42 @@ function resumirApariencia() {
         (leer('discretoAlAbrir') === '1' ? ' · discreto' : '');
 }
 
+// --- PERIODO (mes natural o de nómina a nómina) ---
+
+function resumirPeriodo() {
+    document.getElementById('menu-resumen-periodo').textContent = modoCiclo() === 'nomina'
+        ? `De nómina a nómina · cobro hacia el día ${diaCobro()}`
+        : 'Mes natural';
+}
+
+function pintarPeriodo() {
+    const nomina = modoCiclo() === 'nomina';
+    marcarOpcion('ciclo', modoCiclo());
+    document.getElementById('ajustes-nomina').classList.toggle('oculto', !nomina);
+    resumirPeriodo();
+    if (!nomina) return;
+    const dia = document.getElementById('ajuste-dia-cobro');
+    if (!dia.options.length) dia.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">Día ${i + 1}</option>`).join('');
+    dia.value = String(diaCobro());
+    // Categoría: la que se llame "Nómina" o la elegida; si no hay ninguna, se pide elegir una
+    const categoria = document.getElementById('ajuste-categoria-nomina');
+    const actual = categoriaNomina();
+    const categorias = obtenerCategorias('ingreso');
+    const escapar = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    categoria.innerHTML = (actual ? '' : '<option value="">Elige una categoría</option>') +
+        categorias.map(c => `<option value="${escapar(c)}">${escapar(c)}</option>`).join('');
+    categoria.value = actual;
+    document.getElementById('ajuste-categoria-nomina-texto').textContent = actual
+        ? 'La categoría de ingreso con la que apuntas la nómina'
+        : 'No tienes ninguna categoría llamada "Nómina": elige con cuál la apuntas';
+    document.getElementById('ajuste-ayuda-nomina').textContent =
+        `Cada ingreso en la categoría ${actual || 'Nómina'} empieza un ciclo nuevo. Si aún no la has apuntado, se usa el día de cobro aproximado.`;
+    const clave = periodoActual();
+    document.getElementById('ajuste-ciclo-actual').textContent = `${nombrePeriodo(clave)} · ${textoRango(clave)}`;
+}
+
 export function renderizarAjustes() {
+    pintarPeriodo();
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
     pintarSelectorPaleta();
@@ -323,6 +362,17 @@ export function iniciarAjustes(funcionesAyuda) {
     document.getElementById('btn-copia-ahora').addEventListener('click', () => abrirModalCopia());
     document.getElementById('btn-borrar-todo').addEventListener('click', borrarTodo);
     document.getElementById('btn-abrir-config-gastos').addEventListener('click', abrirConfiguracion);
+
+    // Periodo: se aplica al momento (periodos.js avisa a Resumen, Gastos y Grupos para que se vuelvan a pintar)
+    document.querySelectorAll('[data-grupo="ciclo"] button').forEach(btn => btn.addEventListener('click', () => {
+        const modo = btn.getAttribute('data-valor');
+        if (modo === modoCiclo()) return;
+        cambiarAjustesPeriodo({ modo });
+        ayudas.mostrarToast(modo === 'nomina' ? 'Ahora las cuentas van de nómina a nómina' : 'Ahora las cuentas van por meses naturales');
+    }));
+    document.getElementById('ajuste-dia-cobro').addEventListener('change', e => cambiarAjustesPeriodo({ dia: e.target.value }));
+    document.getElementById('ajuste-categoria-nomina').addEventListener('change', e => cambiarAjustesPeriodo({ categoria: e.target.value }));
+    alCambiarPeriodos(() => pintarPeriodo());
 
     document.querySelectorAll('.ajustes-menu-fila[data-apartado]').forEach(fila =>
         fila.addEventListener('click', () => abrirApartado(fila.getAttribute('data-apartado'))));

@@ -1,36 +1,37 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=61';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=61';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=61';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=61';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=62';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=62';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=62';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=62';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=61';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=61';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=61';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=61';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=61';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=61';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=61';
-import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=61';
+} from './inversiones.js?v=62';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=62';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=62';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=62';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=62';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=62';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=62';
+import { iniciarAjustes, renderizarAjustes, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=62';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=61';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=61';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=61';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=61';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=61';
-import { iniciarBloqueo } from './bloqueo.js?v=61';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=61';
-import { iniciarBienvenida } from './bienvenida.js?v=61';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=61';
-import { obtenerCategorias } from './configuracion.js?v=61';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=61';
+} from './gastos.js?v=62';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=62';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=62';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=62';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=62';
+import { iniciarBloqueo } from './bloqueo.js?v=62';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=62';
+import { iniciarBienvenida } from './bienvenida.js?v=62';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=62';
+import { obtenerCategorias } from './configuracion.js?v=62';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=62';
+import { recargarAjustesPeriodo } from './periodos.js?v=62';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -363,7 +364,10 @@ function obtenerDatosApp() {
 }
 
 // Preferencias que viajan en la copia (el PIN no, a propósito: es de cada móvil)
-const CLAVES_PREFERENCIAS = ['tema', 'paleta', 'seccionInicio', 'modoAnalisisGastos', 'vistaGastos', 'ambitoAnalisisGastos', 'modoDistribucion', 'totalesPorDia', 'discretoAlAbrir'];
+const CLAVES_PREFERENCIAS = ['tema', 'paleta', 'seccionInicio', 'modoAnalisisGastos', 'vistaGastos', 'ambitoAnalisisGastos', 'modoDistribucion', 'totalesPorDia', 'discretoAlAbrir',
+    'cicloCuentas', 'diaCobro', 'categoriaNomina', 'cicloDesde'];
+// El periodo (Ajustes > Periodo) va siempre con la copia: una copia anterior a él vuelve a "Mes natural"
+const CLAVES_PERIODO = ['cicloCuentas', 'diaCobro', 'categoriaNomina', 'cicloDesde'];
 
 function obtenerPreferencias() {
     const preferencias = {};
@@ -374,7 +378,12 @@ function obtenerPreferencias() {
 }
 
 function restaurarPreferencias(preferencias) {
-    if (!preferencias || typeof preferencias !== 'object') return; // copias anteriores: se quedan las de este móvil
+    if (!preferencias || typeof preferencias !== 'object') {
+        // Copias anteriores: se quedan las preferencias de este móvil, salvo el periodo, que vuelve a mes natural
+        CLAVES_PERIODO.forEach(clave => { try { localStorage.removeItem(clave); } catch (error) { /* sin acceso */ } });
+        intentar(recargarAjustesPeriodo);
+        return;
+    }
     CLAVES_PREFERENCIAS.forEach(clave => {
         try {
             if (typeof preferencias[clave] === 'string') localStorage.setItem(clave, preferencias[clave]);
@@ -383,12 +392,14 @@ function restaurarPreferencias(preferencias) {
     });
     // Las copias anteriores a las paletas traen el antiguo "Color principal" (colorApp): se pasa a su paleta
     intentar(() => { aplicarTema(preferencias.tema || 'sistema'); aplicarPaleta(paletaDePreferencias(preferencias)); renderizarAjustes(); });
+    intentar(recargarAjustesPeriodo); // Resumen, Gastos y Grupos se vuelven a pintar con el periodo de la copia
 }
 
 function restaurarCopia(datos) {
     if (Array.isArray(datos)) {
         // Copias muy antiguas: solo contienen los movimientos de gastos
         reemplazarMovimientos(datos, true);
+        restaurarPreferencias(null);
     } else if (datos && Array.isArray(datos.movimientos)) {
         const copiaAntigua = !Array.isArray(datos.apartados);
         if (!copiaAntigua) reemplazarConfiguracion({ categorias: datos.categorias, apartados: datos.apartados });
