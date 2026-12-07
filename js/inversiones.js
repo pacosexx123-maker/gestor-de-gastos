@@ -3,22 +3,22 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES
-} from './utils.js?v=66';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=66';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=66';
-import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=66';
+} from './utils.js?v=67';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=67';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=67';
+import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=67';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=66';
-import { leerDato, guardarDato } from './datos.js?v=66';
-import { crearRecurrente } from './recurrentes.js?v=66';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=66';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=66';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=66';
+} from './valoraciones.js?v=67';
+import { leerDato, guardarDato } from './datos.js?v=67';
+import { crearRecurrente } from './recurrentes.js?v=67';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=67';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=67';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=67';
 import {
     movimientoVinculado, prepararVinculo, quitarVinculo, sincronizarDesdeOperacion, cuentas as cuentasVinculo, cuentaPrincipal, totalOperacion
-} from './vinculos-inversion.js?v=66';
+} from './vinculos-inversion.js?v=67';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';

@@ -12,19 +12,20 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=66';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=67';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO
-} from './utils.js?v=66';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=66';
+} from './utils.js?v=67';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=67';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=66';
-import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo } from './grupos.js?v=66';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=66';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=66';
+} from './periodos.js?v=67';
+import { obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas } from './grupos.js?v=67';
+import { htmlCombinadaResumen } from './combinadas.js?v=67';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=67';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=67';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -805,6 +806,10 @@ function pintarDonde() {
                     ${limite ? `<span class="r-ido-progreso"><span class="r-ido-pista" aria-hidden="true"><i class="${pasado ? 'pasado' : ''}" data-barra="r:grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
                         <small class="${pasado ? 'r-ido-pasa' : ''}">${pasado ? `Te pasas ${euros(gastado - limite)}` : `Quedan ${euros(limite - gastado)}`}</small></span>` : ''}
                 </button></li>`;
+            }).join('')}
+            ${obtenerCombinadas().filter(c => c.enResumen).map(c => {
+                const gastado = c.grupos.reduce((suma, id) => suma + (porGrupo[id] || 0), 0);
+                return gastado > 0.005 || c.limite > 0 ? htmlCombinadaResumen(c, { movimientos, meses: seleccion, porGrupo, euros }) : '';
             }).join('')}
         </ul>`;
 }

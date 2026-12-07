@@ -2,32 +2,33 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=66';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=67';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=66';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=66';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=66';
-import { iniciarReglas } from './reglas.js?v=66';
-import { chipsDesdeSelect } from './selectores.js?v=66';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=66';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=66';
-import { iconoCategoria } from './iconos-categoria.js?v=66';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=66';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=66';
+} from './utils.js?v=67';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=67';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=67';
+import { iniciarReglas } from './reglas.js?v=67';
+import { chipsDesdeSelect } from './selectores.js?v=67';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=67';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=67';
+import { iconoCategoria } from './iconos-categoria.js?v=67';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=67';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=67';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
-    limiteDePeriodo, eurosCortos
-} from './grupos.js?v=66';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=66';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=66';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=66';
+    limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta
+} from './grupos.js?v=67';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=67';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=67';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=67';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=67';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=66';
+} from './periodos.js?v=67';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -327,7 +328,7 @@ function renderizarGrupos() {
         const progreso = limite ? Math.min(100, (gastado / limite) * 100) : salidas > 0 ? (gastado / salidas) * 100 : 0;
         const pie = !limite ? 'Sin límite'
             : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
-        return `<button type="button" class="g-grupo${pasado ? ' pasado' : ''}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}">
+        return `<button type="button" class="g-grupo${pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(g.id)}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}">
             <span class="g-grupo-nombre"><i class="g-punto" style="background:${g.color}" aria-hidden="true"></i><span>${escaparHTML(g.nombre)}</span></span>
             <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
             <span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
@@ -335,6 +336,10 @@ function renderizarGrupos() {
         </button>`;
     };
 
+    // Grupos y combinadas mezclados en el orden guardado; las combinadas destacadas van a lo ancho, encima
+    const contexto = { movimientos, meses: mesesVista, porGrupo, salidas };
+    const destacadas = combinadasDestacadas();
+    const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta) : htmlCombinadaCuadro(tarjeta, contexto)).join('');
     const apartados = obtenerApartados();
     $('g-vista-grupos').innerHTML = `
         <section class="g-tarjeta g-sobra">
@@ -346,7 +351,8 @@ function renderizarGrupos() {
                 ${sobra > 0.005 ? `<i class="g-tramo-sobra" data-tramo="g:sobra" style="flex-grow:${sobra}"></i>` : ''}
             </div>
         </section>
-        <div class="g-grupos">${grupos.map(tarjetaGrupo).join('')}</div>
+        ${destacadas.length ? `<div class="g-comb-destacadas">${destacadas.map(c => htmlCombinadaDestacada(c, contexto)).join('')}</div>` : ''}
+        <div class="g-grupos">${cuadricula}</div>
         ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => {
             const valor = gastoApartado(a);
             return `
@@ -355,7 +361,92 @@ function renderizarGrupos() {
                 <b data-cifra="g:apartado:${escaparHTML(a.id)}" data-valor="${valor}">${eurosCortos(valor)}</b>
                 <small class="g-apartado-pie">${a.acumulado ? 'Acumulado' : 'En el periodo'}</small>
             </button>`;
-        }).join('')}</div>` : ''}`;
+        }).join('')}</div>` : ''}
+        <button type="button" class="g-nueva-combinada" data-nueva-combinada>+ Tarjeta combinada</button>`;
+}
+
+// Mantener pulsada una tarjeta de la vista Grupos: al mover el dedo, se arrastra para cambiar el orden (grupos y
+// combinadas mezclados); al soltar sin moverlo, una combinada ofrece Editar y Eliminar.
+let tragarClic = false;
+function conectarOrdenTarjetas() {
+    const vistaGrupos = $('g-vista-grupos');
+    let p = null;
+    const limpiar = () => {
+        if (!p) return;
+        clearTimeout(p.temporizador);
+        p.tarjeta.classList.remove('levantada');
+        p.tarjeta.style.transform = '';
+        p.tarjeta.style.pointerEvents = '';
+        vistaGrupos.querySelectorAll('.destino-orden').forEach(t => t.classList.remove('destino-orden'));
+        document.body.classList.remove('reordenando');
+        p = null;
+    };
+    vistaGrupos.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        const tarjeta = e.target.closest('[data-tarjeta]');
+        if (!tarjeta) return;
+        const t = e.touches[0];
+        p = { tarjeta, id: tarjeta.getAttribute('data-tarjeta'), x: t.clientX, y: t.clientY, activo: false, movido: false, destino: null,
+            enCuadricula: !!tarjeta.closest('.g-grupos') };
+        p.temporizador = setTimeout(() => {
+            if (!p) return;
+            p.activo = true;
+            document.body.classList.add('reordenando');
+            tarjeta.classList.add('levantada');
+            if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(12); } catch (error) { /* sin vibración */ } }
+        }, 450);
+    }, { passive: true });
+    vistaGrupos.addEventListener('touchmove', e => {
+        if (!p) return;
+        const t = e.touches[0];
+        const dx = t.clientX - p.x, dy = t.clientY - p.y;
+        if (!p.activo) {
+            if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { clearTimeout(p.temporizador); p = null; } // es scroll o deslizar
+            return;
+        }
+        if (e.cancelable) e.preventDefault();
+        if (!p.enCuadricula) return;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) p.movido = true;
+        p.tarjeta.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
+        p.tarjeta.style.pointerEvents = 'none';
+        const debajo = document.elementFromPoint(t.clientX, t.clientY);
+        const destino = debajo && debajo.closest('.g-grupos [data-tarjeta]');
+        vistaGrupos.querySelectorAll('.destino-orden').forEach(x => { if (x !== destino) x.classList.remove('destino-orden'); });
+        if (destino && destino !== p.tarjeta) { destino.classList.add('destino-orden'); p.destino = destino; } else p.destino = null;
+    }, { passive: false });
+    const soltar = e => {
+        if (!p) return;
+        const { activo, movido, destino, id, tarjeta, enCuadricula } = p;
+        if (!activo) { clearTimeout(p.temporizador); p = null; return; }
+        if (e.cancelable) e.preventDefault();
+        tragarClic = true;
+        setTimeout(() => { tragarClic = false; }, 600);
+        let antesDe = null;
+        if (movido && destino && enCuadricula) {
+            const tarjetas = [...vistaGrupos.querySelectorAll('.g-grupos [data-tarjeta]')];
+            const desde = tarjetas.indexOf(tarjeta), hasta = tarjetas.indexOf(destino);
+            // Hacia delante se pone detrás del destino; hacia atrás, delante
+            const siguiente = hasta > desde ? tarjetas[hasta + 1] : destino;
+            antesDe = siguiente ? siguiente.getAttribute('data-tarjeta') : '';
+        }
+        limpiar();
+        if (antesDe !== null) {
+            moverTarjeta(id, antesDe);
+            renderizarGastos();
+        } else if (!movido && combinadaPorId(id)) {
+            abrirMenuCombinada(id, { meses: [...mesesVista] });
+        }
+    };
+    vistaGrupos.addEventListener('touchend', soltar, { passive: false });
+    vistaGrupos.addEventListener('touchcancel', () => limpiar());
+    // Con ratón o teclado (menú contextual): Editar y Eliminar de una combinada
+    vistaGrupos.addEventListener('contextmenu', e => {
+        const tarjeta = e.target.closest('[data-ir-combinada]');
+        if (!tarjeta && !e.target.closest('[data-tarjeta]')) return;
+        e.preventDefault();
+        if (p || !tarjeta) return; // con el dedo ya lo hace soltar()
+        abrirMenuCombinada(tarjeta.getAttribute('data-ir-combinada'), { meses: [...mesesVista] });
+    });
 }
 
 // El apartado que se está viendo (la Lista filtrada por él), o ''
@@ -525,11 +616,12 @@ function pintarFiltros() {
 }
 
 function pintarPildorasGrupos() {
-    if (grupoFiltro && !grupoPorId(grupoFiltro)) grupoFiltro = '';
-    const opciones = [{ id: '', nombre: 'Todos' }, ...obtenerGrupos()];
+    if (grupoFiltro && !grupoPorId(grupoFiltro) && !combinadaPorId(grupoFiltro)) grupoFiltro = '';
+    const opciones = [{ id: '', nombre: 'Todos' }, ...obtenerGrupos(), ...obtenerCombinadas().map(c => ({ ...c, combinada: true }))];
     $('g-pildoras-grupos').innerHTML = opciones.map(g => {
         const activo = g.id === grupoFiltro;
-        return `<button type="button" class="g-pildora${activo ? ' activo' : ''}" data-grupo-filtro="${escaparHTML(g.id)}" aria-pressed="${activo}">${g.color ? `<i class="g-punto" style="background:${g.color}" aria-hidden="true"></i>` : ''}${escaparHTML(g.nombre)}</button>`;
+        const marca = g.combinada ? `<span class="comb-icono" aria-hidden="true">${ICONO_MAS}</span>` : g.color ? `<i class="g-punto" style="background:${g.color}" aria-hidden="true"></i>` : '';
+        return `<button type="button" class="g-pildora${activo ? ' activo' : ''}" data-grupo-filtro="${escaparHTML(g.id)}" aria-pressed="${activo}">${marca}${escaparHTML(g.nombre)}</button>`;
     }).join('');
 }
 
@@ -539,7 +631,12 @@ function pasaFiltros(m) {
     const ambito = $('filtro-mov-ambito').value;
     const cuenta = $('filtro-mov-cuenta').value;
     const texto = $('filtro-mov-texto').value.trim().toLowerCase();
-    if (grupoFiltro && (!esSalidaPersonal(m) || grupoDeMovimiento(m) !== grupoFiltro)) return false;
+    if (grupoFiltro) {
+        // Una combinada filtra por todos sus grupos a la vez
+        const combinada = combinadaPorId(grupoFiltro);
+        if (!esSalidaPersonal(m)) return false;
+        if (combinada ? !combinada.grupos.includes(grupoDeMovimiento(m)) : grupoDeMovimiento(m) !== grupoFiltro) return false;
+    }
     if (tipo === 'ingreso' && !esIngreso(m)) return false;
     if (tipo === 'inversion' && m.tipo !== 'inversion') return false;
     if (tipo === 'gasto' && (esIngreso(m) || m.tipo === 'inversion')) return false;
@@ -862,7 +959,7 @@ function quitarMovimiento(movimiento) {
 
 // Desde Resumen ("En qué se ha ido"): Gastos en el mismo periodo (y, si se da, filtrado por ese grupo)
 export function mostrarGastos({ meses = [], grupo = '' } = {}) {
-    grupoFiltro = grupo && grupoPorId(grupo) ? grupo : '';
+    grupoFiltro = grupo && (grupoPorId(grupo) || combinadaPorId(grupo)) ? grupo : '';
     $('filtro-mov-ambito').value = '';
     vista = 'lista';
     try { localStorage.setItem('vistaGastos', vista); } catch (error) { /* sin acceso */ }
@@ -1272,11 +1369,16 @@ export function iniciarGastos(funcionesAyuda) {
 
     // Grupos: tocar un grupo o un apartado lleva a la Lista filtrada
     $('g-vista-grupos').addEventListener('click', e => {
+        if (tragarClic) { tragarClic = false; e.preventDefault(); return; } // era mantener pulsada
         const grupo = e.target.closest('[data-ir-grupo]');
+        const combinada = e.target.closest('[data-ir-combinada]');
         const apartado = e.target.closest('[data-ir-apartado]');
         if (grupo) verListaDe({ grupo: grupo.getAttribute('data-ir-grupo') });
+        if (combinada) verListaDe({ grupo: combinada.getAttribute('data-ir-combinada') });
         if (apartado) verListaDe({ apartado: apartado.getAttribute('data-ir-apartado') });
+        if (e.target.closest('[data-nueva-combinada]')) abrirCombinada(null, { meses: [...mesesVista] });
     });
+    conectarOrdenTarjetas();
 
     // Buscar
     $('btn-buscar-gastos').addEventListener('click', () => {

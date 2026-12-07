@@ -8,14 +8,14 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId } from './datos.js?v=66';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=66';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=66';
-import { pedirCategoriaNueva } from './grupos.js?v=66';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=66';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=66';
-import { iconoCategoria } from './iconos-categoria.js?v=66';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=66';
+import { leerDato, nuevoId } from './datos.js?v=67';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=67';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=67';
+import { pedirCategoriaNueva } from './grupos.js?v=67';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=67';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=67';
+import { iconoCategoria } from './iconos-categoria.js?v=67';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=67';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 

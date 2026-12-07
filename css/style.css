@@ -4097,3 +4097,70 @@ body.en-gastos { background-color: var(--r-fondo); }
 
 /* Tarjeta de un apartado: si es acumulado o del periodo */
 .g-apartado-pie { font-size: 12px; font-weight: 600; color: var(--r-texto-2); }
+
+/* =========================================================
+   Tarjetas combinadas (combinadas.js): suman varios grupos
+   ========================================================= */
+.comb-icono {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--r-gris, var(--superficie-2)); color: var(--r-texto, var(--texto-principal));
+}
+.comb-icono svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.comb-puntos { flex: none; display: inline-flex; gap: 3px; }
+.comb-puntos i { width: 7px; height: 7px; border-radius: 50%; }
+.comb-pista { display: block; height: 6px; border-radius: 999px; background: var(--r-gris); overflow: hidden; }
+.comb-relleno { display: flex; height: 100%; gap: 2px; border-radius: 999px; overflow: hidden; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.comb-relleno i { display: block; height: 100%; min-width: 3px; }
+.g-combinada.pasado .g-grupo-pista i { background: inherit; }
+
+/* Destacada: a lo ancho, encima de la cuadrícula */
+.g-comb-destacadas { display: flex; flex-direction: column; gap: 12px; }
+.g-comb-destacada {
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; min-height: 44px;
+    border: 2px solid color-mix(in srgb, var(--r-acento) 28%, transparent); font-family: inherit; text-align: left; cursor: pointer;
+}
+.g-comb-destacada:active { transform: scale(0.99); }
+.g-comb-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 2px 10px; min-width: 0; flex-wrap: wrap; }
+.g-comb-cabecera > .g-grupo-nombre { flex: 0 1 auto; max-width: 100%; }
+.g-comb-formula { min-width: 0; font-size: 13px; font-weight: 600; color: var(--r-texto-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 0 auto; max-width: 100%; }
+.g-comb-importe { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.g-comb-destacada .comb-pista { height: 8px; }
+.g-comb-pie { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.g-comb-desglose { font-size: 13px; font-weight: 600; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
+.g-comb-estado { font-size: 13px; font-weight: 700; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
+.g-comb-destacada.pasado .g-comb-estado { color: var(--r-rojo); }
+
+/* Botón "+ Tarjeta combinada" al final de la vista Grupos */
+.g-nueva-combinada {
+    display: block; width: 100%; min-height: 52px; border: 1.5px dashed var(--r-texto-2); border-radius: 20px;
+    background: transparent; color: var(--r-texto); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+
+/* Mantener pulsada y arrastrar para cambiar el orden */
+.g-grupos .g-grupo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.g-grupo.levantada { position: relative; z-index: 5; transform: scale(1.04); box-shadow: var(--sombra-lg); transition: none; }
+.g-grupo.destino-orden { outline: 2px dashed var(--r-acento); outline-offset: 3px; }
+body.reordenando { overscroll-behavior: none; }
+
+/* Resumen: fila en "En qué se ha ido" */
+.r-ido-combinada .r-ido-progreso { padding-left: 28px; }
+.r-ido-combinada .comb-pista { flex: 1; }
+.r-ido-combinada .r-ido-progreso small:only-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Panel */
+.combinada-previa { margin: 2px 0 14px; font-size: 15px; font-weight: 700; color: var(--texto-principal); font-variant-numeric: tabular-nums; }
+.combinada-previa:empty { display: none; }
+.grupo-nota.combinada-falta { color: var(--texto-principal); font-weight: 600; }
+.combinada-opciones .grupo-limite-cabecera + .grupo-limite-cabecera { margin-top: 12px; }
+.acciones-peligro b { color: var(--gasto); }
+
+/* Ajustes > Grupos de gasto */
+.titulo-combinadas { padding: 8px 4px; border-bottom: 0; }
+.comb-fila-ajustes { padding: 8px 16px; border-top: 1px solid var(--borde); }
+.comb-fila-ajustes:first-child { border-top: 0; }
+.comb-fila-ajustes .comb-icono { background: var(--superficie-2); color: var(--texto-principal); }
+.comb-vacio { margin: 0; padding: 16px; font-size: 14px; line-height: 1.5; color: var(--texto-secundario); }
+.g-combinada .g-grupo-nombre { gap: 6px; align-items: flex-start; }
+.g-combinada .g-grupo-nombre > span:last-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.g-combinada .comb-icono, .g-combinada .comb-puntos { margin-top: 1px; }
+.g-combinada .comb-puntos { align-self: center; }

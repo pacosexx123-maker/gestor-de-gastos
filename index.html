@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=66">
-    <link rel="manifest" href="manifest.json?v=66">
+    <link rel="stylesheet" href="css/style.css?v=67">
+    <link rel="manifest" href="manifest.json?v=67">
 </head>
 <body>
 
@@ -629,6 +629,11 @@
                 <div id="lista-grupos" class="lista-grupos"></div>
             </section>
             <button type="button" id="btn-nuevo-grupo" class="grupos-nuevo">+ Nuevo grupo</button>
+            <h2 class="titulo-ajustes titulo-combinadas">Tarjetas combinadas</h2>
+            <section class="tarjeta tarjeta-ajustes grupos-tarjeta">
+                <div id="lista-combinadas" class="lista-combinadas"></div>
+            </section>
+            <button type="button" id="btn-nueva-combinada-ajustes" class="grupos-nuevo">+ Tarjeta combinada</button>
             <section class="tarjeta tarjeta-ajustes grupos-opciones">
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
@@ -1165,6 +1170,63 @@
                 <button type="button" id="btn-eliminar-grupo" class="grupo-eliminar">Eliminar grupo</button>
                 <button type="submit" id="btn-guardar-grupo" class="mf-guardar grupo-guardar">Guardar</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Tarjeta combinada: suma varios grupos (combinadas.js) -->
+    <div id="modal-combinada" class="modal-overlay oculto mf-panel panel-grupo" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-combinada">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="titulo-modal-combinada">Tarjeta combinada</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <form id="formulario-combinada" class="grupo-formulario" novalidate>
+                <label for="combinada-nombre">Nombre</label>
+                <input type="text" id="combinada-nombre" maxlength="30" autocomplete="off" placeholder="Por ejemplo: Gastos personales">
+                <span class="grupo-etiqueta" id="etiqueta-combinada-grupos">Suma de estos grupos</span>
+                <div id="combinada-grupos" class="grupo-pildoras" role="group" aria-labelledby="etiqueta-combinada-grupos"></div>
+                <p id="combinada-nota" class="grupo-nota" aria-live="polite"></p>
+                <p id="combinada-previa" class="combinada-previa" aria-live="polite"></p>
+                <div class="grupo-limite-tarjeta">
+                    <div class="grupo-limite-cabecera">
+                        <span class="ajuste-texto"><b id="combinada-limite-etiqueta">Límite por periodo</b><small id="combinada-aviso">Te avisamos al acercarte</small></span>
+                        <label class="interruptor"><input type="checkbox" id="combinada-con-limite" aria-label="Límite por periodo"><span></span></label>
+                    </div>
+                    <div id="combinada-limite-opciones" class="oculto">
+                        <div id="combinada-limite-atajos" class="grupo-atajos"></div>
+                        <div id="combinada-limite-otro-campo" class="grupo-limite-otro oculto">
+                            <input type="text" id="combinada-limite-otro" inputmode="decimal" autocomplete="off" placeholder="Importe" aria-label="Límite en euros"><span aria-hidden="true">€</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grupo-limite-tarjeta combinada-opciones">
+                    <div class="grupo-limite-cabecera">
+                        <span class="ajuste-texto"><b id="etiqueta-combinada-destacar">Destacar arriba</b><small>A lo ancho, encima de los grupos</small></span>
+                        <label class="interruptor"><input type="checkbox" id="combinada-destacar" aria-labelledby="etiqueta-combinada-destacar"><span></span></label>
+                    </div>
+                    <div class="grupo-limite-cabecera">
+                        <span class="ajuste-texto"><b id="etiqueta-combinada-resumen">Mostrar también en Resumen</b><small>En "En qué se ha ido", después de los grupos</small></span>
+                        <label class="interruptor"><input type="checkbox" id="combinada-resumen" aria-labelledby="etiqueta-combinada-resumen"><span></span></label>
+                    </div>
+                </div>
+                <button type="button" id="btn-eliminar-combinada" class="grupo-eliminar">Eliminar</button>
+                <button type="submit" id="btn-guardar-combinada" class="mf-guardar grupo-guardar">Guardar tarjeta</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mantener pulsada una tarjeta combinada: Editar o Eliminar (combinadas.js) -->
+    <div id="modal-acciones-tarjeta" class="modal-overlay oculto mf-panel panel-grupo" role="dialog" aria-modal="true" aria-labelledby="acciones-tarjeta-titulo">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="acciones-tarjeta-titulo">Tarjeta combinada</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <p id="acciones-tarjeta-formula" class="asignar-subtitulo"></p>
+            <div class="mf-panel-lista">
+                <button type="button" id="btn-accion-editar" class="mf-panel-fila"><span class="mf-panel-texto"><b>Editar</b></span></button>
+                <button type="button" id="btn-accion-eliminar" class="mf-panel-fila acciones-peligro"><span class="mf-panel-texto"><b>Eliminar</b></span></button>
+            </div>
         </div>
     </div>
 
@@ -1814,6 +1876,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=66"></script>
+    <script type="module" src="js/main.js?v=67"></script>
 </body>
 </html>

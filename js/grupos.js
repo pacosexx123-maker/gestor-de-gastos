@@ -6,12 +6,16 @@
 // Se guarda en localStorage ('grupos'):
 //   { lista: [{ id, nombre, color, limite (número o null), limiteDesde: 'AAAA-MM' (clave del periodo), orden }],
 //     categorias: { 'Comida': 'dia', … },   // categoría de gasto -> id del grupo
-//     aviso80: true, sobrante: 'pierde' | 'acumula' }
+//     aviso80: true, sobrante: 'pierde' | 'acumula',
+//     combinadas: [{ id, nombre, grupos: [ids] (2 o más), limite (número o null), limiteDesde, destacar, enResumen }],
+//     orden: [ids] }   // orden de la vista Grupos de Gastos: grupos y combinadas mezclados
 // Los grupos, los límites y los avisos se calculan sobre el gasto personal (sin apartados), como el resto de la app.
+// Una tarjeta combinada solo suma el gasto de sus grupos (un grupo puede estar en varias): no cambia ni los grupos
+// ni las categorías. Las copias anteriores no traen combinadas ni orden: se restauran sin ellas.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=66';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=66';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=66';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=67';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=67';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=67';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
@@ -48,7 +52,27 @@ function gruposPorDefecto(categoriasGasto) {
     const lista = GRUPOS_INICIALES.map((g, orden) => ({ ...g, limite: null, limiteDesde: '', orden }));
     const categorias = {};
     (categoriasGasto || []).forEach(c => { categorias[c] = grupoSugerido(c); });
-    return { lista, categorias, aviso80: true, sobrante: 'pierde' };
+    return { lista, categorias, aviso80: true, sobrante: 'pierde', combinadas: [], orden: lista.map(g => g.id) };
+}
+
+function limpiarCombinadas(valor, ids) {
+    return (Array.isArray(valor) ? valor : [])
+        .filter(c => c && c.id && c.nombre && Array.isArray(c.grupos))
+        .map(c => ({
+            id: String(c.id), nombre: String(c.nombre), grupos: [...new Set(c.grupos.map(String))].filter(id => ids.has(id)),
+            limite: Number(c.limite) > 0 ? Number(c.limite) : null, limiteDesde: typeof c.limiteDesde === 'string' ? c.limiteDesde : '',
+            destacar: c.destacar === true, enResumen: c.enResumen === true
+        }))
+        .filter(c => c.grupos.length);
+}
+
+// Orden de la vista Grupos: los que falten van al final (los grupos en su orden), sin repetir ni ids que ya no existan
+function limpiarOrden(orden, lista, combinadas) {
+    const validos = new Set([...lista.map(g => g.id), ...combinadas.map(c => c.id)]);
+    const resultado = [...new Set((Array.isArray(orden) ? orden : []).map(String))].filter(id => validos.has(id));
+    lista.forEach(g => { if (!resultado.includes(g.id)) resultado.push(g.id); });
+    combinadas.forEach(c => { if (!resultado.includes(c.id)) resultado.push(c.id); });
+    return resultado;
 }
 
 function limpiar(valor, categoriasGasto) {
@@ -66,7 +90,9 @@ function limpiar(valor, categoriasGasto) {
     const ids = new Set(lista.map(g => g.id));
     const categorias = {};
     Object.entries(valor.categorias && typeof valor.categorias === 'object' ? valor.categorias : {}).forEach(([c, id]) => { if (ids.has(id)) categorias[c] = id; });
-    return { lista, categorias, aviso80: valor.aviso80 !== false, sobrante: valor.sobrante === 'acumula' ? 'acumula' : 'pierde' };
+    const combinadas = limpiarCombinadas(valor.combinadas, ids);
+    return { lista, categorias, aviso80: valor.aviso80 !== false, sobrante: valor.sobrante === 'acumula' ? 'acumula' : 'pierde',
+        combinadas, orden: limpiarOrden(valor.orden, lista, combinadas) };
 }
 
 function cargar() {
@@ -103,6 +129,79 @@ export function reemplazarGrupos(valor, categoriasGasto) {
     guardar();
     try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
     if (!pantalla.classList.contains('oculto')) renderizarPantallaGrupos();
+}
+
+// --- TARJETAS COMBINADAS ---
+
+export function obtenerCombinadas() {
+    return datos.combinadas;
+}
+
+export function combinadaPorId(id) {
+    return datos.combinadas.find(c => c.id === id) || null;
+}
+
+// Los grupos (que siguen existiendo) que suma una combinada
+export function gruposDeCombinada(c) {
+    return c ? c.grupos.map(grupoPorId).filter(Boolean) : [];
+}
+
+export const formulaCombinada = c => gruposDeCombinada(c).map(g => g.nombre).join(' + ');
+
+// Lo gastado por una tarjeta (grupo o combinada) en unos periodos. porGrupo: gastoPorGrupo ya calculado (opcional)
+export function gastoDeTarjeta(tarjeta, movimientos, meses, porGrupo = null) {
+    const totales = porGrupo || gastoPorGrupo(movimientos, meses);
+    if (tarjeta && Array.isArray(tarjeta.grupos)) return tarjeta.grupos.reduce((s, id) => s + (totales[id] || 0), 0);
+    return tarjeta ? totales[tarjeta.id] || 0 : 0;
+}
+
+// Grupos y combinadas no destacadas, en el orden de la vista Grupos: [{ tipo: 'grupo' | 'combinada', tarjeta }]
+export function tarjetasEnOrden() {
+    return datos.orden.map(id => {
+        const g = grupoPorId(id);
+        if (g) return { tipo: 'grupo', tarjeta: g };
+        const c = combinadaPorId(id);
+        return c && !c.destacar ? { tipo: 'combinada', tarjeta: c } : null;
+    }).filter(Boolean);
+}
+
+export const combinadasDestacadas = () => datos.orden.map(combinadaPorId).filter(c => c && c.destacar);
+
+// Mueve una tarjeta de la cuadrícula delante de otra (o al final si antesDe es ''). Los grupos toman el mismo
+// orden entre ellos (el de Ajustes y las pastillas de la Lista).
+export function moverTarjeta(id, antesDe) {
+    const orden = datos.orden.filter(x => x !== id);
+    const destino = antesDe ? orden.indexOf(antesDe) : -1;
+    orden.splice(destino < 0 ? orden.length : destino, 0, id);
+    datos.orden = orden;
+    const posicion = new Map(orden.map((x, i) => [x, i]));
+    datos.lista.sort((a, b) => posicion.get(a.id) - posicion.get(b.id));
+    datos.lista.forEach((g, i) => { g.orden = i; });
+    guardar();
+}
+
+// Crea o actualiza una combinada. Devuelve la combinada guardada.
+export function guardarCombinada({ id = null, nombre, grupos, limite, destacar, enResumen }) {
+    let c = id ? combinadaPorId(id) : null;
+    if (!c) {
+        c = { id: nuevoId(), nombre, grupos: [], limite: null, limiteDesde: '', destacar: false, enResumen: false };
+        datos.combinadas.push(c);
+        datos.orden.push(c.id);
+    }
+    if ((limite || null) !== (c.limite || null)) c.limiteDesde = limite ? periodoActual() : '';
+    Object.assign(c, { nombre, grupos: [...new Set(grupos)].filter(g => grupoPorId(g)), limite: limite || null, destacar: !!destacar, enResumen: !!enResumen });
+    guardar();
+    try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
+    return c;
+}
+
+// Elimina una combinada. Devuelve cómo deshacerlo.
+export function eliminarCombinada(id) {
+    const antes = JSON.parse(JSON.stringify({ combinadas: datos.combinadas, orden: datos.orden }));
+    datos.combinadas = datos.combinadas.filter(c => c.id !== id);
+    datos.orden = datos.orden.filter(x => x !== id);
+    guardar();
+    return () => { datos.combinadas = antes.combinadas; datos.orden = antes.orden; guardar(); };
 }
 
 const grupoPorDefecto = () => (grupoPorId(ID_DIA) || datos.lista.find(g => g.id !== ID_INVERSION) || datos.lista[0]).id;
@@ -153,9 +252,9 @@ export function gastoPorGrupo(movimientos, meses) {
     return totales;
 }
 
-// Límite del grupo en un periodo. Si lo que sobra pasa al siguiente, el límite de cada periodo es el límite
-// más lo que sobró el anterior (desde el periodo en que se puso el límite), y nunca menos que el límite.
-// Al cambiar entre mes natural y ciclos de nómina, lo sobrante empieza de cero en el periodo del cambio.
+// Límite de un grupo o de una combinada en un periodo. Si lo que sobra pasa al siguiente, el límite de cada
+// periodo es el límite más lo que sobró el anterior (desde el periodo en que se puso el límite), y nunca menos
+// que el límite. Al cambiar entre mes natural y ciclos de nómina, lo sobrante empieza de cero en el periodo del cambio.
 export function limiteDelMes(grupo, mes, movimientos) {
     if (!grupo || !(grupo.limite > 0)) return null;
     if (datos.sobrante !== 'acumula') return grupo.limite;
@@ -166,7 +265,7 @@ export function limiteDelMes(grupo, mes, movimientos) {
     if (inicio < tope) inicio = tope;
     let limite = grupo.limite;
     for (let m = inicio; m < mes; m = periodoDesplazado(m, 1)) {
-        const gastado = gastoPorGrupo(movimientos, [m])[grupo.id] || 0;
+        const gastado = gastoDeTarjeta(grupo, movimientos, [m]);
         limite = grupo.limite + Math.max(0, limite - gastado);
     }
     return limite;
@@ -205,10 +304,10 @@ export function comprobarAvisosGrupos() {
     const avisados = leerAvisos(mes);
     const gastado = gastoPorGrupo(movimientos, [mes]);
     const mensajes = [];
-    datos.lista.forEach(g => {
+    [...datos.lista, ...datos.combinadas].forEach(g => {
         const limite = limiteDelMes(g, mes, movimientos);
         if (!limite) return;
-        const total = gastado[g.id] || 0;
+        const total = gastoDeTarjeta(g, movimientos, [mes], gastado);
         const nivel = total > limite + 0.005 ? 2 : total >= limite * 0.8 ? 1 : 0;
         if (nivel <= (avisados[g.id] || 0)) return;
         avisados[g.id] = nivel;
@@ -251,8 +350,13 @@ function pintarTextosPeriodo() {
     $('grupo-limite-otro').setAttribute('aria-label', `Límite ${ciclo ? 'por ciclo' : 'al mes'} en euros`);
 }
 
+// La sección "Tarjetas combinadas" (combinadas.js) se pinta a la vez que la pantalla
+let pintarExtra = null;
+export function alPintarPantallaGrupos(funcion) { pintarExtra = funcion; }
+
 export function renderizarPantallaGrupos() {
     if (!listaPantalla) return;
+    if (pintarExtra) pintarExtra();
     pintarTextosPeriodo();
     listaPantalla.innerHTML = datos.lista.map((g, i) => {
         const categorias = g.id === ID_INVERSION && !categoriasDeGrupo(g.id).length ? ['Movimientos de inversión'] : categoriasDeGrupo(g.id);
@@ -283,6 +387,9 @@ function cambiarOrden(desde, hasta) {
     const [grupo] = datos.lista.splice(desde, 1);
     datos.lista.splice(hasta, 0, grupo);
     datos.lista.forEach((g, i) => { g.orden = i; });
+    // En la vista Grupos de Gastos, los grupos ocupan los mismos huecos en su nuevo orden (las combinadas no se mueven)
+    let n = 0;
+    datos.orden = datos.orden.map(id => (grupoPorId(id) ? datos.lista[n++].id : id));
     guardar();
     renderizarPantallaGrupos();
     ayudas.alCambiar();
@@ -422,6 +529,7 @@ function guardarGrupo() {
     if (!grupo) {
         grupo = { id: nuevoId(), nombre, color: edicion.color, limite: null, limiteDesde: '', orden: datos.lista.length };
         datos.lista.push(grupo);
+        datos.orden.push(grupo.id);
     }
     if ((limite || null) !== (grupo.limite || null)) grupo.limiteDesde = limite ? mes : '';
     Object.assign(grupo, { nombre, color: edicion.color, limite: limite || null });
@@ -444,6 +552,15 @@ function eliminarGrupo(destino) {
     ayudas.obtenerCategorias('gasto').forEach(c => { if (datos.categorias[c] === undefined && grupoDeCategoria(c) === id) datos.categorias[c] = destino; });
     datos.lista.splice(indice, 1);
     datos.lista.forEach((g, i) => { g.orden = i; });
+    datos.orden = datos.orden.filter(x => x !== id);
+    // Se quita de las combinadas; si alguna se queda con un solo grupo, se pregunta si eliminarla
+    const afectadas = datos.combinadas.filter(c => c.grupos.includes(id));
+    afectadas.forEach(c => { c.grupos = c.grupos.filter(g => g !== id); });
+    afectadas.filter(c => c.grupos.length < 2).forEach(c => {
+        const queda = gruposDeCombinada(c).map(g => g.nombre)[0];
+        const borrar = !c.grupos.length || confirm(`La tarjeta combinada "${c.nombre}" se queda solo con ${queda}.\n\n¿Quieres eliminarla?`);
+        if (borrar) { datos.combinadas = datos.combinadas.filter(x => x !== c); datos.orden = datos.orden.filter(x => x !== c.id); }
+    });
     guardar();
     ayudas.cerrarModal(modalGrupo);
     renderizarPantallaGrupos();
