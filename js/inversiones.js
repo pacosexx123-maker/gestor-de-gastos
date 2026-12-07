@@ -3,19 +3,22 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES
-} from './utils.js?v=62';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=62';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=62';
-import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=62';
+} from './utils.js?v=63';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=63';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=63';
+import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=63';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=62';
-import { leerDato, guardarDato } from './datos.js?v=62';
-import { crearRecurrente } from './recurrentes.js?v=62';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=62';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=62';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=62';
+} from './valoraciones.js?v=63';
+import { leerDato, guardarDato } from './datos.js?v=63';
+import { crearRecurrente } from './recurrentes.js?v=63';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=63';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=63';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=63';
+import {
+    movimientoVinculado, prepararVinculo, quitarVinculo, sincronizarDesdeOperacion, cuentas as cuentasVinculo, cuentaPrincipal, totalOperacion
+} from './vinculos-inversion.js?v=63';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
@@ -185,6 +188,7 @@ function fijarOperacion(nueva) {
     document.getElementById('texto-total-formulario').textContent = venta ? 'Total recibido' : 'Total pagado';
     errorComision.textContent = venta ? 'El importe recibido no puede ser mayor que títulos × precio.' : 'El importe final no puede ser menor que títulos × precio.';
     document.getElementById('grupo-inv-recurrente').classList.toggle('oculto', venta || indiceEditando !== null || !!pendienteFormulario);
+    pintarSalida();
     recalcularImportes();
 }
 
@@ -274,6 +278,7 @@ export function abrirFormularioInversion(opciones = {}) {
     // Importar del bróker solo al añadir una operación nueva (no al editar ni al duplicar)
     document.getElementById('bloque-importar-ordenes').classList.toggle('oculto', !!origen || !!pendienteFormulario);
 
+    prepararSalida(indice !== null ? origen : null);
     fijarModoImporte((origen && !tieneDetalleTitulos(origen)) || pendienteFormulario ? 'total' : 'detalle');
     fijarOperacion(origen && esVenta(origen) ? 'venta' : 'compra');
     pintarFecha();
@@ -592,16 +597,84 @@ function filaOperacion(inv, indice, realizadoVenta) {
 }
 
 function eliminarOperacion(indice) {
+    const op = inversiones[indice];
+    // Con movimiento vinculado en Gastos: se pregunta si quitarlo también (si no, su dinero vuelve a quedar pendiente)
+    const vinculado = movimientoVinculado(op);
+    const borrar = !!vinculado && confirm(`Esta operación cuenta como salida en Gastos (${formatoEurosVisible(parseFloat(vinculado.cantidad) || 0)} del ${formatoFechaES(vinculado.fecha)}).
+
+¿Eliminar también ese movimiento?
+
+Aceptar: se elimina.
+Cancelar: se queda en Gastos, como dinero pendiente de asignar.`);
     const [quitada] = inversiones.splice(indice, 1);
+    // Ya fuera de la lista: el movimiento solo se borra si ninguna otra operación lo usa
+    const movimientoQuitado = borrar ? quitarVinculo({ ...quitada }, { borrarMovimiento: true }) : null;
     guardarInversionesEnMemoria(inversiones);
     renderizarInversiones();
-    ayudas.mostrarToast('Operación eliminada', {
+    avisarVinculos();
+    ayudas.mostrarToast(movimientoQuitado ? 'Operación y movimiento eliminados' : 'Operación eliminada', {
         deshacer: () => {
             inversiones.splice(Math.min(indice, inversiones.length), 0, quitada);
             guardarInversionesEnMemoria(inversiones);
+            if (movimientoQuitado && ayudas.anadirMovimientos) ayudas.anadirMovimientos([movimientoQuitado]);
             renderizarInversiones();
+            avisarVinculos();
         }
     });
+}
+
+// Gastos, Resumen y el dinero pendiente dependen de los vínculos
+function avisarVinculos() {
+    if (ayudas.alCambiarVinculos) ayudas.alCambiarVinculos();
+}
+
+// --- "CUENTA COMO SALIDA DE MI CICLO" ---
+// Solo en compras y aportaciones que no vengan ya de dinero apartado en Gastos (desde "Asignar")
+
+const checkSalida = document.getElementById('inv-salida');
+const selectCuentaSalida = document.getElementById('inv-salida-cuenta');
+
+function pintarSalida() {
+    const origen = indiceEditando !== null ? inversiones[indiceEditando] : null;
+    const deAsignar = !!(origen && origen.desdePendiente && origen.desdePendiente.length && !origen.movimientoId);
+    const visible = operacion !== 'venta' && !pendienteFormulario && !deAsignar;
+    document.getElementById('grupo-inv-salida').classList.toggle('oculto', !visible);
+    document.getElementById('inv-salida-cuenta-grupo').classList.toggle('oculto', !visible || !checkSalida.checked);
+}
+
+function prepararSalida(origen) {
+    const vinculado = origen ? movimientoVinculado(origen) : null;
+    checkSalida.checked = !!vinculado;
+    const lista = cuentasVinculo();
+    const elegida = vinculado ? vinculado.cuentaId || '' : cuentaPrincipal();
+    selectCuentaSalida.innerHTML = lista.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)}</option>`).join('') +
+        '<option value="">Sin cuenta (no cambia ningún saldo)</option>';
+    selectCuentaSalida.value = lista.some(c => c.id === elegida) ? elegida : '';
+}
+
+// Aplica el interruptor a la operación ya guardada en la lista. Devuelve false si se cancela.
+function aplicarSalida(op, anterior) {
+    const quiere = checkSalida.checked && operacion !== 'venta' && !pendienteFormulario;
+    const tenia = anterior ? movimientoVinculado(anterior) : null;
+    const cuentaId = selectCuentaSalida.value;
+    if (tenia && !quiere) {
+        if (!confirm(`Se eliminará de Gastos el movimiento de ${formatoEurosVisible(parseFloat(tenia.cantidad) || 0)} del ${formatoFechaES(tenia.fecha)} y dejará de restar de tu ciclo.\n\n¿Seguir?`)) return false;
+        quitarVinculo(op, { borrarMovimiento: true });
+        return true;
+    }
+    if (tenia && quiere) {
+        sincronizarDesdeOperacion(op);
+        if ((tenia.cuentaId || '') !== cuentaId) {
+            if (cuentaId) tenia.cuentaId = cuentaId; else delete tenia.cuentaId;
+            if (ayudas.guardarMovimientos) ayudas.guardarMovimientos();
+        }
+        return true;
+    }
+    if (!tenia && quiere) {
+        const nuevos = prepararVinculo(op, { cuentaId });
+        if (nuevos.length && ayudas.anadirMovimientos) ayudas.anadirMovimientos(nuevos);
+    }
+    return true;
 }
 
 // Lista de operaciones por días (más recientes primero), con buscador y filtros
@@ -1057,7 +1130,14 @@ export function iniciarInversiones(funcionesAyuda) {
             const anterior = inversiones[indiceEditando];
             if (anterior.recurrenteId) datosInversion.recurrenteId = anterior.recurrenteId;
             if (anterior.desdePendiente) datosInversion.desdePendiente = anterior.desdePendiente; // sigue siendo el dinero de ese movimiento
+            if (anterior.movimientoId) datosInversion.movimientoId = anterior.movimientoId;
             inversiones[indiceEditando] = datosInversion;
+            if (aplicarSalida(datosInversion, anterior) === false) {
+                inversiones[indiceEditando] = anterior;
+                checkSalida.checked = true;
+                pintarSalida();
+                return;
+            }
             ayudas.mostrarToast('Operación actualizada');
         } else {
             // Aportación periódica: se repetirá cada mes con el mismo importe
@@ -1073,6 +1153,7 @@ export function iniciarInversiones(funcionesAyuda) {
                 if (trozos.length) datosInversion.desdePendiente = trozos;
             }
             inversiones.push(datosInversion);
+            aplicarSalida(datosInversion, null);
             ayudas.mostrarToast(operacion === 'venta' ? 'Venta añadida'
                 : pendiente ? `${formatoEurosVisible(calcularTotalInversion(datosInversion)).replace(',00 €', ' €')} añadidos a ${datosInversion.nombre}`
                 : datosInversion.recurrenteId ? 'Inversión añadida · se repetirá cada mes' : 'Inversión añadida');
@@ -1083,8 +1164,10 @@ export function iniciarInversiones(funcionesAyuda) {
         renderizarInversiones();
         cerrarFormularioInversion();
         if (alGuardar) alGuardar();
+        avisarVinculos();
     });
 
+    checkSalida.addEventListener('change', pintarSalida);
     document.getElementById('btn-cerrar-inversion').addEventListener('click', cerrarFormularioInversion);
     modalInversion.addEventListener('click', (e) => { if (e.target === modalInversion) cerrarFormularioInversion(); });
 

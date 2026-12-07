@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=62">
-    <link rel="manifest" href="manifest.json?v=62">
+    <link rel="stylesheet" href="css/style.css?v=63">
+    <link rel="manifest" href="manifest.json?v=63">
 </head>
 <body>
 
@@ -1273,6 +1273,20 @@
                     <input type="checkbox" id="inv-recurrente">
                     <span>Aportación periódica <em>(se apuntará cada mes el mismo día y por el mismo importe; al importar la orden real, la sustituye)</em></span>
                 </label>
+                <!-- Vínculo con Gastos (vinculos-inversion.js): el movimiento de tipo Inversión que resta del periodo -->
+                <div id="grupo-inv-salida" class="inv-salida oculto">
+                    <div class="ajuste-fila">
+                        <div class="ajuste-texto">
+                            <b id="etiqueta-inv-salida">Cuenta como salida de mi ciclo</b>
+                            <small id="inv-salida-texto">Apunta en Gastos un movimiento de tipo Inversión con la fecha de la operación</small>
+                        </div>
+                        <label class="interruptor"><input type="checkbox" id="inv-salida" aria-labelledby="etiqueta-inv-salida"><span></span></label>
+                    </div>
+                    <div id="inv-salida-cuenta-grupo" class="inv-salida-cuenta oculto">
+                        <label for="inv-salida-cuenta">Salió de la cuenta</label>
+                        <select id="inv-salida-cuenta"></select>
+                    </div>
+                </div>
                 <button type="submit" id="btn-guardar-inversion" class="btn-guardar">Guardar</button>
             </form>
         </div>
@@ -1745,6 +1759,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=62"></script>
+    <script type="module" src="js/main.js?v=63"></script>
 </body>
 </html>

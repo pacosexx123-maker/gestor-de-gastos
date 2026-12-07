@@ -2,30 +2,32 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=62';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=63';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=62';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=62';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=62';
-import { iniciarReglas } from './reglas.js?v=62';
-import { chipsDesdeSelect } from './selectores.js?v=62';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=62';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=62';
-import { iconoCategoria } from './iconos-categoria.js?v=62';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=62';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=62';
+} from './utils.js?v=63';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=63';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=63';
+import { iniciarReglas } from './reglas.js?v=63';
+import { chipsDesdeSelect } from './selectores.js?v=63';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=63';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=63';
+import { iconoCategoria } from './iconos-categoria.js?v=63';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=63';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=63';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos
-} from './grupos.js?v=62';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones } from './pendiente-inversion.js?v=62';
+} from './grupos.js?v=63';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=63';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=63';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=63';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=62';
+} from './periodos.js?v=63';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -105,6 +107,21 @@ export function anadirMovimientos(lista) {
     guardar();
     renderizarGastos();
 }
+
+// Para los vínculos con Inversiones (vinculos-inversion.js): quitar movimientos por su id y guardar los cambios
+export function quitarMovimientosPorId(ids) {
+    const quitar = new Set(ids);
+    movimientos = movimientos.filter(m => !quitar.has(m.id));
+    guardar();
+    renderizarGastos();
+}
+
+export function guardarYPintarMovimientos() {
+    guardar();
+    renderizarGastos();
+}
+
+const guardarInversiones = () => { reemplazarInversiones(obtenerInversiones()); refrescarPendiente(); };
 
 // Al renombrar o borrar una categoría en la configuración
 export function renombrarCategoriaEnMovimientos(tipo, anterior, nueva) {
@@ -763,7 +780,14 @@ Cancelar: se quedan en Inversiones.`);
 
 // opciones.retraso: si se elimina desde el formulario, los totales se animan cuando acaba de cerrarse
 function eliminarMovimiento(indice, { retraso = 0 } = {}) {
-    const deshacerCompras = preguntarPorCompras(movimientos[indice], 'Vas a eliminar el movimiento.');
+    let deshacerCompras = preguntarPorCompras(movimientos[indice], 'Vas a eliminar el movimiento.');
+    // Si las compras se quedan, dejan de apuntar a este movimiento (ya no cuentan como salida)
+    const id = movimientos[indice] && movimientos[indice].tipo === 'inversion' ? movimientos[indice].id : null;
+    if (!deshacerCompras && id && operacionesDe(id).length) {
+        const restaurar = soltarOperacionesDe(id);
+        guardarInversiones();
+        deshacerCompras = () => { restaurar(); guardarInversiones(); };
+    }
     const antes = capturarCifras();
     const [quitado] = movimientos.splice(indice, 1);
     guardar();
@@ -807,10 +831,15 @@ function anadirMovimiento(movimiento) {
 
 function actualizarMovimiento(indice, movimiento) {
     const anterior = movimientos[indice];
+    if (anterior && anterior.origen && movimiento.tipo === 'inversion') movimiento.origen = anterior.origen;
+    // Vinculado a una operación de Inversiones y sigue siendo inversión: la operación se actualiza con él
+    const vinculado = anterior && anterior.tipo === 'inversion' && anterior.id && movimiento.tipo === 'inversion' && sincronizarDesdeMovimiento(movimiento);
+    if (vinculado) guardarInversiones();
     // Si baja de lo ya asignado (o deja de ser inversión), se pregunta qué hacer con esas compras
-    if (anterior && anterior.tipo === 'inversion' && anterior.id &&
+    else if (anterior && anterior.tipo === 'inversion' && anterior.id &&
         (movimiento.tipo !== 'inversion' || (parseFloat(movimiento.cantidad) || 0) < asignadoDe(anterior.id) - 0.005)) {
-        preguntarPorCompras(anterior, movimiento.tipo !== 'inversion' ? 'Ya no será una inversión.' : `Ahora es de ${formatoEurosVisible(parseFloat(movimiento.cantidad) || 0)}.`);
+        const quitadas = preguntarPorCompras(anterior, movimiento.tipo !== 'inversion' ? 'Ya no será una inversión.' : `Ahora es de ${formatoEurosVisible(parseFloat(movimiento.cantidad) || 0)}.`);
+        if (!quitadas && movimiento.tipo !== 'inversion') { soltarOperacionesDe(anterior.id); guardarInversiones(); }
     }
     movimientos[indice] = movimiento;
     trasCambiarMovimientos(periodoDeFecha(movimiento.fecha));

@@ -4059,3 +4059,9 @@ body.en-gastos { background-color: var(--r-fondo); }
     [data-barra], [data-tramo], .cifra-contando { transition: none; }
     .cifra-diferencia { display: none; }
 }
+
+/* Operación de Inversiones: "Cuenta como salida de mi ciclo" (vinculos-inversion.js) */
+.inv-salida { margin: 4px 0 16px; padding: 2px 16px; border-radius: 20px; background: var(--superficie-2); }
+.inv-salida .ajuste-fila { padding: 12px 0; border: 0; flex-direction: row; align-items: center; gap: 12px; }
+.inv-salida-cuenta { display: flex; flex-direction: column; padding: 0 0 14px; }
+.inv-salida-cuenta select { min-height: 44px; }
