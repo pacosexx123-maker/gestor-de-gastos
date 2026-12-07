@@ -7,10 +7,10 @@
 // El mismo panel sirve para revisar las operaciones antiguas sin vincular (Ajustes > Inversiones): de la más
 // reciente a la más antigua y sin marcar ninguna, con el atajo "Marcar las del ciclo actual".
 
-import { formatoEurosVisible as formatoEuros } from './utils.js?v=73';
-import { obtenerInversiones, reemplazarInversiones, escaparHTML } from './inversiones.js?v=73';
-import { esCompra, totalOperacion, buscarCoincidencia, vincularOperaciones, cuentas, cuentaPrincipal, ajusteCoincidencia } from './vinculos-inversion.js?v=73';
-import { periodoDeFecha, periodoActual } from './periodos.js?v=73';
+import { formatoEurosVisible as formatoEuros } from './utils.js?v=75';
+import { obtenerInversiones, reemplazarInversiones, escaparHTML } from './inversiones.js?v=75';
+import { esCompra, totalOperacion, buscarCoincidencia, vincularOperaciones, cuentas, cuentaPrincipal, ajusteCoincidencia } from './vinculos-inversion.js?v=75';
+import { periodoDeFecha, periodoActual } from './periodos.js?v=75';
 
 export const CLAVE_IMPORTAR = 'importarInversiones';
 const MODOS = ['preguntar', 'siempre', 'nunca'];

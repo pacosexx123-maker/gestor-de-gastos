@@ -9,6 +9,7 @@ const pila = [];            // ventanas abiertas, la de arriba al final
 let entradaPuesta = false;  // ¿hay una entrada nuestra en el historial?
 const cerradasPorAtras = new Set(); // su entrada ya la ha quitado atrás (pueden tardar en cerrarse por la animación)
 let quitando = false;       // history.back() pedido y aún sin llegar
+let recargando = false;     // la app se está volviendo a abrir: no se toca el historial
 let cerrar = null;          // cerrarModal de main.js
 let conCierreAnimado = accion => accion();
 
@@ -32,7 +33,7 @@ export function alCerrarVentana(modal) {
     if (cerradasPorAtras.delete(modal)) return;
     // Un instante después: si se cierra una ventana y se abre otra seguida, la entrada se conserva
     setTimeout(() => {
-        if (pila.length || !entradaPuesta) return;
+        if (recargando || pila.length || !entradaPuesta) return;
         entradaPuesta = false;
         quitando = true;
         history.back();
@@ -62,6 +63,7 @@ window.addEventListener('popstate', () => {
     if (quitando) {
         // Ha terminado de quitarse la entrada; si mientras tanto se abrió otra ventana, se pone de nuevo
         quitando = false;
+        if (recargando) return location.reload();
         if (pila.length) ponerEntrada();
         return;
     }
@@ -74,6 +76,15 @@ window.addEventListener('popstate', () => {
     cerrarVentanaDeArriba();
     if (pila.length && !entradaPuesta) ponerEntrada(); // queda otra debajo (o la X abrió otra)
 });
+
+// Vuelve a abrir la app. Un history.back() justo después cancelaría la recarga (p. ej. al cerrarse la ventana de
+// la contraseña al restaurar una copia cifrada): mientras se recarga no se quita la entrada, y si ya se estaba
+// quitando, se recarga al terminar.
+export function recargarApp() {
+    recargando = true;
+    if (!quitando) return location.reload();
+    setTimeout(() => location.reload(), 1000); // por si atrás no llega a terminar
+}
 
 export function iniciarHistorialVentanas(funciones) {
     cerrar = funciones.cerrarModal;

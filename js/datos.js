@@ -83,5 +83,42 @@ export function nuevoId() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// --- LISTA CENTRAL DE TODO LO QUE GUARDA LA APP ---
+// Cada clave de localStorage que use la app TIENE que estar aquí (pruebas/claves-copia.mjs falla si no).
+// La copia de seguridad guarda tal cual todas las claves de la app salvo las de 'dispositivo', y al restaurar
+// se ponen tal cual: la app queda exactamente igual que en el original.
+//   'dato': datos del usuario · 'preferencia': ajustes, preferencias y estado de la app (también recordatorios ya
+//   mostrados) · 'dispositivo': propio de este dispositivo, no viaja en la copia (el PIN y la contraseña
+//   recordada, por seguridad; el registro de "Archivos", cuyo contenido está en IndexedDB de este dispositivo)
+export const CLAVES_APP = {
+    // Datos
+    gastos: 'dato', categorias: 'dato', apartados: 'dato', presupuestos: 'dato', recurrentes: 'dato', cuentas: 'dato',
+    objetivos: 'dato', aportaciones: 'dato', historicoValor: 'dato', reglasCategorias: 'dato', grupos: 'dato',
+    divididos: 'dato', traspasos: 'dato', inversiones: 'dato', carteras: 'dato', valoraciones: 'dato',
+    migracionApartados: 'dato', // migración ya hecha sobre estos datos: si faltara, se repetiría
+    // Ajustes y preferencias
+    tema: 'preferencia', paleta: 'preferencia', colorApp: 'preferencia', cicloCuentas: 'preferencia', diaCobro: 'preferencia',
+    categoriaNomina: 'preferencia', cicloDesde: 'preferencia', modoDiscreto: 'preferencia', discretoAlAbrir: 'preferencia',
+    importarInversiones: 'preferencia', vistaGastos: 'preferencia', seccionInicio: 'preferencia', seccionActiva: 'preferencia',
+    modoDistribucion: 'preferencia', modoAnalisisGastos: 'preferencia', ambitoAnalisisGastos: 'preferencia', totalesPorDia: 'preferencia',
+    ultimaCuentaPorTipo: 'preferencia', avisosGrupos: 'preferencia', bienvenidaVista: 'preferencia', diasRecordatorio: 'preferencia',
+    recordatorioPospuesto: 'preferencia', ultimaCopia: 'preferencia',
+    // Propias de este dispositivo
+    bloqueo: 'dispositivo', contrasenaCopia: 'dispositivo', exportaciones: 'dispositivo'
+};
+
+// Claves que viajan en la copia: todas las guardadas salvo las del dispositivo. Una clave que no esté en la lista
+// también viaja (nunca se pierde nada), pero se avisa en la consola para añadirla.
+export function clavesParaCopia() {
+    const claves = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const clave = localStorage.key(i);
+        if (CLAVES_APP[clave] === 'dispositivo') continue;
+        if (!(clave in CLAVES_APP)) console.error(`Clave "${clave}" sin clasificar en CLAVES_APP (datos.js)`);
+        claves.push(clave);
+    }
+    return claves.sort();
+}
+
 // Claves de localStorage de todos los datos (para "Borrar todo")
-export const CLAVES_ALMACEN = Object.values(CLAVES);
+export const CLAVES_ALMACEN = Object.keys(CLAVES_APP);

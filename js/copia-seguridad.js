@@ -2,8 +2,8 @@
 // propio navegador), aviso periódico y envío con el menú de compartir del móvil.
 // Los datos solo salen del dispositivo cifrados y por la app que elija el usuario.
 
-import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=73';
-import { bytesABase64, base64ABytes } from './excel.js?v=73';
+import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=75';
+import { bytesABase64, base64ABytes } from './excel.js?v=75';
 
 const FORMATO_CIFRADO = 'gestor-gastos-cifrado';
 const ITERACIONES = 310000;
@@ -139,8 +139,8 @@ function cerrarModalCopia() {
     ayudas.cerrarModal(modalCopia);
 }
 
-function copiaCompletada({ archivo, contenido, formato }) {
-    escribir('ultimaCopia', new Date().toISOString());
+function copiaCompletada({ archivo, contenido, formato, fecha }) {
+    escribir('ultimaCopia', fecha || new Date().toISOString());
     escribir('recordatorioPospuesto', null);
     ayudas.registrarExportacion({ nombreArchivo: archivo.name, tipo: 'copia', formato, contenido, mime: 'application/json' });
     abiertoComoRecordatorio = false;
@@ -166,12 +166,18 @@ function crearArchivos(contenido, base) {
 async function crearCopia(cifrada, contrasena) {
     const datos = ayudas.obtenerDatos();
     const fecha = obtenerFechaHoy();
+    // La copia ya lleva la fecha de esta copia como "última copia" y sin el recordatorio pospuesto: así,
+    // al restaurarla, queda igual que este dispositivo justo después de hacerla
+    if (datos.almacen) {
+        datos.almacen.ultimaCopia = datos.fecha;
+        delete datos.almacen.recordatorioPospuesto;
+    }
     if (cifrada) {
         const contenido = JSON.stringify(await cifrar(JSON.stringify(datos), contrasena));
-        return { contenido, formato: 'CIFRADA', ...crearArchivos(contenido, `copia_cifrada_${fecha}`) };
+        return { contenido, formato: 'CIFRADA', fecha: datos.fecha, ...crearArchivos(contenido, `copia_cifrada_${fecha}`) };
     }
     const contenido = JSON.stringify(datos, null, 2);
-    return { contenido, formato: 'JSON', ...crearArchivos(contenido, `backup_gastos_${fecha}`) };
+    return { contenido, formato: 'JSON', fecha: datos.fecha, ...crearArchivos(contenido, `backup_gastos_${fecha}`) };
 }
 
 function claveCopia() {
@@ -211,7 +217,7 @@ async function entregar(copia) {
 
     if (!compartirDisponible) {
         descargarArchivo(copia.descarga, copia.descarga.name);
-        return copiaCompletada({ archivo: copia.descarga, contenido: copia.contenido, formato: copia.formato });
+        return copiaCompletada({ archivo: copia.descarga, contenido: copia.contenido, formato: copia.formato, fecha: copia.fecha });
     }
     try {
         await navigator.share({
@@ -219,14 +225,14 @@ async function entregar(copia) {
             title: 'Copia de seguridad',
             text: `Copia de seguridad de Gestor de Gastos (${obtenerFechaHoy()})`
         });
-        copiaCompletada({ archivo: copia.compartir, contenido: copia.contenido, formato: copia.formato });
+        copiaCompletada({ archivo: copia.compartir, contenido: copia.contenido, formato: copia.formato, fecha: copia.fecha });
     } catch (error) {
         if (error.name === 'AbortError') return ayudas.mostrarToast('Copia no enviada');
         // El móvil pide tocar otra vez (ha pasado demasiado tiempo desde el toque)
         if (error.name === 'NotAllowedError' && archivoPreparado !== copia) return mostrarSegundoToque(copia);
         // Último recurso: descargar el archivo
         descargarArchivo(copia.descarga, copia.descarga.name);
-        copiaCompletada({ archivo: copia.descarga, contenido: copia.contenido, formato: copia.formato });
+        copiaCompletada({ archivo: copia.descarga, contenido: copia.contenido, formato: copia.formato, fecha: copia.fecha });
         alert(`No se ha podido abrir el menú de compartir (${error.message || error.name}). La copia se ha descargado en el dispositivo.`);
     }
 }

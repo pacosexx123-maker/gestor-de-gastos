@@ -1,42 +1,43 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=73';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=73';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=73';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=73';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=75';
+import { CLAVES_APP, clavesParaCopia } from './datos.js?v=75';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=75';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=75';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=75';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=73';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=73';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=73';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=73';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=73';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=73';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=73';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=73';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=73';
+} from './inversiones.js?v=75';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=75';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=75';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=75';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=75';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=75';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=75';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=75';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=75';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=73';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=73';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=73';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=73';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=73';
-import { iniciarBloqueo } from './bloqueo.js?v=73';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=73';
-import { iniciarBienvenida } from './bienvenida.js?v=73';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=73';
-import { iniciarCombinadas } from './combinadas.js?v=73';
-import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=73';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=73';
-import { obtenerCategorias } from './configuracion.js?v=73';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=73';
-import { recargarAjustesPeriodo } from './periodos.js?v=73';
-import { iniciarVinculos } from './vinculos-inversion.js?v=73';
+} from './gastos.js?v=75';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=75';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=75';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=75';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=75';
+import { iniciarBloqueo } from './bloqueo.js?v=75';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=75';
+import { iniciarBienvenida } from './bienvenida.js?v=75';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=75';
+import { iniciarCombinadas } from './combinadas.js?v=75';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=75';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=75';
+import { obtenerCategorias } from './configuracion.js?v=75';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=75';
+import { recargarAjustesPeriodo } from './periodos.js?v=75';
+import { iniciarVinculos } from './vinculos-inversion.js?v=75';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -437,10 +438,21 @@ document.addEventListener('touchcancel', terminarDeslizar, { passive: true });
 
 // --- DATOS DE TODA LA APP (copias de seguridad) ---
 
+// Formato 3: "almacen" lleva TODAS las claves de la app tal cual (lista central en datos.js), con lo que al
+// restaurar la app queda exactamente igual. Los campos sueltos de siempre se mantienen para que las versiones
+// anteriores de la app puedan seguir leyendo la copia.
+const FORMATO_COPIA = 'gestor-gastos-copia';
+const VERSION_COPIA = 3;
+
 function obtenerDatosApp() {
     const { categorias, apartados } = obtenerConfiguracion();
+    const almacen = {};
+    clavesParaCopia().forEach(clave => { try { const v = localStorage.getItem(clave); if (v !== null) almacen[clave] = v; } catch (error) { /* sin acceso */ } });
     return {
-        version: 2,
+        formato: FORMATO_COPIA,
+        version: VERSION_COPIA,
+        fecha: new Date().toISOString(),
+        almacen,
         movimientos: obtenerMovimientos(),
         inversiones: obtenerInversiones(),
         carteras: obtenerCarteras(),
@@ -492,7 +504,36 @@ function restaurarPreferencias(preferencias) {
     intentar(recargarAjustesPeriodo); // Resumen, Gastos y Grupos se vuelven a pintar con el periodo de la copia
 }
 
+// Copia de formato 3: se ponen todas las claves tal cual. Las de este dispositivo (PIN, contraseña recordada,
+// registro de Archivos) se conservan. Si algo falla al escribir (sin espacio), se deja todo como estaba.
+function restaurarAlmacen(almacen) {
+    const antes = {};
+    Object.keys(localStorage).forEach(clave => { antes[clave] = localStorage.getItem(clave); });
+    try {
+        Object.keys(antes).forEach(clave => { if (CLAVES_APP[clave] !== 'dispositivo') localStorage.removeItem(clave); });
+        Object.entries(almacen).forEach(([clave, valor]) => {
+            if (typeof valor === 'string' && CLAVES_APP[clave] !== 'dispositivo') localStorage.setItem(clave, valor);
+        });
+    } catch (error) {
+        localStorage.clear();
+        Object.entries(antes).forEach(([clave, valor]) => { try { localStorage.setItem(clave, valor); } catch (e) { /* sin espacio */ } });
+        alert('No se ha podido restaurar la copia: no hay espacio suficiente en el dispositivo. No se ha cambiado nada.');
+        return false;
+    }
+    return true;
+}
+
+// Tras restaurar, la app se vuelve a abrir para aplicar todo (paleta, tema, ciclo, pestaña…) y avisa al terminar
+function recargarTrasRestaurar() {
+    try { sessionStorage.setItem('copiaRestaurada', '1'); } catch (error) { /* sin acceso */ }
+    recargarApp();
+}
+
 function restaurarCopia(datos) {
+    if (datos && datos.formato === FORMATO_COPIA && datos.almacen && typeof datos.almacen === 'object' && !Array.isArray(datos.almacen)) {
+        if (restaurarAlmacen(datos.almacen)) recargarTrasRestaurar();
+        return;
+    }
     if (Array.isArray(datos)) {
         // Copias muy antiguas: solo contienen los movimientos de gastos
         reemplazarDivididos(null);
@@ -522,9 +563,8 @@ function restaurarCopia(datos) {
     } else {
         return alert('El archivo seleccionado no es válido.');
     }
-    intentar(renderizarResumen);
-    intentar(renderizarAjustes);
-    mostrarToast('Copia restaurada con éxito');
+    // Copias de versiones anteriores: se restauran campo a campo (arriba) y la app se vuelve a abrir igual
+    recargarTrasRestaurar();
 }
 
 // --- IMPORTAR (copia de seguridad, extracto del banco u órdenes del bróker) ---
@@ -714,6 +754,9 @@ intentar(() => iniciarRecurrentes({ mostrarToast, anadirGastos: anadirMovimiento
 intentar(() => iniciarAjustes({ ...comunes, obtenerDatos: obtenerDatosApp }), 'los ajustes');
 intentar(() => iniciarBloqueo({ ...comunes }), 'el bloqueo');
 cambiarSeccion(seccionActiva);
+try {
+    if (sessionStorage.getItem('copiaRestaurada')) { sessionStorage.removeItem('copiaRestaurada'); mostrarToast('Copia restaurada con éxito'); }
+} catch (error) { /* sin acceso */ }
 // La primera vez que se abre la app (después del PIN, si lo hay)
 intentar(() => iniciarBienvenida({ abrirModal, cerrarModal }), 'la bienvenida');
 // Aviso del 80 % del límite de los grupos (una vez por grupo y mes)
