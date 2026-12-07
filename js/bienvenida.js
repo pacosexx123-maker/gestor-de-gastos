@@ -7,7 +7,7 @@
 //
 // Es una ventana más (abrirModal/cerrarModal), así que el gesto de atrás también la cierra.
 
-import { TRANSICION_DESLIZAR, completaDeslizamiento } from './utils.js?v=72';
+import { TRANSICION_DESLIZAR, completaDeslizamiento } from './utils.js?v=73';
 
 const $ = id => document.getElementById(id);
 const pantalla = $('pantalla-bienvenida');

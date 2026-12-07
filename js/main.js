@@ -1,42 +1,42 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=72';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=72';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=72';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=72';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=73';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=73';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=73';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=73';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=72';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=72';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=72';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=72';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=72';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=72';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=72';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=72';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=72';
+} from './inversiones.js?v=73';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=73';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=73';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=73';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=73';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=73';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=73';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=73';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=73';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=72';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=72';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=72';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=72';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=72';
-import { iniciarBloqueo } from './bloqueo.js?v=72';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=72';
-import { iniciarBienvenida } from './bienvenida.js?v=72';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=72';
-import { iniciarCombinadas } from './combinadas.js?v=72';
-import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=72';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=72';
-import { obtenerCategorias } from './configuracion.js?v=72';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=72';
-import { recargarAjustesPeriodo } from './periodos.js?v=72';
-import { iniciarVinculos } from './vinculos-inversion.js?v=72';
+} from './gastos.js?v=73';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=73';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=73';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=73';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=73';
+import { iniciarBloqueo } from './bloqueo.js?v=73';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana } from './historial-ventanas.js?v=73';
+import { iniciarBienvenida } from './bienvenida.js?v=73';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=73';
+import { iniciarCombinadas } from './combinadas.js?v=73';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=73';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=73';
+import { obtenerCategorias } from './configuracion.js?v=73';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=73';
+import { recargarAjustesPeriodo } from './periodos.js?v=73';
+import { iniciarVinculos } from './vinculos-inversion.js?v=73';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -302,8 +302,12 @@ document.addEventListener('touchend', () => {
     }
 });
 
-// Deslizar hacia los lados para cambiar de pestaña. La pantalla sigue al dedo y la pestaña de al lado
-// entra a la vez (a mitad del gesto se ven las dos). Sobre el selector de mes se cambia de mes.
+// Deslizar hacia los lados para cambiar de pestaña, en cualquier sitio de la pantalla. La pantalla sigue al
+// dedo y la pestaña de al lado entra a la vez (a mitad del gesto se ven las dos).
+// El gesto se decide en los primeros 10 px: más horizontal que vertical es horizontal; si no, scroll normal.
+// Excepciones (ver gestoHorizontalEsDeOtro): una fila con scroll horizontal que aún puede moverse hacia ese
+// lado se mueve ella, y en una fila de movimiento deslizar a la izquierda (o con sus acciones abiertas)
+// es para sus acciones. Con una ventana abierta no se cambia de pestaña.
 //
 // Mientras se arrastra, la pestaña que entra se pasa a una capa fija (.capa-deslizar) colocada al
 // lado de la actual; al soltar se completa el cambio o se vuelve atrás, y la pestaña vuelve a su sitio.
@@ -311,9 +315,24 @@ let deslizar = null; // { x, y, tiempo, horizontal, sentido, dx, actual, destino
 
 function sePuedeDeslizarDesde(objetivo) {
     if (document.body.classList.contains('body-fijo') || document.documentElement.classList.contains('bloqueada')) return false;
-    if (objetivo.closest('#zona-swipe-mes, input, select, textarea, .mov, .g-pildoras, .g-apartados')) return false; // en un movimiento, deslizar muestra sus opciones
-    const tabla = objetivo.closest('.tabla-contenedor');
-    return !(tabla && tabla.scrollWidth > tabla.clientWidth); // tabla que se desplaza de lado
+    // Escribiendo en un campo, o arrastrando el asa de un grupo para ordenarlo
+    return !objetivo.closest('input, select, textarea, .grupo-asa');
+}
+
+// dx < 0: el dedo va hacia la izquierda. true si el gesto lo atiende otra cosa y no se cambia de pestaña.
+function gestoHorizontalEsDeOtro(objetivo, dx) {
+    // Fila de movimiento: a la izquierda abre sus acciones (filas-deslizables.js); a la derecha las cierra si están abiertas
+    const mov = objetivo.closest('.mov');
+    if (mov && (dx < 0 || mov.classList.contains('abierto'))) return true;
+    // Fila con scroll horizontal (píldoras, apartados, tablas) que aún puede moverse hacia ese lado; en su tope, cambia de pestaña
+    for (let e = objetivo; e && e !== document.body; e = e.parentElement) {
+        if (e.scrollWidth <= e.clientWidth + 1) continue;
+        const desbordamiento = getComputedStyle(e).overflowX;
+        if (desbordamiento !== 'auto' && desbordamiento !== 'scroll') continue;
+        const maximo = e.scrollWidth - e.clientWidth;
+        if (dx < 0 ? e.scrollLeft < maximo - 1 : e.scrollLeft > 1) return true;
+    }
+    return false;
 }
 
 // Prepara la pestaña que entra (la siguiente si sentido = 1, la anterior si -1)
@@ -368,7 +387,7 @@ document.addEventListener('touchstart', e => {
     if (deslizar && deslizar.animando) return;
     deslizar = null;
     if (e.touches.length !== 1 || !sePuedeDeslizarDesde(e.target)) return;
-    deslizar = { x: e.touches[0].clientX, y: e.touches[0].clientY, tiempo: Date.now(), horizontal: null, dx: 0 };
+    deslizar = { x: e.touches[0].clientX, y: e.touches[0].clientY, tiempo: Date.now(), horizontal: null, dx: 0, objetivo: e.target };
 }, { passive: true });
 
 document.addEventListener('touchmove', e => {
@@ -378,8 +397,9 @@ document.addEventListener('touchmove', e => {
     const dy = e.touches[0].clientY - deslizar.y;
     if (deslizar.horizontal === null) {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        deslizar.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+        deslizar.horizontal = Math.abs(dx) > Math.abs(dy);
         if (!deslizar.horizontal) { deslizar = null; return; } // es scroll vertical
+        if (gestoHorizontalEsDeOtro(deslizar.objetivo, dx)) { deslizar = null; return; } // la fila se mueve o abre sus acciones
         prepararDeslizar(dx < 0 ? 1 : -1);
     }
     // Si el dedo vuelve y cruza el punto de partida, entra la pestaña del otro lado
