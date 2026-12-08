@@ -4581,3 +4581,26 @@ body.reordenando { overscroll-behavior: none; }
 /* La pista va dentro del contenido, ocupando su sitio: no tapa nada ni lo mueve. Cerrada, conserva su hueco. */
 .pista { position: relative; left: auto; right: auto; z-index: auto; max-width: none; margin: 12px 0; box-shadow: var(--sombra-md); }
 .pista.pista-cerrada { visibility: hidden; }
+
+/* Calendario propio (calendario.js): encima de los demás paneles */
+.modal-overlay.modal-calendario { z-index: 1040; }
+.modal-calendario .modal-contenido { border-radius: 24px 24px 0 0; }
+.cal-mes { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.cal-titulo { margin: 0; font-size: 17px; font-weight: 800; color: var(--texto-principal); text-align: center; }
+.cal-flecha { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--superficie-2); color: var(--texto-principal); cursor: pointer; }
+.cal-flecha svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.cal-flecha:disabled { opacity: 0.35; cursor: default; }
+.cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-semana span { padding: 6px 0; font-size: 12px; font-weight: 700; text-align: center; color: var(--texto-secundario); }
+.cal-dia { min-height: 44px; border: 2px solid transparent; border-radius: 14px; background: none; color: var(--texto-principal); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cal-dia.hoy { border-color: var(--marca); }
+.cal-dia.elegido { background: var(--marca); border-color: var(--marca); color: var(--marca-texto); }
+.cal-dia:disabled { color: var(--texto-terciario); opacity: 0.45; cursor: default; }
+.cal-dia:focus-visible, .cal-flecha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.cal-pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.cal-pie .btn-secundario { min-height: 44px; padding: 0 18px; }
+/* Campo de fecha: botón con la fecha elegida */
+.campo-fecha { min-height: 44px; padding: 0 14px; border: 1px solid var(--borde-fuerte); border-radius: 12px; background: var(--superficie); color: var(--texto-principal); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.grupo-input > .campo-fecha { width: 100%; }
+.campo-fecha.vacio { color: var(--texto-secundario); font-weight: 500; }
+.campo-fecha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

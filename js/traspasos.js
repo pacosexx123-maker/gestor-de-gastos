@@ -3,10 +3,11 @@
 // y no deja dinero pendiente en Inversiones. Solo cambia los saldos (resumen.js los suma desde la fecha del saldo inicial).
 // Datos (localStorage "traspasos"): [{ id, desde, a, importe, fecha, nota? }]
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=80';
-import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=80';
-import { eurosCortos } from './grupos.js?v=80';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=80';
+import { abrirCalendario } from './calendario.js?v=81';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=81';
+import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=81';
+import { eurosCortos } from './grupos.js?v=81';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=81';
 
 const $ = id => document.getElementById(id);
 const redondear = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -300,7 +301,7 @@ export function iniciarTraspasos(funcionesAyuda) {
     $('tr-otra').addEventListener('click', () => {
         if (!panel) return;
         nativa.value = panel.fecha;
-        try { nativa.showPicker(); } catch (error) { nativa.focus(); nativa.click(); }
+        abrirCalendario(nativa);
     });
     nativa.addEventListener('change', () => {
         if (!panel || !esFecha(nativa.value)) return;

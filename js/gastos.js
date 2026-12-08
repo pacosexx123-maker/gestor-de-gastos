@@ -2,37 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=80';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=81';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=80';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=80';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=80';
-import { iniciarReglas } from './reglas.js?v=80';
-import { chipsDesdeSelect } from './selectores.js?v=80';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=80';
-import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=80';
-import { iconoCategoria } from './iconos-categoria.js?v=80';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=80';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=80';
+} from './utils.js?v=81';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=81';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=81';
+import { iniciarReglas } from './reglas.js?v=81';
+import { chipsDesdeSelect } from './selectores.js?v=81';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=81';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=81';
+import { iconoCategoria } from './iconos-categoria.js?v=81';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=81';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=81';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
     gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=80';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=80';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=80';
-import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=80';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=80';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=80';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=80';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=80';
+} from './grupos.js?v=81';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=81';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=81';
+import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=81';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=81';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=81';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=81';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=81';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=80';
+} from './periodos.js?v=81';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',

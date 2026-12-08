@@ -1,11 +1,11 @@
 // Formulario "Exportar a Excel" de la pestaña Archivos: qué datos (gastos, inversiones o ambos)
 // y de qué fechas (este mes, los últimos meses, este año, todo o los meses que se elijan).
 
-import { obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesLargo, descargarArchivo, enRangoDeMeses } from './utils.js?v=80';
-import { crearLibroExcel, MIME_EXCEL } from './excel.js?v=80';
-import { obtenerMovimientos, hojasExcelGastos } from './gastos.js?v=80';
-import { obtenerInversiones, hojasExcelInversiones } from './inversiones.js?v=80';
-import { registrarExportacion } from './exportaciones.js?v=80';
+import { obtenerFechaHoy, obtenerMesActual, sumarMeses, nombreMesLargo, descargarArchivo, enRangoDeMeses } from './utils.js?v=81';
+import { crearLibroExcel, MIME_EXCEL } from './excel.js?v=81';
+import { obtenerMovimientos, hojasExcelGastos } from './gastos.js?v=81';
+import { obtenerInversiones, hojasExcelInversiones } from './inversiones.js?v=81';
+import { registrarExportacion } from './exportaciones.js?v=81';
 
 const PERIODOS = [
     { id: 'mes', texto: 'Este mes', rango: mes => ({ desde: mes, hasta: mes }) },

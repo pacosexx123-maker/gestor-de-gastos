@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=80"></script>
+    <script src="js/guia-ejemplo.js?v=81"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -46,8 +46,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=80">
-    <link rel="manifest" href="manifest.json?v=80">
+    <link rel="stylesheet" href="css/style.css?v=81">
+    <link rel="manifest" href="manifest.json?v=81">
 </head>
 <body>
 
@@ -1181,7 +1181,7 @@
                     <span class="mf-panel-texto"><b>Otra fecha…</b><small>Elegir en el calendario</small></span>
                     <span class="mf-panel-check" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
                 </button>
-                <input type="date" id="mf-fecha-nativa" class="mf-fecha-nativa" tabindex="-1" aria-label="Otra fecha">
+                <input type="hidden" id="mf-fecha-nativa">
             </div>
         </div>
     </div>
@@ -1348,7 +1348,7 @@
             <p id="tr-aviso" class="grupo-nota oculto" aria-live="polite"></p>
             <div id="tr-fechas" class="tr-fechas" role="group" aria-label="Fecha">
                 <button type="button" data-tr-fecha="0">Hoy</button><button type="button" data-tr-fecha="-1">Ayer</button><button type="button" data-tr-fecha="-2">Anteayer</button><button type="button" id="tr-otra">Otra fecha</button>
-                <input type="date" id="tr-fecha-nativa" class="mf-fecha-nativa" tabindex="-1" aria-label="Otra fecha">
+                <input type="hidden" id="tr-fecha-nativa">
             </div>
             <input type="text" id="tr-nota" class="tr-nota" maxlength="80" autocomplete="off" placeholder="Nota (opcional)" aria-label="Nota (opcional)" enterkeyhint="done">
             <div id="tr-teclado" class="mf-teclado tr-teclado" role="group" aria-label="Teclado numérico"><button type="button" data-tecla="1">1</button><button type="button" data-tecla="2">2</button><button type="button" data-tecla="3">3</button><button type="button" data-tecla="4">4</button><button type="button" data-tecla="5">5</button><button type="button" data-tecla="6">6</button><button type="button" data-tecla="7">7</button><button type="button" data-tecla="8">8</button><button type="button" data-tecla="9">9</button><button type="button" data-tecla="," aria-label="Coma decimal">,</button><button type="button" data-tecla="0">0</button><button type="button" data-tecla="borrar" aria-label="Borrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button></div>
@@ -2089,6 +2089,27 @@
         </div>
     </div>
 
+    <!-- Calendario propio para elegir fechas (calendario.js) -->
+    <div id="modal-calendario" class="modal-overlay oculto mf-panel modal-calendario" data-sin-vuelta>
+        <div class="modal-contenido" role="dialog" aria-modal="true" aria-labelledby="cal-titulo">
+            <div class="cabecera-modal">
+                <b>Elegir fecha</b>
+                <button type="button" id="cal-cerrar" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="cal-mes">
+                <button type="button" id="cal-anterior" class="cal-flecha" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <h2 id="cal-titulo" class="cal-titulo" aria-live="polite"></h2>
+                <button type="button" id="cal-siguiente" class="cal-flecha" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </div>
+            <div class="cal-semana" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+            <div id="cal-dias" class="cal-dias" role="group" aria-label="Días del mes"></div>
+            <div class="cal-pie">
+                <button type="button" id="cal-quitar" class="btn-secundario oculto">Quitar fecha</button>
+                <button type="button" id="cal-hoy" class="btn-secundario">Hoy</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Notificación -->
     <div id="toast-notificacion" class="toast" role="status" aria-live="polite"><span class="toast-texto">Mensaje</span><button type="button" class="toast-accion oculto">deshacer</button></div>
 
@@ -2132,6 +2153,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=80"></script>
+    <script type="module" src="js/main.js?v=81"></script>
 </body>
 </html>

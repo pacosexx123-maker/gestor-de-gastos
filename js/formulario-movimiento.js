@@ -9,19 +9,20 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=80';
-import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=80';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=80';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=80';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=80';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=80';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=80';
-import { iconoCategoria } from './iconos-categoria.js?v=80';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=80';
+import { abrirCalendario } from './calendario.js?v=81';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=81';
+import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=81';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=81';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=81';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=81';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=81';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=81';
+import { iconoCategoria } from './iconos-categoria.js?v=81';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=81';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=80';
+} from './divididos.js?v=81';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -888,7 +889,7 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
     });
     const nativa = $('mf-fecha-nativa');
     $('mf-otra-fecha').addEventListener('click', () => {
-        try { nativa.showPicker(); } catch (error) { nativa.focus(); nativa.click(); }
+        abrirCalendario(nativa);
     });
     nativa.addEventListener('change', () => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(nativa.value)) return;
