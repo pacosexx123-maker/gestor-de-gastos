@@ -15,14 +15,14 @@
 // Lo visto (tutoriales y pistas) se guarda en 'tutorialesVistos' y 'pistasVistas'; 'mostrarPistas' = '0' las
 // apaga. Son preferencias: viajan en la copia de seguridad (CLAVES_APP en datos.js).
 
-import { CLAVES_APP, leerDato } from './datos.js?v=79';
-import { periodoActual, rangoPeriodo } from './periodos.js?v=79';
-import { obtenerMovimientos } from './gastos.js?v=79';
-import { obtenerDatosGrupos } from './grupos.js?v=79';
-import { obtenerInversiones } from './inversiones.js?v=79';
-import { obtenerDatosDivididos } from './divididos.js?v=79';
-import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=79';
-import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=79';
+import { CLAVES_APP, leerDato } from './datos.js?v=80';
+import { periodoActual, rangoPeriodo } from './periodos.js?v=80';
+import { obtenerMovimientos } from './gastos.js?v=80';
+import { obtenerDatosGrupos } from './grupos.js?v=80';
+import { obtenerInversiones } from './inversiones.js?v=80';
+import { obtenerDatosDivididos } from './divididos.js?v=80';
+import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=80';
+import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=80';
 
 const $ = id => document.getElementById(id);
 const SECCIONES = ['resumen', 'gastos', 'inversiones', 'archivos', 'ajustes'];
@@ -401,22 +401,36 @@ function crearPista() {
     });
 }
 
-function colocarPista() {
-    if (!pista || pista.classList.contains('oculto')) return;
-    let limite = window.innerHeight;
-    ['.barra-navegacion', '#btn-abrir-formulario'].forEach(sel => {
-        const el = document.querySelector(sel);
-        if (!el || el.classList.contains('oculto')) return;
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.top > window.innerHeight / 2) limite = Math.min(limite, r.top);
-    });
-    pista.style.bottom = `${Math.round(window.innerHeight - limite + 12)}px`;
+// La pista es una tarjeta dentro del propio contenido y NUNCA lo mueve:
+//  - La de la Lista (deslizar) se pinta a la vez que la Lista, al principio de ella.
+//  - Las demás van al final del contenido de la pantalla (lo de encima no se mueve) y solo salen cuando no hay
+//    ningún toque en curso y hace al menos 1,5 s que no se toca la pantalla.
+//  - Al cerrarse (su botón, tocar fuera o a los 8 s) deja de verse pero conserva su hueco; el hueco se recoge al
+//    cambiar de pestaña o de vista, cuando la pantalla se vuelve a pintar entera (y nunca con un toque en curso).
+const tactil = { tocando: 0, ultimo: 0 };
+document.addEventListener('pointerdown', e => {
+    tactil.tocando++; tactil.ultimo = Date.now();
+    if (pistaActual && pista && !pista.contains(e.target)) quitarPistaVisible(); // tocar fuera: no bloquea el toque
+}, true);
+const soltarToque = () => { tactil.tocando = Math.max(0, tactil.tocando - 1); tactil.ultimo = Date.now(); };
+document.addEventListener('pointerup', soltarToque, true);
+document.addEventListener('pointercancel', soltarToque, true);
+const enCalma = () => tactil.tocando === 0 && Date.now() - tactil.ultimo >= 1500;
+
+// Quita la que se ve; su hueco se queda (sin verse) hasta que se recoja
+let pistaCierre = null;
+function quitarPistaVisible() {
+    clearTimeout(pistaCierre);
+    if (pista) { pista.classList.add('pista-cerrada'); pista.setAttribute('aria-hidden', 'true'); pista.inert = true; }
+    pistaActual = null;
 }
 
-// Quita la que se ve (la pendiente de salir, si la hay, sigue: p. ej. la de la pestaña a la que se va)
-function quitarPistaVisible() {
-    if (pista) pista.classList.add('oculto');
-    pistaActual = null;
+// Recoge el hueco: solo al pintarse de nuevo la pantalla (cambio de pestaña o de vista), sin toques en curso
+function recogerPista() {
+    if (!pista || pistaActual || pista.parentElement === document.body) return;
+    if (tactil.tocando) return setTimeout(recogerPista, 200);
+    pista.classList.add('oculto');
+    document.body.appendChild(pista);
 }
 
 function ocultarPista() {
@@ -425,27 +439,52 @@ function ocultarPista() {
     quitarPistaVisible();
 }
 
-export function mostrarPista(id) {
+function puedeSalir(id) {
     const datos = PISTAS[id];
-    if (!datos || tour || (window.capaGuia && window.capaGuia.activa()) || !pistasActivas()) return;
-    if (leerLista('pistasVistas').includes(id) || tutorialVisto(datos.tutorial)) return;
-    const raiz = document.documentElement;
-    if (raiz.classList.contains('bloqueada') || ventanasAbiertas().length) return; // ya saldrá otra vez
+    if (!datos || tour || (window.capaGuia && window.capaGuia.activa()) || !pistasActivas()) return false;
+    if (leerLista('pistasVistas').includes(id) || tutorialVisto(datos.tutorial)) return false;
+    return !document.documentElement.classList.contains('bloqueada') && !ventanasAbiertas().length; // ya saldrá otra vez
+}
+
+// ancla: el elemento delante del que va (si no, al final de la pantalla)
+function ponerPista(id, ancla = null) {
     if (!pista) crearPista();
+    if (pista.parentElement !== document.body && !pistaActual) { pista.classList.add('oculto'); document.body.appendChild(pista); }
     anadirALista('pistasVistas', id);
     pistaActual = id;
-    $('pista-texto').textContent = datos.texto;
-    pista.classList.remove('oculto');
-    colocarPista();
+    $('pista-texto').textContent = PISTAS[id].texto;
+    pista.classList.remove('oculto', 'pista-cerrada');
+    pista.removeAttribute('aria-hidden');
+    pista.inert = false;
+    if (ancla) ancla.insertAdjacentElement('beforebegin', pista);
+    else $(`seccion-${seccionActual()}`).appendChild(pista);
+    clearTimeout(pistaCierre);
+    pistaCierre = setTimeout(quitarPistaVisible, 8000); // se va sola
+}
+
+export function mostrarPista(id) {
+    if (!puedeSalir(id)) return;
+    if (id === 'deslizar') {
+        const lista = $('lista-gastos');
+        if (lista && !lista.closest('.oculto')) ponerPista(id, lista); // se pinta con la Lista
+        return;
+    }
+    const seccion = seccionActual();
+    const intentar = () => {
+        pistaPendiente = null;
+        if (pistaActual || seccionActual() !== seccion || !puedeSalir(id)) return;
+        if (!enCalma()) { pistaPendiente = setTimeout(intentar, 250); return; }
+        ponerPista(id);
+    };
+    intentar();
 }
 
 document.addEventListener('app:pista', e => {
     const { id, retraso = 0 } = e.detail || {};
-    if (pistaActual || pistaPendiente || !PISTAS[id]) return;
-    if (leerLista('pistasVistas').includes(id)) return;
+    if (pistaActual || pistaPendiente || !PISTAS[id] || leerLista('pistasVistas').includes(id)) return;
+    if (id === 'deslizar') return mostrarPista(id); // a la vez que la Lista, sin retraso
     pistaPendiente = setTimeout(() => { pistaPendiente = null; mostrarPista(id); }, retraso);
 });
-window.addEventListener('resize', colocarPista);
 
 // --- ARRANQUE ---
 
@@ -467,7 +506,10 @@ export function iniciarGuia(funciones) {
         ayudas.mostrarToast('Pistas y tutoriales reiniciados');
     });
     // Al cambiar de pestaña la pista se va (ya se ha visto)
-    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', quitarPistaVisible));
+    // Antes de que la pestaña o la vista se pinten (fase de captura): la nueva pista, si la hay, se pinta con ellas
+    const alRepintar = e => { if (e.target.closest('.nav-item, [data-vista]')) { quitarPistaVisible(); recogerPista(); } };
+    document.querySelector('.barra-navegacion').addEventListener('click', alRepintar, true);
+    $('selector-vista-gastos').addEventListener('click', alRepintar, true);
 
     // Vuelta de una recarga de un tutorial: empezar el que estaba pedido o volver a donde se estaba
     let pendiente = null, volver = null;

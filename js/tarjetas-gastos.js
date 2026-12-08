@@ -3,12 +3,12 @@
 // Eliminar (este no está en los grupos de cuentas independientes, que se gestionan desde la cuenta, ni en
 // Inversión). Tocar el texto del límite abre un panel pequeño solo para el límite.
 
-import { leerImporte } from './utils.js?v=79';
-import { esModoNomina } from './periodos.js?v=79';
+import { leerImporte } from './utils.js?v=80';
+import { esModoNomina } from './periodos.js?v=80';
 import {
     grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos
-} from './grupos.js?v=79';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=79';
+} from './grupos.js?v=80';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=80';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);

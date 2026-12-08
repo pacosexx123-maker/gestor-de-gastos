@@ -20,7 +20,7 @@
 //   de cobro aproximado de cada mes (o el último día del mes si no existe). Ese inicio aproximado se descarta si
 //   hay una nómina real a menos de 20 días: en cuanto se apunta la nómina, el ciclo se ajusta a su fecha.
 
-import { guardarTexto } from './datos.js?v=79';
+import { guardarTexto } from './datos.js?v=80';
 
 const DIAS_MINIMOS = 20;
 const DIA_COBRO_DEFECTO = 27;

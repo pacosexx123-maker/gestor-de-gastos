@@ -9,19 +9,19 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=79';
-import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=79';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=79';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=79';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=79';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=79';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=79';
-import { iconoCategoria } from './iconos-categoria.js?v=79';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=79';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=80';
+import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=80';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=80';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=80';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=80';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=80';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=80';
+import { iconoCategoria } from './iconos-categoria.js?v=80';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=80';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=79';
+} from './divididos.js?v=80';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 

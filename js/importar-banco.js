@@ -5,11 +5,11 @@
 // Cada movimiento se categoriza con las reglas aprendidas; lo que se cambie en la vista
 // previa se aprende para la próxima vez.
 
-import { normalizarCabecera, leerNumero, leerFecha } from './importar-ordenes.js?v=79';
-import { obtenerMovimientos, anadirMovimientos } from './gastos.js?v=79';
-import { obtenerCategorias, obtenerApartados } from './configuracion.js?v=79';
-import { buscarRegla, aprenderRegla, patronDe, palabrasClave } from './reglas.js?v=79';
-import { escaparHTML, formatoEurosVisible as formatoEuros, formatoFechaES } from './utils.js?v=79'; // vista previa: siempre visible
+import { normalizarCabecera, leerNumero, leerFecha } from './importar-ordenes.js?v=80';
+import { obtenerMovimientos, anadirMovimientos } from './gastos.js?v=80';
+import { obtenerCategorias, obtenerApartados } from './configuracion.js?v=80';
+import { buscarRegla, aprenderRegla, patronDe, palabrasClave } from './reglas.js?v=80';
+import { escaparHTML, formatoEurosVisible as formatoEuros, formatoFechaES } from './utils.js?v=80'; // vista previa: siempre visible
 
 const $ = id => document.getElementById(id);
 const modal = $('modal-importar-banco');
