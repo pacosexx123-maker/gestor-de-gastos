@@ -103,6 +103,8 @@ export const CLAVES_APP = {
     modoDistribucion: 'preferencia', modoAnalisisGastos: 'preferencia', ambitoAnalisisGastos: 'preferencia', totalesPorDia: 'preferencia',
     ultimaCuentaPorTipo: 'preferencia', avisosGrupos: 'preferencia', bienvenidaVista: 'preferencia', diasRecordatorio: 'preferencia',
     recordatorioPospuesto: 'preferencia', ultimaCopia: 'preferencia',
+    // Lo ya visto: tutoriales, pistas y configuración inicial (guia.js, configuracion-inicial.js)
+    tutorialesVistos: 'preferencia', pistasVistas: 'preferencia', mostrarPistas: 'preferencia', configInicialVista: 'preferencia',
     // Propias de este dispositivo
     bloqueo: 'dispositivo', contrasenaCopia: 'dispositivo', exportaciones: 'dispositivo'
 };

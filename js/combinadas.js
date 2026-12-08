@@ -3,13 +3,13 @@
 // y en Resumen, el panel para crearlas o editarlas y la sección de Ajustes. El menú de cada tarjeta de Gastos
 // (Editar, Cambiar límite, Eliminar) está en tarjetas-gastos.js.
 
-import { escaparHTML, leerImporte } from './utils.js?v=78';
-import { periodoActual, esModoNomina } from './periodos.js?v=78';
+import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=79';
+import { periodoActual, esModoNomina } from './periodos.js?v=79';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
     limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos,
     htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=78';
+} from './grupos.js?v=79';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);
@@ -175,6 +175,7 @@ function guardar() {
     ayudas.cerrarModal(modal());
     ayudas.alCambiar();
     ayudas.mostrarToast(edicion.id ? 'Tarjeta guardada' : 'Tarjeta combinada creada');
+    if (!edicion.id) avisarPista('combinada', 3000);
 }
 
 export function pedirEliminarCombinada(id) {

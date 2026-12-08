@@ -5,8 +5,8 @@
 // recurrente = { id, ambito: 'gasto' | 'inversion' | 'objetivo', datos: {...plantilla sin fecha}, dia, ultimoMes: 'AAAA-MM', activo }
 // En 'objetivo' (aportación mensual a un objetivo de ahorro), datos = { objetivoId, cuentaId, importe, tipo, nombre }
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=78';
-import { obtenerFechaHoy, obtenerMesActual, sumarMeses, diasDelMes, formatoEuros, escaparHTML } from './utils.js?v=78';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=79';
+import { obtenerFechaHoy, obtenerMesActual, sumarMeses, diasDelMes, formatoEuros, escaparHTML } from './utils.js?v=79';
 
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 

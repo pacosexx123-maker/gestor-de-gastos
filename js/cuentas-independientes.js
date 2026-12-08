@@ -6,7 +6,7 @@
 // Se guarda en la cuenta: uso: 'independiente' (sin el campo, o cualquier otro valor, es dinero general).
 // Los movimientos no cambian: al cambiar el uso de la cuenta, todo se calcula de nuevo hacia atrás.
 
-import { leerDato } from './datos.js?v=78';
+import { leerDato } from './datos.js?v=79';
 
 // Resumen registra su lista en memoria (la que se edita); hasta entonces, la guardada
 let fuente = () => leerDato('cuentas');
@@ -37,3 +37,6 @@ export const esIndependiente = m => !!cuentaIndependienteDe(m);
 export const esPersonal = m => !!m && !m.apartado && !esIndependiente(m);
 
 export const saldoDeCuenta = id => saldo(id);
+
+// Todas las cuentas (configuración inicial)
+export const todasLasCuentas = () => lista();

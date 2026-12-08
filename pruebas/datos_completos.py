@@ -37,7 +37,9 @@ js("""(() => {
     modoDiscreto: '1', discretoAlAbrir: '1', importarInversiones: 'siempre', vistaGastos: 'calendario', seccionInicio: 'gastos', seccionActiva: 'inversiones',
     modoDistribucion: 'tarta', diasRecordatorio: '14', recordatorioPospuesto: '2026-12-05T10:00:00.000Z', ultimaCopia: '2026-12-01T09:00:00.000Z',
     avisosGrupos: JSON.stringify({ mes: '2026-12', avisados: { fijos: true } }), ultimaCuentaPorTipo: JSON.stringify({ gasto: 'c1', inversion: 'c2' }),
-    totalesPorDia: '1', modoAnalisisGastos: 'categorias', ambitoAnalisisGastos: 'personal' }).forEach(([k, v]) => localStorage.setItem(k, v));
+    totalesPorDia: '1', modoAnalisisGastos: 'categorias', ambitoAnalisisGastos: 'personal',
+    // Lo ya visto: tutoriales, pistas (apagadas) y configuración inicial
+    tutorialesVistos: JSON.stringify(['anadir', 'resumen']), pistasVistas: JSON.stringify(['deslizar']), mostrarPistas: '0', configInicialVista: '1' }).forEach(([k, v]) => localStorage.setItem(k, v));
   // Propios de este dispositivo (no deben viajar): PIN y contraseña recordada de la copia
   localStorage.setItem('contrasenaCopia', 'secreta123');
 })()""")

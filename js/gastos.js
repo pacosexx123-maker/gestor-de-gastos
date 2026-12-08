@@ -2,37 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=78';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=79';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=78';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=78';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=78';
-import { iniciarReglas } from './reglas.js?v=78';
-import { chipsDesdeSelect } from './selectores.js?v=78';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=78';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=78';
-import { iconoCategoria } from './iconos-categoria.js?v=78';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=78';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=78';
+} from './utils.js?v=79';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=79';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=79';
+import { iniciarReglas } from './reglas.js?v=79';
+import { chipsDesdeSelect } from './selectores.js?v=79';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=79';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=79';
+import { iconoCategoria } from './iconos-categoria.js?v=79';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=79';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=79';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
     gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=78';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=78';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=78';
-import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=78';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=78';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=78';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=78';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=78';
+} from './grupos.js?v=79';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=79';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=79';
+import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=79';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=79';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=79';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=79';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=79';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=78';
+} from './periodos.js?v=79';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -718,6 +718,8 @@ function renderizarLista() {
         ? listaPorDias(filtrados)
         : `<p class="estado-vacio">${n === 0 ? 'No hay movimientos en este periodo' : 'Ningún movimiento coincide con el filtro'}</p>`;
     conectarAcciones(lista);
+    // Pista de la primera vez: deslizar un movimiento
+    if (filtrados.length && !$('seccion-gastos').classList.contains('oculto')) avisarPista('deslizar', 700);
 }
 
 // --- CALENDARIO ---

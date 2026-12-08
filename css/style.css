@@ -4408,3 +4408,173 @@ body.reordenando { overscroll-behavior: none; }
 .g-limite-boton:focus-visible { outline: 2px solid var(--r-acento); outline-offset: 0; border-radius: 6px; }
 .g-poner-limite { font-weight: 800; color: var(--r-texto); text-decoration: underline; text-underline-offset: 2px; }
 .g-comb-pie .g-limite-boton { margin: -13px 0 -14px auto; }
+
+/* =========================================================
+   BIENVENIDA (ilustraciones nuevas), CONFIGURACIÓN INICIAL, TUTORIALES Y PISTAS
+   ========================================================= */
+
+/* Ilustraciones de la bienvenida: con las piezas de la propia app */
+.ilus-tarjeta-ahorro, .ilus-tarjeta-apuntar, .ilus-tarjeta-grupos { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; text-align: left; }
+.ilus-etiqueta { font-size: 12px; font-weight: 600; color: var(--texto-secundario); }
+.ilus-cifra { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--texto-principal); line-height: 1; }
+.ilus-barras { display: flex; align-items: flex-end; gap: 6px; height: 56px; }
+.ilus-barras i { flex: 1; border-radius: 6px 6px 3px 3px; background: var(--color-tarjeta); opacity: 0.9; }
+.ilus-tarjeta-apuntar { align-items: center; text-align: center; }
+.ilus-cats { display: flex; align-items: center; gap: 8px; }
+.ilus-cats .total-icono { width: 32px; height: 32px; }
+.ilus-cats .total-icono svg { width: 15px; height: 15px; }
+.ilus-pildora { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px; background: var(--marca); color: var(--marca-texto); font-size: 12px; font-weight: 700; }
+.ilus-pildora svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.ilus-teclas { display: grid; grid-template-columns: repeat(3, 40px); gap: 5px; }
+.ilus-teclas i { display: flex; align-items: center; justify-content: center; height: 22px; border-radius: 8px; background: var(--superficie-2); font-style: normal; font-size: 12px; font-weight: 700; color: var(--texto-principal); }
+.ilus-grupo { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--texto-principal); }
+.ilus-grupo b { font-weight: 700; }
+.ilus-progreso { display: block; height: 7px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.ilus-progreso i { display: block; height: 100%; border-radius: 4px; background: var(--marca); }
+.ilus-progreso i.ilus-pasado { background: var(--gasto); }
+.ilus-combinada { padding-top: 8px; border-top: 1px dashed var(--borde-fuerte); }
+.ilus-globo-copia { bottom: 26px; left: max(0px, calc(50% - 150px)); }
+.bienvenida-abajo .bienvenida-ir-app { width: 100%; max-width: 400px; min-height: 46px; margin-top: -4px; }
+@media (max-height: 640px) {
+    .ilus-tarjeta-ahorro, .ilus-tarjeta-apuntar, .ilus-tarjeta-grupos { gap: 6px; padding: 12px 16px; }
+    .ilus-cifra { font-size: 24px; }
+    .ilus-barras { height: 40px; }
+    .ilus-teclas { display: none; }
+}
+
+/* Configuración inicial: a pantalla completa, por debajo de las ventanas normales (la de "Añadir cuenta" sale encima) */
+.modal-overlay.modal-configuracion {
+    z-index: 950;
+    padding: 0;
+    align-items: stretch;
+    background: var(--fondo-app);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.config-contenido { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100%; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation: aparecerSuave 0.3s ease-out; }
+.config-arriba { display: flex; align-items: center; gap: 12px; padding: 8px 12px 0 24px; min-height: 52px; }
+.config-paso { font-size: 13px; font-weight: 700; color: var(--texto-secundario); white-space: nowrap; }
+.config-progreso { flex: 1; display: flex; gap: 6px; }
+.config-progreso i { flex: 1; height: 5px; border-radius: 3px; background: var(--borde-fuerte); transition: background-color 0.25s ease; }
+.config-progreso i.activo { background: var(--marca); }
+.config-arriba .bienvenida-saltar { min-height: 44px; }
+.config-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 16px; }
+.config-pantalla h2 { margin: 12px 0 8px; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--texto-principal); }
+.config-intro { margin: 0 0 16px; font-size: 15px; line-height: 1.55; color: var(--texto-secundario); }
+.config-pregunta { margin: 18px 0 8px; font-size: 14px; font-weight: 700; color: var(--texto-principal); }
+.config-lista { display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: 20px; background: var(--superficie); overflow: hidden; }
+.config-lista:empty { display: none; }
+.config-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 10px 16px; font-size: 15px; color: var(--texto-principal); }
+.config-fila + .config-fila, .config-grupo + .config-grupo { border-top: 1px solid var(--borde); }
+.config-fila-nombre { display: flex; flex-direction: column; font-weight: 600; }
+.config-fila-nombre small { font-size: 12px; font-weight: 500; color: var(--texto-secundario); }
+.config-vacio { margin: 0; padding: 16px; font-size: 14px; color: var(--texto-secundario); }
+.config-anadir { width: 100%; min-height: 48px; margin: 12px 0 8px; font-size: 15px; }
+.config-select { width: 100%; min-height: 48px; }
+.config-campo { display: block; margin: 16px 0 6px; font-size: 14px; font-weight: 700; color: var(--texto-principal); }
+#config-nomina button, #config-tema button { min-height: 44px; }
+.config-opciones { display: flex; flex-direction: column; gap: 10px; }
+.config-opciones button {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 12px 16px;
+    border: 2px solid var(--borde); border-radius: 20px; background: var(--superficie); color: var(--texto-principal);
+    font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.config-opciones button b { font-size: 15px; font-weight: 700; }
+.config-opciones button small { font-size: 13px; color: var(--texto-secundario); }
+.config-opciones button.activo { border-color: var(--marca); }
+.config-opciones button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.config-ejemplo { margin: 12px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--superficie-2); font-size: 14px; line-height: 1.5; color: var(--texto-principal); }
+.config-grupo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.config-grupo-color { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; }
+.config-grupo-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.config-grupo-texto b { font-size: 15px; font-weight: 700; color: var(--texto-principal); }
+.config-grupo-texto small { font-size: 12px; line-height: 1.4; color: var(--texto-secundario); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.config-limite { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; color: var(--texto-secundario); }
+.config-limite input { width: 104px; min-height: 44px; padding: 0 10px; border: 1px solid var(--borde-fuerte); border-radius: 12px; background: var(--superficie); color: var(--texto-principal); font: inherit; font-size: 15px; text-align: right; }
+.config-limite input::placeholder { color: var(--texto-terciario); }
+.config-limite input:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+.config-muestra { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid var(--r-linea); border-radius: 22px; background: var(--r-tarjeta); box-shadow: var(--sombra-md); }
+.config-muestra-etiqueta { font-size: 13px; font-weight: 600; color: var(--r-texto-2); }
+.config-muestra-cifra { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--r-texto); }
+.config-muestra-barra { display: block; height: 8px; border-radius: 4px; background: var(--r-gris); overflow: hidden; }
+.config-muestra-barra i { display: block; width: 62%; height: 100%; border-radius: 4px; background: var(--r-acento); }
+.config-muestra-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.config-muestra-chip { padding: 5px 12px; border-radius: 999px; background: var(--r-acento-claro); color: var(--r-texto); font-size: 12px; font-weight: 700; }
+.config-muestra-boton { padding: 8px 16px; border-radius: 999px; background: var(--marca); color: var(--marca-texto); font-size: 13px; font-weight: 700; }
+.config-paletas { margin-bottom: 4px; }
+.config-paletas .tarjeta-paleta { min-height: 44px; }
+.config-listo { display: flex; flex-direction: column; align-items: center; padding-top: 48px; text-align: center; }
+.config-listo-icono { width: 84px; height: 84px; border-radius: 50%; }
+.config-listo-icono svg { width: 40px; height: 40px; stroke-width: 2.5; }
+.config-abajo { display: flex; gap: 10px; padding: 10px 24px 20px; border-top: 1px solid var(--borde); }
+.config-abajo .btn-secundario { flex: 0 1 auto; min-height: 46px; padding: 0 16px; }
+.config-abajo .btn-guardar { flex: 1; margin: 0; min-height: 46px; }
+
+/* Tutoriales: Ajustes > Cómo funciona la app */
+.tutoriales-ayuda { margin: -4px 0 8px; }
+.lista-tutoriales { display: flex; flex-direction: column; }
+.tutorial-fila {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0;
+    border: 0; background: none; color: var(--texto-principal); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.tutorial-fila + .tutorial-fila { border-top: 1px solid var(--borde); }
+.tutorial-fila .total-icono { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; }
+.tutorial-fila .total-icono svg { width: 18px; height: 18px; }
+.tutorial-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tutorial-texto b { font-size: 15px; font-weight: 700; }
+.tutorial-texto small { font-size: 13px; line-height: 1.4; color: var(--texto-secundario); }
+.tutorial-visto { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ingreso-suave); color: var(--ingreso); }
+.tutorial-visto svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; }
+.tutorial-visto.invisible { visibility: hidden; }
+.tutorial-fila:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 12px; }
+
+/* El tutorial: velo con un hueco redondeado y la burbuja */
+.guia { position: fixed; inset: 0; z-index: 3000; pointer-events: none; }
+.guia-velo, .guia-tapa { position: fixed; pointer-events: auto; touch-action: none; }
+.guia-hueco {
+    position: fixed; border-radius: 18px; pointer-events: none;
+    box-shadow: 0 0 0 3px var(--marca), 0 0 0 200vmax var(--velo), 0 0 0 200vmax var(--velo);
+    transition: left 0.28s cubic-bezier(0.16, 1, 0.3, 1), top 0.28s cubic-bezier(0.16, 1, 0.3, 1), width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.guia.sin-hueco .guia-hueco { box-shadow: 0 0 0 200vmax var(--velo), 0 0 0 200vmax var(--velo); }
+.guia-burbuja {
+    position: fixed; pointer-events: auto; box-sizing: border-box; padding: 14px 16px 12px;
+    border: 1px solid var(--borde); border-radius: 22px; background: var(--superficie); color: var(--texto-principal);
+    box-shadow: var(--sombra-lg); animation: aparecerSuave 0.2s ease-out;
+}
+.guia-burbuja-arriba { display: flex; align-items: center; justify-content: space-between; margin: -6px -6px 0 0; }
+.guia-contador { font-size: 12px; font-weight: 700; color: var(--texto-secundario); }
+.guia-saltar { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--texto-secundario); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.guia-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--texto-principal); }
+.guia-texto { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--texto-secundario); }
+.guia-ejemplo { margin: 8px 0 0; font-size: 12px; font-weight: 700; color: var(--texto-secundario); }
+.guia-botones { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.guia-atras, .guia-siguiente { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.guia-atras { border: 1px solid var(--borde-fuerte); background: var(--superficie); color: var(--texto-principal); }
+.guia-atras.invisible { visibility: hidden; }
+.guia-siguiente { flex: 0 1 auto; min-width: 128px; border: 0; background: var(--marca); color: var(--marca-texto); }
+.guia-saltar:focus-visible, .guia-atras:focus-visible, .guia-siguiente:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* Pista de la primera vez */
+.pista {
+    position: fixed; left: 12px; right: 12px; z-index: 850; display: flex; align-items: center; gap: 8px; max-width: 456px; margin: 0 auto;
+    padding: 10px 6px 10px 16px; border: 1px solid var(--borde); border-radius: 20px; background: var(--superficie); color: var(--texto-principal);
+    box-shadow: var(--sombra-lg); animation: aparecerSuave 0.25s ease-out;
+}
+.pista-texto { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--texto-secundario); }
+.pista-texto b { color: var(--texto-principal); font-weight: 700; }
+.pista-botones { flex-shrink: 0; display: flex; align-items: center; }
+.pista-ver { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--acento); font: inherit; font-size: 13.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pista-cerrar { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--texto-secundario); cursor: pointer; }
+.pista-cerrar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.pista-ver:focus-visible, .pista-cerrar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 10px; }
+@media (max-width: 380px) {
+    .pista { flex-wrap: wrap; padding-right: 8px; }
+    .pista-texto { flex-basis: calc(100% - 52px); }
+    .pista-botones { flex-basis: 100%; justify-content: space-between; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .config-contenido, .guia-burbuja, .pista { animation: none; }
+    .guia-hueco, .config-progreso i { transition: none; }
+}

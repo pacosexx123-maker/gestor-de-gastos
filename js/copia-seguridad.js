@@ -2,8 +2,8 @@
 // propio navegador), aviso periódico y envío con el menú de compartir del móvil.
 // Los datos solo salen del dispositivo cifrados y por la app que elija el usuario.
 
-import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=78';
-import { bytesABase64, base64ABytes } from './excel.js?v=78';
+import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=79';
+import { bytesABase64, base64ABytes } from './excel.js?v=79';
 
 const FORMATO_CIFRADO = 'gestor-gastos-cifrado';
 const ITERACIONES = 310000;
@@ -314,6 +314,7 @@ export function pedirContrasenaYDescifrar(copia) {
 // --- AVISO PERIÓDICO ---
 
 function comprobarRecordatorio() {
+    if (window.capaGuia && window.capaGuia.activa()) return; // durante un tutorial
     const dias = diasRecordatorio();
     if (dias === 0) return;
     const datos = ayudas.obtenerDatos();

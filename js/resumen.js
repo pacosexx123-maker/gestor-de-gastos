@@ -14,27 +14,27 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=78';
+import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=79';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia
-} from './utils.js?v=78';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=78';
+} from './utils.js?v=79';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=79';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=78';
+} from './periodos.js?v=79';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=78';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=78';
-import { invalidarPeriodos } from './periodos.js?v=78';
-import { htmlCombinadaResumen } from './combinadas.js?v=78';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=78';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=78';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=78';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=78';
+} from './grupos.js?v=79';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=79';
+import { invalidarPeriodos } from './periodos.js?v=79';
+import { htmlCombinadaResumen } from './combinadas.js?v=79';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=79';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=79';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=79';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=79';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -902,6 +902,11 @@ function eliminarElemento(tipo, id) {
 // --- VENTANAS DE CUENTA Y OBJETIVO ---
 
 // tipo: al crearla desde el formulario ("Crear una cuenta"), sale puesta solo la opción que hace falta
+// Configuración inicial (configuracion-inicial.js): la misma ventana de "Añadir" cuenta
+export function abrirCuentaNueva() {
+    abrirCuenta();
+}
+
 function abrirCuenta(id = null, tipo = null) {
     editandoCuenta = id;
     const cuenta = cuentaPorId(id);

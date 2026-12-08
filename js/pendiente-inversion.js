@@ -7,12 +7,12 @@
 // Lo asignado de un movimiento es la suma de esos importes, así que si se borra la compra el dinero vuelve
 // a quedar pendiente. Los movimientos de inversión llevan un id (gastos.js se lo pone al guardarlos).
 
-import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=78';
-import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte } from './utils.js?v=78';
-import { carteraDeActivo } from './carteras.js?v=78';
-import { leerDato } from './datos.js?v=78';
-import { eurosCortos } from './grupos.js?v=78';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=78';
+import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=79';
+import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte, avisarPista } from './utils.js?v=79';
+import { carteraDeActivo } from './carteras.js?v=79';
+import { leerDato } from './datos.js?v=79';
+import { eurosCortos } from './grupos.js?v=79';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=79';
 
 const $ = id => document.getElementById(id);
 const redondear = n => Math.round(n * 100) / 100;
@@ -108,6 +108,7 @@ export function refrescarPendiente() {
     }
     caja.classList.toggle('oculto', !lista.length);
     if (!lista.length) { caja.innerHTML = ''; return; }
+    if (!$('seccion-inversiones').classList.contains('oculto')) avisarPista('pendiente', 700);
     const ultimo = lista[lista.length - 1].movimiento;
     const cuenta = lista.length === 1 ? nombreCuenta(ultimo.cuentaId) : '';
     const detalle = lista.length === 1

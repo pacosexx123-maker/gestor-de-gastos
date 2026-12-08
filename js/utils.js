@@ -1,4 +1,4 @@
-import { guardarTexto } from './datos.js?v=78';
+import { guardarTexto } from './datos.js?v=79';
 
 // --- FECHAS (siempre en hora local, no UTC) ---
 
@@ -231,4 +231,9 @@ export function escaparHTML(texto) {
 // Número escrito por el usuario: admite coma decimal ("12,5")
 export function leerImporte(texto) {
     return parseFloat(String(texto).replace(',', '.'));
+}
+
+// Pistas de la primera vez (guia.js): cada pantalla avisa cuando pasa algo que merece una pista
+export function avisarPista(id, retraso = 0) {
+    document.dispatchEvent(new CustomEvent('app:pista', { detail: { id, retraso } }));
 }

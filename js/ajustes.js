@@ -5,23 +5,23 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=78';
-import { formatoNumero } from './utils.js?v=78';
-import { CLAVES_ALMACEN } from './datos.js?v=78';
-import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=78';
+} from './copia-seguridad.js?v=79';
+import { formatoNumero } from './utils.js?v=79';
+import { CLAVES_ALMACEN } from './datos.js?v=79';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=79';
 import {
     modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
-} from './periodos.js?v=78';
-import { modoImportar, cambiarModoImportar, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=78';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=78';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=78';
-import { pintarAjustesDivididos } from './divididos.js?v=78';
+} from './periodos.js?v=79';
+import { modoImportar, cambiarModoImportar, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=79';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=79';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=79';
+import { pintarAjustesDivididos } from './divididos.js?v=79';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
 // Los colores que usa la app están en style.css (data-paleta); el fondo, también en el <head> de index.html
 // (barra del móvil). Salvia es la de por defecto.
-const PALETAS = [
+export const PALETAS = [
     { id: 'salvia', nombre: 'Salvia', claro: ['#f2f5f0', '#c6dfd1', '#2f7d5b', '#1c2420'], oscuro: ['#111613', '#2c4a3b', '#6cc39a', '#eef2ee'] },
     { id: 'indigo', nombre: 'Índigo', claro: ['#f7f6f2', '#c9ccf2', '#4f5bd5', '#16181b'], oscuro: ['#121417', '#3a4170', '#8b95ff', '#f1f1ee'] },
     { id: 'terracota', nombre: 'Terracota', claro: ['#faf5ef', '#f1cfbc', '#b6522d', '#2a1f1a'], oscuro: ['#17120f', '#5a3424', '#ec8a62', '#f5eee8'] },
@@ -97,9 +97,20 @@ function pintarSelectorPaleta() {
     document.getElementById('ajuste-paleta-nombre').textContent = PALETAS.find(p => p.id === elegida).nombre;
 }
 
-function temaGuardado() {
+export function temaGuardado() {
     const tema = leer('tema');
     return TEMAS.includes(tema) ? tema : 'sistema';
+}
+
+// Configuración inicial (configuracion-inicial.js): lo mismo que tocar las opciones de Apariencia
+export function cambiarTema(tema) {
+    escribir('tema', tema === 'sistema' ? null : tema);
+    aplicarTema(tema);
+}
+export const paletaActual = () => paletaGuardada();
+export function cambiarPaleta(paleta) {
+    aplicarPaleta(paleta);
+    try { pintarSelectorPaleta(); resumirApariencia(); } catch (error) { /* Ajustes aún sin pintar */ }
 }
 
 // --- PINTAR LA PANTALLA ---
@@ -296,6 +307,12 @@ function mostrar(apartado) {
 
 function enPasoDeAjustes() {
     return !!(history.state && history.state[PASO_HISTORIAL]);
+}
+
+// Para los tutoriales (guia.js): qué apartado de Ajustes está abierto y abrir uno
+export const apartadoAjustes = () => apartadoAbierto;
+export function abrirApartadoAjustes(apartado) {
+    if (apartadoAbierto !== apartado) abrirApartado(apartado);
 }
 
 function abrirApartado(apartado) {

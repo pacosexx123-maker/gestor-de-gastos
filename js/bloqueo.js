@@ -4,7 +4,7 @@
 //
 // localStorage 'bloqueo' = { sal, hash, iteraciones, credencial, minutos }
 
-import { bytesABase64, base64ABytes } from './excel.js?v=78';
+import { bytesABase64, base64ABytes } from './excel.js?v=79';
 
 const ITERACIONES = 150000;
 const $ = id => document.getElementById(id);
@@ -254,5 +254,8 @@ export function iniciarBloqueo(funcionesAyuda) {
     });
 
     renderizarSeguridad();
-    if (config) bloquear(); else document.documentElement.classList.remove('bloqueada');
+    // Recarga de un tutorial hace un momento, con la app ya desbloqueada (guia-ejemplo.js): no se pide otra vez
+    const sinBloqueo = document.documentElement.classList.contains('guia-sin-bloqueo');
+    document.documentElement.classList.remove('guia-sin-bloqueo');
+    if (config && !sinBloqueo) bloquear(); else document.documentElement.classList.remove('bloqueada');
 }

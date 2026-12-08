@@ -8,13 +8,14 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
+    <script src="js/guia-ejemplo.js?v=79"></script>
     <script>
         try {
             var raiz = document.documentElement;
             var tema = localStorage.getItem('tema');
             if (tema === 'claro') raiz.setAttribute('data-theme', 'light');
             else if (tema === 'oscuro') raiz.setAttribute('data-theme', 'dark');
-            if (localStorage.getItem('bloqueo')) raiz.classList.add('bloqueada');
+            if (localStorage.getItem('bloqueo') && !raiz.classList.contains('guia-sin-bloqueo')) raiz.classList.add('bloqueada');
             // Primera vez que se abre la app: aún no hay nada guardado (bienvenida.js)
             var nueva = localStorage.length === 0;
             if (nueva) raiz.classList.add('primera-vez');
@@ -45,8 +46,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=78">
-    <link rel="manifest" href="manifest.json?v=78">
+    <link rel="stylesheet" href="css/style.css?v=79">
+    <link rel="manifest" href="manifest.json?v=79">
 </head>
 <body>
 
@@ -612,7 +613,7 @@
                     <span class="total-icono"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
                     <span class="ajustes-menu-texto">
                         <b>Cómo funciona la app</b>
-                        <small>Bienvenida y preguntas rápidas</small>
+                        <small>Tutoriales, bienvenida y preguntas rápidas</small>
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
@@ -953,12 +954,38 @@
             <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
             <h1 class="titulo-apartado">Cómo funciona la app</h1>
             <section class="tarjeta tarjeta-ajustes">
+                <h2 class="titulo-ajustes" id="titulo-tutoriales">Tutoriales</h2>
+                <p class="texto-ayuda tutoriales-ayuda">Te llevan paso a paso por la pantalla de verdad. Si aún no tienes datos, se usan unos de ejemplo que no se guardan.</p>
+                <div id="lista-tutoriales" class="lista-tutoriales" role="group" aria-labelledby="titulo-tutoriales"></div>
+            </section>
+            <section class="tarjeta tarjeta-ajustes">
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
                         <b>Bienvenida</b>
-                        <small>Las pantallas del principio: qué es la app, las pestañas, cómo apuntar y tus datos</small>
+                        <small>Las pantallas del principio: qué puedes hacer con la app</small>
                     </div>
-                    <button type="button" id="btn-ver-bienvenida" class="btn-secundario">Ver de nuevo</button>
+                    <button type="button" id="btn-ver-bienvenida" class="btn-secundario">Ver la bienvenida</button>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Configuración inicial</b>
+                        <small>Cuentas, nómina y ciclo, límites de los grupos y apariencia</small>
+                    </div>
+                    <button type="button" id="btn-repetir-configuracion" class="btn-secundario">Repetir</button>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b id="etiqueta-mostrar-pistas">Mostrar pistas</b>
+                        <small>Avisos cortos la primera vez que usas algo («¿Sabías que…?»)</small>
+                    </div>
+                    <label class="interruptor"><input type="checkbox" id="check-mostrar-pistas" aria-labelledby="etiqueta-mostrar-pistas" checked><span></span></label>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
+                        <b>Reiniciar pistas y tutoriales</b>
+                        <small>Las pistas vuelven a salir y los tutoriales se quedan sin marcar</small>
+                    </div>
+                    <button type="button" id="btn-reiniciar-pistas" class="btn-secundario">Reiniciar</button>
                 </div>
             </section>
             <section class="tarjeta tarjeta-ajustes">
@@ -1937,51 +1964,48 @@
             <div class="bienvenida-ventana" id="bienvenida-ventana">
                 <div class="bienvenida-pista" id="bienvenida-pista">
                     <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="1 de 4">
-                        <div class="bienvenida-ilus ilus-resumen" aria-hidden="true">
-                            <div class="ilus-tarjeta">
-                            <div class="ilus-fila"><span class="total-icono bg-ingreso"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span><span class="ilus-lineas"><i style="width:62%"></i><i></i></span><span class="ilus-importe bg-ingreso"></span></div>
-                            <div class="ilus-fila"><span class="total-icono bg-personal"><svg viewBox="0 0 24 24"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></span><span class="ilus-lineas"><i style="width:48%"></i><i></i></span><span class="ilus-importe bg-personal"></span></div>
-                            <div class="ilus-fila"><span class="total-icono bg-invertido"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="ilus-lineas"><i style="width:70%"></i><i></i></span><span class="ilus-importe bg-invertido"></span></div>
+                        <div class="bienvenida-ilus ilus-ahorro" aria-hidden="true">
+                            <div class="ilus-tarjeta ilus-tarjeta-ahorro">
+                                <span class="ilus-etiqueta">Has ahorrado este mes</span>
+                                <span class="ilus-cifra">1.240 €</span>
+                                <span class="ilus-barras"><i class="bg-ingreso" style="height:78%"></i><i class="bg-personal" style="height:46%"></i><i class="bg-ingreso" style="height:84%"></i><i class="bg-personal" style="height:52%"></i><i class="bg-ingreso" style="height:92%"></i><i class="bg-personal" style="height:40%"></i></span>
                             </div>
                         </div>
-                        <h2 id="bienvenida-titulo-1">Tu dinero, en un solo sitio</h2>
-                        <p>Apunta lo que gastas y lo que ingresas, sigue tus inversiones y mira cada mes cuánto ahorras. Sin crear cuentas ni registrarte.</p>
+                        <h2 id="bienvenida-titulo-1">Tu dinero, claro de un vistazo</h2>
+                        <p>Mira cuánto ahorras cada mes o, si lo prefieres, de nómina a nómina. Sin registrarte ni crear cuentas.</p>
                     </section>
                     <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="2 de 4">
-                        <div class="bienvenida-ilus ilus-barra" aria-hidden="true">
-                            <div class="ilus-nav">
-                                <span><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 21 9 13 15 13 15 21"/></svg></span><span class="activa"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+                        <div class="bienvenida-ilus ilus-apuntar" aria-hidden="true">
+                            <div class="ilus-tarjeta ilus-tarjeta-apuntar">
+                                <span class="ilus-cifra">12,50 €</span>
+                                <span class="ilus-cats"><span class="total-icono bg-personal"><svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span><span class="total-icono bg-hogar"><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><span class="total-icono bg-invertido"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></span><span class="ilus-pildora"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>Dividir</span></span>
+                                <span class="ilus-teclas"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span>
                             </div>
                         </div>
-                        <h2>Cinco pestañas</h2>
-                        <p>Muévete con la barra de abajo o deslizando la pantalla de lado.</p>
-                        <ul class="bienvenida-lista">
-                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 21 9 13 15 13 15 21"/></svg></span><span><b>Resumen</b> cómo vas este mes, de un vistazo.</span></li>
-                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span><b>Gastos</b> tus movimientos, por categorías y por días.</span></li>
-                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span><b>Inversiones</b> tus carteras y cuánto ganan.</span></li>
-                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span><b>Archivos</b> exporta tus datos a Excel.</span></li>
-                            <li><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span><b>Ajustes</b> categorías, copias, PIN y apariencia.</span></li>
-                        </ul>
+                        <h2>Apunta en segundos</h2>
+                        <p>Un teclado propio, tus categorías a mano y, si pagas por varios, divide el gasto y apunta lo que te deben.</p>
                     </section>
                     <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="3 de 4">
-                        <div class="bienvenida-ilus ilus-mas" aria-hidden="true">
-                            <span class="ilus-boton-mas"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
-                            <span class="ilus-globo ilus-globo-banco"><span class="total-icono bg-hogar"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V11"/><path d="M19 21V11"/><path d="M9.5 21V11"/><path d="M14.5 21V11"/><path d="M12 3 3 8h18z"/></svg></span>Banco</span>
-                            <span class="ilus-globo ilus-globo-broker"><span class="total-icono bg-invertido"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Bróker</span>
+                        <div class="bienvenida-ilus ilus-grupos" aria-hidden="true">
+                            <div class="ilus-tarjeta ilus-tarjeta-grupos">
+                                <span class="ilus-grupo"><b>Fijos</b><span class="ilus-progreso"><i style="width:72%;background:#1d5c3f"></i></span></span>
+                                <span class="ilus-grupo"><b>Día a día</b><span class="ilus-progreso"><i style="width:48%;background:#5aa784"></i></span></span>
+                                <span class="ilus-grupo"><b>Caprichos</b><span class="ilus-progreso"><i class="ilus-pasado" style="width:96%"></i></span></span>
+                                <span class="ilus-grupo ilus-combinada"><b>Día a día + Caprichos</b><span class="ilus-progreso"><i style="width:64%"></i></span></span>
+                            </div>
                         </div>
-                        <h2>Apuntar es muy fácil</h2>
-                        <p>Toca el botón <b>+</b> para apuntar un gasto, un ingreso o una inversión.</p>
-                        <p>¿Muchos de golpe? Importa el extracto del banco o las órdenes del bróker (Excel o CSV) desde <b>Ajustes › Importar datos</b>.</p>
+                        <h2>Controla en qué se te va</h2>
+                        <p>Tus categorías se reúnen en grupos con límites. Junta varios en una tarjeta combinada y vigila lo que importa.</p>
                     </section>
                     <section class="bienvenida-diapositiva" aria-roledescription="pantalla" aria-label="4 de 4">
                         <div class="bienvenida-ilus ilus-privacidad" aria-hidden="true">
                             <span class="ilus-movil"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg></span>
                             <span class="ilus-escudo"><span class="total-icono bg-activos"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span></span>
                             <span class="ilus-globo ilus-globo-nube"><span class="total-icono bg-neutro"><svg viewBox="0 0 24 24"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>Sin internet</span>
+                            <span class="ilus-globo ilus-globo-copia"><span class="total-icono bg-hogar"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Copia cifrada</span>
                         </div>
-                        <h2>Tus datos, solo en este móvil</h2>
-                        <p>No hay servidores ni cuentas: nada se envía a internet. Por eso, si cambias de móvil o borras la app, los datos no se recuperan solos.</p>
-                        <p>Haz copias en <b>Ajustes › Copia de seguridad</b>. Van cifradas con tu contraseña y las guardas donde quieras.</p>
+                        <h2>Todo tuyo y privado</h2>
+                        <p>Tus datos se quedan en este móvil: nada se envía a internet. Haz copias de seguridad cifradas y guárdalas donde quieras.</p>
                     </section>
                 </div>
             </div>
@@ -1990,6 +2014,77 @@
                     <button type="button" aria-label="Pantalla 1 de 4"></button><button type="button" aria-label="Pantalla 2 de 4"></button><button type="button" aria-label="Pantalla 3 de 4"></button><button type="button" aria-label="Pantalla 4 de 4"></button>
                 </div>
                 <button type="button" id="bienvenida-siguiente" class="btn-guardar">Siguiente</button>
+                <button type="button" id="bienvenida-ir-app" class="btn-secundario bienvenida-ir-app oculto">Ir a la app</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuración inicial guiada (configuracion-inicial.js): al terminar la bienvenida si la app no tiene datos,
+         y desde Ajustes > Cómo funciona la app -->
+    <div id="pantalla-configuracion" class="modal-overlay modal-configuracion oculto" role="dialog" aria-modal="true" aria-labelledby="config-titulo-cuentas">
+        <div class="config-contenido">
+            <div class="config-arriba">
+                <span id="config-paso" class="config-paso">Paso 1 de 4</span>
+                <span id="config-progreso" class="config-progreso" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <button type="button" id="config-salir" class="bienvenida-saltar">Salir</button>
+            </div>
+            <div id="config-cuerpo" class="config-cuerpo">
+                <section class="config-pantalla" data-paso="cuentas">
+                    <h2 id="config-titulo-cuentas">Tus cuentas</h2>
+                    <p class="config-intro">Añade dónde tienes tu dinero: la cuenta del banco, el efectivo, una tarjeta restaurante… Con el saldo de hoy, la app lleva la cuenta sola.</p>
+                    <div id="config-lista-cuentas" class="config-lista"></div>
+                    <button type="button" id="config-anadir-cuenta" class="btn-secundario config-anadir">+ Añadir una cuenta</button>
+                    <p class="texto-ayuda">En cada cuenta eliges si aparece al añadir gastos o inversiones y si su dinero es general o tiene un saldo independiente, con su propio grupo.</p>
+                </section>
+                <section class="config-pantalla oculto" data-paso="nomina">
+                    <h2 id="config-titulo-nomina">Nómina y ciclo</h2>
+                    <p class="config-pregunta" id="config-pregunta-nomina">¿Cobras una nómina?</p>
+                    <div class="control-segmentado control-ancho" id="config-nomina" role="group" aria-labelledby="config-pregunta-nomina">
+                        <button type="button" data-valor="si">Sí</button>
+                        <button type="button" data-valor="no">No</button>
+                    </div>
+                    <div id="config-nomina-detalle" class="oculto">
+                        <label class="config-campo" for="config-dia-cobro"><span>Día de cobro aproximado</span></label>
+                        <select id="config-dia-cobro" class="ajuste-select config-select"></select>
+                        <p class="config-pregunta" id="config-pregunta-modo">¿Cómo quieres contar tus meses?</p>
+                        <div class="config-opciones" id="config-modo" role="radiogroup" aria-labelledby="config-pregunta-modo">
+                            <button type="button" role="radio" data-valor="mes"><b>Mes natural</b><small>Del día 1 al último del mes</small></button>
+                            <button type="button" role="radio" data-valor="nomina"><b>De nómina a nómina</b><small>Desde que cobras hasta el cobro siguiente</small></button>
+                        </div>
+                        <p id="config-ejemplo-ciclo" class="config-ejemplo" aria-live="polite"></p>
+                    </div>
+                </section>
+                <section class="config-pantalla oculto" data-paso="grupos">
+                    <h2 id="config-titulo-grupos">Grupos</h2>
+                    <p class="config-intro">Tus categorías se reúnen en cuatro grupos. Si quieres, ponle un límite al mes a alguno: verás cuánto te queda y un aviso al acercarte.</p>
+                    <div id="config-grupos" class="config-lista"></div>
+                </section>
+                <section class="config-pantalla oculto" data-paso="apariencia">
+                    <h2 id="config-titulo-apariencia">Apariencia</h2>
+                    <div class="config-muestra" aria-hidden="true">
+                        <span class="config-muestra-etiqueta">Has ahorrado este mes</span>
+                        <b class="config-muestra-cifra">1.240 €</b>
+                        <span class="config-muestra-barra"><i></i></span>
+                        <span class="config-muestra-pie"><span class="config-muestra-chip">Día a día</span><span class="config-muestra-boton">Guardar</span></span>
+                    </div>
+                    <p class="config-pregunta">Paleta</p>
+                    <div id="config-paletas" class="selector-paleta config-paletas" role="radiogroup" aria-label="Paleta"></div>
+                    <p class="config-pregunta" id="config-pregunta-tema">Tema</p>
+                    <div class="control-segmentado control-ancho" id="config-tema" role="group" aria-labelledby="config-pregunta-tema">
+                        <button type="button" data-valor="sistema">Sistema</button>
+                        <button type="button" data-valor="claro">Claro</button>
+                        <button type="button" data-valor="oscuro">Oscuro</button>
+                    </div>
+                </section>
+                <section class="config-pantalla config-listo oculto" data-paso="listo">
+                    <span class="config-listo-icono total-icono bg-ingreso" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+                    <h2 id="config-titulo-listo">¡Listo!</h2>
+                    <p class="config-intro">Ya está todo. Apunta tu primer gasto: solo tardas unos segundos. Y si algo no está claro, tienes tutoriales en Ajustes › Cómo funciona la app.</p>
+                </section>
+            </div>
+            <div class="config-abajo">
+                <button type="button" id="config-saltar-paso" class="btn-secundario">Saltar este paso</button>
+                <button type="button" id="config-siguiente" class="btn-guardar">Siguiente</button>
             </div>
         </div>
     </div>
@@ -2037,6 +2132,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=78"></script>
+    <script type="module" src="js/main.js?v=79"></script>
 </body>
 </html>

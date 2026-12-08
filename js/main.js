@@ -1,44 +1,46 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=78';
-import { CLAVES_APP, clavesParaCopia } from './datos.js?v=78';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=78';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=78';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=78';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=79';
+import { CLAVES_APP, clavesParaCopia } from './datos.js?v=79';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=79';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=79';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=79';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=78';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=78';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=78';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=78';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=78';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=78';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=78';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=78';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=78';
+} from './inversiones.js?v=79';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=79';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=79';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=79';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=79';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=79';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=79';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=79';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=79';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=78';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=78';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=78';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=78';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=78';
-import { iniciarBloqueo } from './bloqueo.js?v=78';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=78';
-import { iniciarBienvenida } from './bienvenida.js?v=78';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=78';
-import { iniciarCombinadas } from './combinadas.js?v=78';
-import { iniciarTarjetasGastos } from './tarjetas-gastos.js?v=78';
-import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=78';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=78';
-import { obtenerCategorias } from './configuracion.js?v=78';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=78';
-import { recargarAjustesPeriodo } from './periodos.js?v=78';
-import { iniciarVinculos } from './vinculos-inversion.js?v=78';
+} from './gastos.js?v=79';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=79';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=79';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=79';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=79';
+import { iniciarBloqueo } from './bloqueo.js?v=79';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=79';
+import { iniciarBienvenida } from './bienvenida.js?v=79';
+import { iniciarConfiguracionInicial, abrirConfiguracionInicial, appConDatos } from './configuracion-inicial.js?v=79';
+import { iniciarGuia } from './guia.js?v=79';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=79';
+import { iniciarCombinadas } from './combinadas.js?v=79';
+import { iniciarTarjetasGastos } from './tarjetas-gastos.js?v=79';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=79';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=79';
+import { obtenerCategorias } from './configuracion.js?v=79';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=79';
+import { recargarAjustesPeriodo } from './periodos.js?v=79';
+import { iniciarVinculos } from './vinculos-inversion.js?v=79';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -253,6 +255,7 @@ function cambiarSeccion(seccion, opciones = {}) {
     if (seccion === 'ajustes') intentar(() => { renderizarAjustes(); renderizarRecurrentes(); });
     if (seccion === 'resumen') intentar(renderizarResumen);
     if (seccion === 'archivos') intentar(renderizarExportarExcel);
+    if (seccion === 'inversiones') intentar(refrescarPendiente); // y la pista del dinero pendiente, la primera vez
     window.scrollTo(0, 0);
 }
 
@@ -317,6 +320,7 @@ let deslizar = null; // { x, y, tiempo, horizontal, sentido, dx, actual, destino
 
 function sePuedeDeslizarDesde(objetivo) {
     if (document.body.classList.contains('body-fijo') || document.documentElement.classList.contains('bloqueada')) return false;
+    if (document.documentElement.classList.contains('con-guia')) return false; // durante un tutorial
     // Escribiendo en un campo, o arrastrando el asa de un grupo para ordenarlo
     return !objetivo.closest('input, select, textarea, .grupo-asa');
 }
@@ -763,8 +767,12 @@ cambiarSeccion(seccionActiva);
 try {
     if (sessionStorage.getItem('copiaRestaurada')) { sessionStorage.removeItem('copiaRestaurada'); mostrarToast('Copia restaurada con éxito'); }
 } catch (error) { /* sin acceso */ }
+// Configuración inicial guiada y tutoriales (Ajustes > Cómo funciona la app)
+const alCambiarTodo = () => { intentar(renderizarPantallaGrupos); renderizarGastos(); if (seccionActiva === 'resumen') intentar(renderizarResumen); };
+intentar(() => iniciarConfiguracionInicial({ ...comunes, abrirFormularioGasto, alCambiar: alCambiarTodo }), 'la configuración inicial');
+intentar(() => iniciarGuia({ ...comunes, cambiarSeccion, abrirFormularioGasto, recargarApp }), 'los tutoriales');
 // La primera vez que se abre la app (después del PIN, si lo hay)
-intentar(() => iniciarBienvenida({ abrirModal, cerrarModal }), 'la bienvenida');
+intentar(() => iniciarBienvenida({ abrirModal, cerrarModal, appConDatos, abrirConfiguracionInicial }), 'la bienvenida');
 // Aviso del 80 % del límite de los grupos (una vez por grupo y mes)
 function avisarGruposAlAbrir() {
     const raiz = document.documentElement;
