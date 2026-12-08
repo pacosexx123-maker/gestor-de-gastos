@@ -45,8 +45,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=77">
-    <link rel="manifest" href="manifest.json?v=77">
+    <link rel="stylesheet" href="css/style.css?v=78">
+    <link rel="manifest" href="manifest.json?v=78">
 </head>
 <body>
 
@@ -1340,8 +1340,28 @@
             <p id="acciones-tarjeta-formula" class="asignar-subtitulo"></p>
             <div class="mf-panel-lista">
                 <button type="button" id="btn-accion-editar" class="mf-panel-fila"><span class="mf-panel-texto"><b>Editar</b></span></button>
+                <button type="button" id="btn-accion-limite" class="mf-panel-fila"><span class="mf-panel-texto"><b>Cambiar límite</b></span></button>
                 <button type="button" id="btn-accion-eliminar" class="mf-panel-fila acciones-peligro"><span class="mf-panel-texto"><b>Eliminar</b></span></button>
             </div>
+        </div>
+    </div>
+
+    <!-- Solo el límite de una tarjeta de Gastos > Grupos (tarjetas-gastos.js) -->
+    <div id="modal-limite-tarjeta" class="modal-overlay oculto mf-panel panel-grupo" role="dialog" aria-modal="true" aria-labelledby="limite-tarjeta-titulo">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b id="limite-tarjeta-titulo">Límite</b>
+                <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <form id="formulario-limite-tarjeta" class="grupo-formulario" novalidate>
+                <p id="limite-tarjeta-texto" class="asignar-subtitulo"></p>
+                <div id="limite-tarjeta-atajos" class="grupo-atajos" role="group" aria-label="Límite"></div>
+                <div id="limite-tarjeta-otro-campo" class="grupo-limite-otro oculto">
+                    <input type="text" id="limite-tarjeta-otro" inputmode="decimal" autocomplete="off" placeholder="Importe" aria-label="Límite en euros"><span aria-hidden="true">€</span>
+                </div>
+                <button type="submit" id="btn-guardar-limite-tarjeta" class="mf-guardar grupo-guardar">Guardar límite</button>
+                <button type="button" id="btn-quitar-limite-tarjeta" class="grupo-eliminar">Quitar límite</button>
+            </form>
         </div>
     </div>
 
@@ -2017,6 +2037,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=77"></script>
+    <script type="module" src="js/main.js?v=78"></script>
 </body>
 </html>

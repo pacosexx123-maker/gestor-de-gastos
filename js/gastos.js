@@ -2,36 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=77';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=78';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=77';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=77';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=77';
-import { iniciarReglas } from './reglas.js?v=77';
-import { chipsDesdeSelect } from './selectores.js?v=77';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=77';
-import { etiquetaDia, enRangoDeMeses } from './utils.js?v=77';
-import { iconoCategoria } from './iconos-categoria.js?v=77';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=77';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=77';
+} from './utils.js?v=78';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=78';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=78';
+import { iniciarReglas } from './reglas.js?v=78';
+import { chipsDesdeSelect } from './selectores.js?v=78';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=78';
+import { etiquetaDia, enRangoDeMeses } from './utils.js?v=78';
+import { iconoCategoria } from './iconos-categoria.js?v=78';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=78';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=78';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
-    gruposDeCuentas, ICONO_CARTERA
-} from './grupos.js?v=77';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=77';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, abrirMenuCombinada, ICONO_MAS } from './combinadas.js?v=77';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=77';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=77';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=77';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=77';
+    gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
+} from './grupos.js?v=78';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=78';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=78';
+import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=78';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=78';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=78';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=78';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=78';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=77';
+} from './periodos.js?v=78';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -332,12 +333,14 @@ function renderizarGrupos() {
         const progreso = limite ? Math.min(100, (gastado / limite) * 100) : salidas > 0 ? (gastado / salidas) * 100 : 0;
         const pie = !limite ? 'Sin límite'
             : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
-        return `<button type="button" class="g-grupo${pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(g.id)}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}">
+        return `<div class="g-grupo${pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(g.id)}">
+            <button type="button" class="g-tarjeta-tocar" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}"></button>
             <span class="g-grupo-nombre"><i class="g-punto" style="background:${g.color}" aria-hidden="true"></i><span>${escaparHTML(g.nombre)}</span></span>
             <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
             <span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
-            <small class="g-grupo-pie">${pie}</small>
-        </button>`;
+            ${htmlPieLimite(g.id, g.nombre, pie)}
+            ${htmlBotonMenuTarjeta(g.id, g.nombre)}
+        </div>`;
     };
 
     // Grupo de una cuenta independiente: lo gastado en el periodo y el saldo de la cuenta (que no depende del periodo)
@@ -347,13 +350,15 @@ function renderizarGrupos() {
         const pasado = !!limite && gastado > limite + 0.005;
         const saldo = saldoDeCuenta(g.cuenta);
         const pie = !limite ? '' : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
-        return `<button type="button" class="g-grupo g-grupo-cuenta${pasado ? ' pasado' : ''}" style="--color-grupo:${g.color}" data-tarjeta="${escaparHTML(g.id)}" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)} en el periodo. Saldo ${eurosCortos(saldo)}.${pie ? ` ${pie}.` : ''} Ver sus movimientos`)}">
+        return `<div class="g-grupo g-grupo-cuenta${pasado ? ' pasado' : ''}" style="--color-grupo:${g.color}" data-tarjeta="${escaparHTML(g.id)}">
+            <button type="button" class="g-tarjeta-tocar" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)} en el periodo. Saldo ${eurosCortos(saldo)}.${pie ? ` ${pie}.` : ''} Ver sus movimientos`)}"></button>
             <span class="g-grupo-nombre"><span class="g-cartera" aria-hidden="true">${ICONO_CARTERA}</span><span>${escaparHTML(g.nombre)}</span></span>
             <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
             <small class="g-grupo-saldo${saldo < -0.005 ? ' negativo' : ''}">Saldo: ${eurosCortos(saldo)}</small>
-            ${limite ? `<span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${Math.min(100, (gastado / limite) * 100)}%;${pasado ? '' : `background:${g.color}`}"></i></span>
-            <small class="g-grupo-pie">${pie}</small>` : ''}
-        </button>`;
+            ${limite ? `<span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${Math.min(100, (gastado / limite) * 100)}%;${pasado ? '' : `background:${g.color}`}"></i></span>` : ''}
+            ${htmlPieLimite(g.id, g.nombre, pie)}
+            ${htmlBotonMenuTarjeta(g.id, g.nombre)}
+        </div>`;
     };
 
     // Grupos y combinadas mezclados en el orden guardado; las combinadas destacadas van a lo ancho, encima
@@ -454,19 +459,19 @@ function conectarOrdenTarjetas() {
         if (antesDe !== null) {
             moverTarjeta(id, antesDe);
             renderizarGastos();
-        } else if (!movido && combinadaPorId(id)) {
-            abrirMenuCombinada(id, { meses: [...mesesVista] });
+        } else if (!movido) {
+            abrirMenuTarjeta(id, { meses: [...mesesVista] }); // mantener pulsada sin arrastrar: el menú de la tarjeta
         }
     };
     vistaGrupos.addEventListener('touchend', soltar, { passive: false });
     vistaGrupos.addEventListener('touchcancel', () => limpiar());
-    // Con ratón o teclado (menú contextual): Editar y Eliminar de una combinada
+    // Con ratón o teclado (menú contextual): el mismo menú
     vistaGrupos.addEventListener('contextmenu', e => {
-        const tarjeta = e.target.closest('[data-ir-combinada]');
-        if (!tarjeta && !e.target.closest('[data-tarjeta]')) return;
+        const tarjeta = e.target.closest('[data-tarjeta]');
+        if (!tarjeta) return;
         e.preventDefault();
-        if (p || !tarjeta) return; // con el dedo ya lo hace soltar()
-        abrirMenuCombinada(tarjeta.getAttribute('data-ir-combinada'), { meses: [...mesesVista] });
+        if (p) return; // con el dedo ya lo hace soltar()
+        abrirMenuTarjeta(tarjeta.getAttribute('data-tarjeta'), { meses: [...mesesVista] });
     });
 }
 
@@ -1502,6 +1507,11 @@ export function iniciarGastos(funcionesAyuda) {
     // Grupos: tocar un grupo o un apartado lleva a la Lista filtrada
     $('g-vista-grupos').addEventListener('click', e => {
         if (tragarClic) { tragarClic = false; e.preventDefault(); return; } // era mantener pulsada
+        // "⋯" y el texto del límite de una tarjeta (van antes que tocar la tarjeta)
+        const menu = e.target.closest('[data-menu-tarjeta]');
+        if (menu) return abrirMenuTarjeta(menu.getAttribute('data-menu-tarjeta'), { meses: [...mesesVista] });
+        const limite = e.target.closest('[data-limite-tarjeta]');
+        if (limite) return abrirLimiteTarjeta(limite.getAttribute('data-limite-tarjeta'));
         const grupo = e.target.closest('[data-ir-grupo]');
         const combinada = e.target.closest('[data-ir-combinada]');
         const apartado = e.target.closest('[data-ir-apartado]');

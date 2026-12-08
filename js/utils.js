@@ -1,4 +1,4 @@
-import { guardarTexto } from './datos.js?v=77';
+import { guardarTexto } from './datos.js?v=78';
 
 // --- FECHAS (siempre en hora local, no UTC) ---
 

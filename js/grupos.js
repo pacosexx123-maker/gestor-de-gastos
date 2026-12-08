@@ -18,10 +18,10 @@
 // Todos los movimientos de la cuenta van a su grupo. No tienen categorías, no entran en las combinadas ni en
 // lo general (obtenerGrupos solo da los generales); sí tienen color, límite, aviso del 80 % y orden.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=77';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=77';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=77';
-import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=77';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=78';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=78';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=78';
+import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=78';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
@@ -355,6 +355,34 @@ export function eurosCortos(numero, visible = false) {
     return `${formatoNumero(valor, Number.isInteger(valor) ? 0 : 2)} €`;
 }
 
+// --- TARJETAS DE GASTOS > GRUPOS: botón "⋯" y texto del límite (tarjetas-gastos.js abre el menú y el panel) ---
+
+const ICONO_PUNTOS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+
+export function htmlBotonMenuTarjeta(id, nombre) {
+    return `<button type="button" class="g-tarjeta-mas" data-menu-tarjeta="${escaparHTML(id)}" aria-label="${escaparHTML(`Editar ${nombre}`)}" title="Editar">${ICONO_PUNTOS}</button>`;
+}
+
+// El texto del límite se puede tocar para cambiarlo: "Te quedan 13 € de 100 €" o "Sin límite · Poner límite"
+export function htmlPieLimite(id, nombre, texto, clase = 'g-grupo-pie') {
+    const sin = !texto || texto === 'Sin límite';
+    return `<button type="button" class="${clase} g-limite-boton" data-limite-tarjeta="${escaparHTML(id)}" aria-label="${escaparHTML(`${sin ? 'Sin límite' : texto}. Cambiar el límite de ${nombre}`)}">${sin
+        ? 'Sin límite · <span class="g-poner-limite">Poner límite</span>' : escaparHTML(texto)}</button>`;
+}
+
+// Cambia solo el límite de un grupo (también el de una cuenta independiente); null lo quita
+export function fijarLimiteGrupo(id, limite) {
+    const g = grupoPorId(id);
+    if (!g) return;
+    if ((limite || null) !== (g.limite || null)) g.limiteDesde = limite ? periodoActual() : '';
+    g.limite = limite || null;
+    guardar();
+    try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
+    renderizarPantallaGrupos();
+}
+
+export const puedeEliminarGrupo = id => { const g = grupoPorId(id); return !!g && !g.cuenta && g.id !== ID_INVERSION && obtenerGrupos().length > 1; };
+
 // --- AVISOS DEL 80 % ---
 // Una vez por grupo y periodo (mes o ciclo) al llegar al 80 % y otra si se pasa. Se comprueba al abrir la app y al guardar un gasto.
 
@@ -530,7 +558,8 @@ function conectarArrastre() {
 
 let edicion = null; // { id (o null si es nuevo), nombre, color, conLimite, limite, otro, categorias: Set, origen: { categoría: grupo } }
 
-function abrirGrupo(id = null) {
+// borrar: abre directamente la pregunta de a qué grupo pasan sus categorías (Eliminar desde Gastos)
+export function abrirGrupo(id = null, { borrar = false } = {}) {
     const g = id ? grupoPorId(id) : null;
     const usados = new Set(datos.lista.map(x => x.color));
     edicion = {
@@ -542,7 +571,7 @@ function abrirGrupo(id = null) {
         otro: !!(g && g.limite > 0 && ![50, 100, 150].includes(g.limite)),
         categorias: new Set(g ? categoriasDeGrupo(g.id) : []),
         propias: new Set(g ? categoriasDeGrupo(g.id) : []),
-        borrando: false
+        borrando: borrar && !!g && puedeEliminarGrupo(g.id)
     };
     edicion.cuenta = !!(g && g.cuenta);
     $('titulo-modal-grupo').textContent = g ? 'Editar grupo' : 'Nuevo grupo';
@@ -554,6 +583,8 @@ function abrirGrupo(id = null) {
     $('grupo-limite-otro').value = edicion.otro ? String(edicion.limite).replace('.', ',') : '';
     pintarPanel();
     ayudas.abrirModal(modalGrupo);
+    // Eliminar desde Gastos: a la vista la pregunta de a qué grupo pasan sus categorías
+    if (edicion.borrando) setTimeout(() => { const caja = $('grupo-borrar'); if (caja.scrollIntoView) caja.scrollIntoView({ block: 'center' }); }, 60);
 }
 
 function pintarPanel() {

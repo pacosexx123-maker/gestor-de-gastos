@@ -9,19 +9,19 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=77';
-import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=77';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=77';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=77';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=77';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=77';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=77';
-import { iconoCategoria } from './iconos-categoria.js?v=77';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=77';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=78';
+import { obtenerFechaHoy, formatoNumero, escaparHTML } from './utils.js?v=78';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=78';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=78';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=78';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=78';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=78';
+import { iconoCategoria } from './iconos-categoria.js?v=78';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=78';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=77';
+} from './divididos.js?v=78';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 

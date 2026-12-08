@@ -1,13 +1,15 @@
 // Tarjetas combinadas: suman el gasto de varios grupos (p. ej. "Gastos personales" = Día a día + Caprichos).
 // Los datos y los cálculos están en grupos.js (van con los grupos en las copias). Aquí: cómo se pintan en Gastos
-// y en Resumen, el panel para crearlas o editarlas, el menú de mantener pulsada y la sección de Ajustes.
+// y en Resumen, el panel para crearlas o editarlas y la sección de Ajustes. El menú de cada tarjeta de Gastos
+// (Editar, Cambiar límite, Eliminar) está en tarjetas-gastos.js.
 
-import { escaparHTML, leerImporte } from './utils.js?v=77';
-import { periodoActual, esModoNomina } from './periodos.js?v=77';
+import { escaparHTML, leerImporte } from './utils.js?v=78';
+import { periodoActual, esModoNomina } from './periodos.js?v=78';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
-    limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos
-} from './grupos.js?v=77';
+    limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos,
+    htmlBotonMenuTarjeta, htmlPieLimite
+} from './grupos.js?v=78';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);
@@ -48,13 +50,15 @@ export function htmlCombinadaCuadro(c, { movimientos, meses, porGrupo, salidas }
     const estado = estadoCombinada(c, movimientos, meses, porGrupo);
     const clave = `g:comb:${escaparHTML(c.id)}`;
     const pie = textoEstado(estado);
-    return `<button type="button" class="g-grupo g-combinada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}" data-ir-combinada="${escaparHTML(c.id)}"
-            aria-label="${escaparHTML(`Tarjeta combinada ${c.nombre} (${formulaCombinada(c)}): ${eurosCortos(estado.gastado)}. ${pie}. Ver sus movimientos. Mantén pulsada para editarla o moverla`)}">
+    return `<div class="g-grupo g-combinada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
+        <button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}"
+            aria-label="${escaparHTML(`Tarjeta combinada ${c.nombre} (${formulaCombinada(c)}): ${eurosCortos(estado.gastado)}. ${pie}. Ver sus movimientos. Mantén pulsada para moverla`)}"></button>
         <span class="g-grupo-nombre">${icono}${puntos(c)}<span>${escaparHTML(c.nombre)}</span></span>
         <b class="g-grupo-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>
         ${barraCombinada(c, estado, clave, salidas)}
-        <small class="g-grupo-pie">${pie}</small>
-    </button>`;
+        ${htmlPieLimite(c.id, c.nombre, pie)}
+        ${htmlBotonMenuTarjeta(c.id, c.nombre)}
+    </div>`;
 }
 
 // Tarjeta a lo ancho, encima de la cuadrícula ("Destacar arriba")
@@ -63,13 +67,15 @@ export function htmlCombinadaDestacada(c, { movimientos, meses, porGrupo, salida
     const clave = `g:combd:${escaparHTML(c.id)}`;
     const pie = textoEstado(estado);
     const desglose = estado.partes.map(p => `${escaparHTML(p.grupo.nombre)} ${eurosCortos(p.valor)}`).join(' · ');
-    return `<button type="button" class="g-tarjeta g-comb-destacada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}" data-ir-combinada="${escaparHTML(c.id)}"
-            aria-label="${escaparHTML(`Tarjeta combinada ${c.nombre}: ${eurosCortos(estado.gastado)}. ${desglose}. ${pie}. Ver sus movimientos. Mantén pulsada para editarla`)}">
+    return `<div class="g-tarjeta g-comb-destacada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
+        <button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}"
+            aria-label="${escaparHTML(`Tarjeta combinada ${c.nombre}: ${eurosCortos(estado.gastado)}. ${desglose}. ${pie}. Ver sus movimientos`)}"></button>
         <span class="g-comb-cabecera"><span class="g-grupo-nombre">${icono}<span>${escaparHTML(c.nombre)}</span></span><span class="g-comb-formula">${escaparHTML(formulaCombinada(c))}</span></span>
         <b class="g-comb-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>
         ${barraCombinada(c, estado, clave, salidas)}
-        <span class="g-comb-pie"><span class="g-comb-desglose">${desglose}</span><span class="g-comb-estado">${pie}</span></span>
-    </button>`;
+        <span class="g-comb-pie"><span class="g-comb-desglose">${desglose}</span>${htmlPieLimite(c.id, c.nombre, pie, 'g-comb-estado')}</span>
+        ${htmlBotonMenuTarjeta(c.id, c.nombre)}
+    </div>`;
 }
 
 // Fila de "En qué se ha ido" (Resumen). No entra en la barra repartida, para no contar dos veces.
@@ -180,16 +186,12 @@ export function pedirEliminarCombinada(id) {
     return true;
 }
 
-// --- MENÚ AL MANTENER PULSADA ---
-
-let enMenu = null;
-export function abrirMenuCombinada(id, opciones = {}) {
+// Cambia solo el límite de una combinada (null lo quita)
+export function fijarLimiteCombinada(id, limite) {
     const c = combinadaPorId(id);
     if (!c) return;
-    enMenu = { id, opciones };
-    $('acciones-tarjeta-titulo').textContent = c.nombre;
-    $('acciones-tarjeta-formula').textContent = formulaCombinada(c);
-    ayudas.abrirModal($('modal-acciones-tarjeta'));
+    guardarCombinada({ ...c, limite: limite || null });
+    ayudas.alCambiar();
 }
 
 // --- AJUSTES > GRUPOS DE GASTO: SECCIÓN "TARJETAS COMBINADAS" ---
@@ -249,19 +251,4 @@ export function iniciarCombinadas(funcionesAyuda) {
         if (b) abrirCombinada(b.getAttribute('data-editar-combinada'));
     });
     $('btn-nueva-combinada-ajustes').addEventListener('click', () => abrirCombinada(null));
-
-    // Menú de mantener pulsada
-    const menu = $('modal-acciones-tarjeta');
-    $('btn-accion-editar').addEventListener('click', () => {
-        const datos = enMenu;
-        ayudas.cerrarModal(menu);
-        if (datos) abrirCombinada(datos.id, datos.opciones);
-    });
-    $('btn-accion-eliminar').addEventListener('click', () => {
-        const datos = enMenu;
-        ayudas.cerrarModal(menu);
-        if (datos) setTimeout(() => pedirEliminarCombinada(datos.id), 50);
-    });
-    menu.querySelector('.btn-cerrar').addEventListener('click', () => ayudas.cerrarModal(menu));
-    menu.addEventListener('click', e => { if (e.target === menu) ayudas.cerrarModal(menu); });
 }
