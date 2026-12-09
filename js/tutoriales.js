@@ -36,14 +36,14 @@ const filaLista = () => { const f = primero('#lista-gastos .g-mov-fila'); return
 export const TUTORIALES = [
     {
         id: 'anadir', icono: ICONOS.mas, color: 'bg-ingreso',
-        titulo: 'Añadir un movimiento', linea: 'El teclado, la categoría, para quién, la cuenta y Guardar',
+        titulo: 'Añadir un movimiento', linea: 'El importe, la categoría, para quién, la cuenta y Guardar',
         pasos: [
             { antes: h => { h.sinVentanas(); h.seccion('gastos'); }, el: '#btn-abrir-formulario', accion: true,
                 titulo: 'El botón +', texto: 'Desde Resumen o Gastos, toca aquí para apuntar un gasto, un ingreso o una inversión.' },
             { antes: h => h.formulario('gasto'), el: '.mf-tipo',
                 titulo: 'Gasto, ingreso o inversión', texto: 'Elige qué vas a apuntar. Una inversión cuenta como salida y queda pendiente en Inversiones.' },
-            { antes: h => h.formulario('gasto'), el: '#mf-teclado',
-                titulo: 'Teclado propio', texto: 'Escribe el importe con estos números. Mantén pulsado el de borrar para empezar de cero.' },
+            { antes: h => h.formulario('gasto'), el: '#mf-importe',
+                titulo: 'El importe', texto: 'Al tocar + sale el teclado de tu móvil para escribirlo (con coma o punto). Si prefieres el teclado grande de la app, cámbialo en Ajustes > Apariencia.' },
             { antes: h => h.formulario('gasto'), el: '.mf-categorias-marco',
                 titulo: 'Categoría', texto: 'Toca en qué lo has gastado. Las que más usas salen primero.' },
             { antes: h => h.formulario('gasto'), el: '#mf-para',
@@ -199,6 +199,8 @@ export const TUTORIALES = [
                 titulo: 'Modo discreto', texto: 'Toca el ojo para ocultar los importes, por ejemplo en el metro. Vuelve a tocarlo para verlos.' },
             { antes: h => { h.sinVentanas(); h.apartado('apariencia'); }, el: '#selector-paleta',
                 titulo: 'Paletas y tema', texto: 'Seis paletas de color, en claro, en oscuro o como tenga el móvil.' },
+            { antes: h => { h.sinVentanas(); h.apartado('apariencia'); }, el: '[data-grupo="tecladoImporte"]',
+                titulo: 'Teclado para el importe', texto: 'Elige si escribes los importes con el teclado de tu móvil o con el teclado grande de la app.' },
             { antes: h => { h.sinVentanas(); h.apartado('copia'); }, el: '#btn-copia-ahora',
                 titulo: 'Copias de seguridad', texto: 'Tus datos solo están en este móvil. Haz una copia de vez en cuando y guárdala donde quieras.' }
         ]

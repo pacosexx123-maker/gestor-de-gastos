@@ -1,4 +1,6 @@
-// Formulario "Nuevo movimiento" (gasto / ingreso / inversión) a pantalla completa, con su propio teclado numérico.
+// Formulario "Nuevo movimiento" (gasto / ingreso / inversión) a pantalla completa. El importe se escribe con el teclado
+// del móvil (campo con inputmode="decimal", campo-importe.js) o, si se elige en Ajustes > Apariencia, con el teclado
+// propio de la app. Al abrirlo con "+" el importe recibe el foco en el mismo toque (si no, iOS no abre el teclado).
 //
 // Guarda el movimiento con el formato de siempre:
 //   { tipo: 'gasto' | 'ingreso', cantidad, concepto, categoria, subcategoria?, apartado?, cuentaId?, fecha, nota?, recurrenteId? }
@@ -9,20 +11,22 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { abrirCalendario } from './calendario.js?v=81';
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=81';
-import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=81';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=81';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=81';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=81';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=81';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=81';
-import { iconoCategoria } from './iconos-categoria.js?v=81';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=81';
+import { abrirCalendario } from './calendario.js?v=82';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=82';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=82';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=82';
+import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=82';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=82';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=82';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=82';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=82';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=82';
+import { iconoCategoria } from './iconos-categoria.js?v=82';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=82';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=81';
+} from './divididos.js?v=82';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -39,7 +43,6 @@ const ICONO = {
     check: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
 };
 const NUM_FILA_CATEGORIAS = 5;
-const MAX_CIFRAS = 8;
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 let ayudas = {}; // saldoCuenta, obtenerMovimientos, anadirMovimiento, actualizarMovimiento, quitarMovimiento, eliminarMovimiento, abrirModal, cerrarModal, mostrarToast, alGuardar
@@ -154,41 +157,29 @@ function sugerenciasConcepto(texto) {
 
 // --- IMPORTE ---
 
-const cifras = texto => texto.replace(/\D/g, '').length;
 const importeNumero = () => parseFloat((estado.importe || '0').replace(',', '.')) || 0;
 
-// "1234,5" -> "1.234,5" (se respeta lo escrito: coma y decimales)
-function importeEnPantalla(texto) {
-    if (!texto) return '0';
-    const [entera, decimales] = texto.split(',');
-    const conPuntos = entera.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return decimales === undefined ? conPuntos : `${conPuntos},${decimales}`;
-}
+// ¿Teclado propio de la app? (Ajustes > Apariencia > Teclado para el importe; por defecto, el del móvil)
+export const conTecladoDeLaApp = () => { try { return localStorage.getItem('tecladoImporte') === 'app'; } catch (e) { return false; } };
+const campo = () => $('mf-campo-importe');
 
 // Euros para los textos del formulario (siempre visibles, también en modo discreto): sin céntimos si son ,00
 function euros(valor) {
     return `${formatoNumero(valor, Number.isInteger(valor) ? 0 : 2)} €`;
 }
 
+// Teclado propio (y el teclado físico del ordenador)
 function pulsarTecla(tecla) {
-    let texto = estado.importe;
-    if (tecla === 'borrar') texto = texto.slice(0, -1);
-    else if (tecla === ',') {
-        if (texto.includes(',')) return vibrar();
-        texto = (texto || '0') + ',';
-    } else {
-        const [, decimales] = texto.split(',');
-        if (decimales !== undefined && decimales.length >= 2) return vibrar();
-        if (cifras(texto) >= MAX_CIFRAS) return vibrar();
-        texto = texto === '0' ? tecla : texto + tecla;
-    }
+    const texto = pulsarTeclaImporte(estado.importe, tecla);
+    if (texto === null) return vibrar();
     estado.importe = texto;
     vibrar();
     pintarImporte();
 }
 
+// navigator.vibrate no existe en iPhone: se comprueba antes
 function vibrar(ms = 8) {
-    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (error) { /* sin vibración */ }
+    try { if (typeof navigator.vibrate === 'function') navigator.vibrate(ms); } catch (error) { /* sin vibración */ }
 }
 
 // --- FECHAS ---
@@ -219,13 +210,14 @@ function pintarTipo() {
 }
 
 function pintarImporte() {
-    const cifra = $('mf-cifra');
-    cifra.textContent = importeEnPantalla(estado.importe);
+    const texto = formatoImporte(estado.importe);
+    // Mientras se escribe en el campo ya tiene este texto (y el cursor en su sitio): solo se pone si cambia
+    if (campo().value !== texto) ponerImporte(campo(), estado.importe);
+    $('mf-cifra').textContent = texto || '0';
     const caja = $('mf-importe');
     caja.classList.toggle('vacio', !estado.importe);
     caja.classList.toggle('ingreso', estado.tipo === 'ingreso');
     $('mf-signo').textContent = estado.tipo === 'ingreso' ? '+' : '';
-    caja.setAttribute('aria-label', `Importe: ${estado.importe ? euros(importeNumero()) : 'sin escribir'}`);
     pintarDivision();
     pintarGuardar();
 }
@@ -600,6 +592,7 @@ function guardarFormulario(otro = false) {
     instantanea = instantaneaDe(estado);
     pintarTodo();
     $('mf-desplazable').scrollTop = 0;
+    if (!conTecladoDeLaApp()) campo().focus({ preventScroll: true }); // en el mismo toque: sigue el teclado abierto
 }
 
 function eliminar() {
@@ -620,6 +613,7 @@ function cerrar(sinPreguntar) {
     if (!sinPreguntar && estado && instantaneaDe(estado) !== instantanea && !confirm('¿Descartar este movimiento?')) return false;
     indiceEditando = null;
     pantalla.classList.remove('escribiendo');
+    cerrarTecladoMovil(ventana);
     ayudas.cerrarModal(ventana);
     return true;
 }
@@ -682,7 +676,9 @@ function pintarPanelCategorias() {
 // --- ABRIR ---
 
 // opciones: { indice } para editar, { plantilla } para duplicar (con la fecha de hoy),
-// { apartado } para empezar con ese apartado elegido, { repetir: true } para empezar con "Repetir" puesto
+// { apartado } para empezar con ese apartado elegido, { repetir: true } para empezar con "Repetir" puesto,
+// { enfocar: true } (botón +) para que el importe reciba el foco y salga el teclado del móvil: tiene que llamarse
+// dentro del mismo toque. Al editar uno que ya existe no se abre el teclado solo.
 export function abrirFormularioMovimiento(opciones = {}) {
     // El aviso del movimiento anterior se quita: arriba, su "Deshacer" quedaría encima de Gasto/Ingreso/Inversión
     // y un toque para elegir el tipo desharía lo que se acaba de guardar
@@ -722,9 +718,16 @@ export function abrirFormularioMovimiento(opciones = {}) {
     instantanea = instantaneaDe(estado);
     if (opciones.repetir) instantanea = instantaneaDe({ ...estado, repetir: false });
     pantalla.classList.remove('escribiendo');
+    const deLaApp = conTecladoDeLaApp();
+    pantalla.classList.toggle('teclado-app', deLaApp);
+    campo().readOnly = deLaApp;
+    campo().tabIndex = deLaApp ? -1 : 0;
     pintarTodo();
     $('mf-desplazable').scrollTop = 0;
     if (ventana.classList.contains('oculto')) ayudas.abrirModal(ventana);
+    if (opciones.enfocar && !deLaApp && indiceEditando === null && !document.documentElement.classList.contains('con-guia')) {
+        campo().focus({ preventScroll: true });
+    }
 }
 
 // Si cambian las categorías o los apartados con el formulario abierto (p. ej. desde "Editar y ordenar")
@@ -747,6 +750,18 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
 
     $('btn-cerrar-formulario').addEventListener('click', () => cerrar(false));
     pantalla.querySelectorAll('[data-tipo]').forEach(boton => boton.addEventListener('click', () => cambiarTipo(boton.getAttribute('data-tipo'))));
+
+    // Importe con el teclado del móvil
+    campoImporte(campo(), bruto => { estado.importe = bruto; pintarImporte(); });
+    // Al tocar fuera del importe (categorías, opciones…) se cierra el teclado del móvil. Después del toque, no al
+    // empezar: si se cerrara antes, la pantalla se movería bajo el dedo y el toque caería en otro sitio.
+    // "Guardar y añadir otro" deja el foco en el importe para seguir escribiendo.
+    pantalla.addEventListener('click', e => {
+        if (e.target.closest('input, textarea, .mf-importe, #btn-guardar-otro')) return;
+        cerrarTecladoMovil(pantalla);
+    });
+    // Con el teclado de la app, tocar el importe no abre el del móvil
+    $('mf-importe').addEventListener('click', e => { if (conTecladoDeLaApp()) e.preventDefault(); });
 
     // Teclado propio
     const teclado = $('mf-teclado');

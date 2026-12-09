@@ -142,6 +142,18 @@ def escribir(sel, texto):
     js(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); el.focus(); el.value = ''; }})()")
     cdp('Input.insertText', text=texto); wait(200)
 
+# Teclea en el campo que tiene el foco, tecla a tecla (como el teclado del móvil)
+def teclear(texto):
+    for ch in texto:
+        cdp('Input.insertText', text=ch); wait(40)
+    wait(150)
+
+def borrar(n=1):
+    for _ in range(n):
+        cdp('Input.dispatchKeyEvent', type='rawKeyDown', key='Backspace', code='Backspace', windowsVirtualKeyCode=8)
+        cdp('Input.dispatchKeyEvent', type='keyUp', key='Backspace', code='Backspace', windowsVirtualKeyCode=8); wait(40)
+    wait(150)
+
 def capas():
     """Elementos que tapan casi toda la pantalla, se pueden tocar y no deberían estar encima."""
     return js("""(() => {

@@ -3,17 +3,18 @@
 // y no deja dinero pendiente en Inversiones. Solo cambia los saldos (resumen.js los suma desde la fecha del saldo inicial).
 // Datos (localStorage "traspasos"): [{ id, desde, a, importe, fecha, nota? }]
 
-import { abrirCalendario } from './calendario.js?v=81';
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=81';
-import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=81';
-import { eurosCortos } from './grupos.js?v=81';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=81';
+import { abrirCalendario } from './calendario.js?v=82';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=82';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=82';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=82';
+import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=82';
+import { eurosCortos } from './grupos.js?v=82';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=82';
 
 const $ = id => document.getElementById(id);
 const redondear = v => Math.round((Number(v) || 0) * 100) / 100;
 const esFecha = f => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f);
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const MAX_CIFRAS = 8;
 const CIERRE = 220;
 
 let ayudas = {}; // saldoCuenta, alCambiar, abrirModal, cerrarModal, mostrarToast
@@ -85,12 +86,7 @@ function textoFecha(fecha) {
     return anio === new Date().getFullYear() ? texto : `${texto} ${anio}`;
 }
 
-function importeEnPantalla(texto) {
-    if (!texto) return '0';
-    const [entera, decimales] = texto.split(',');
-    const conPuntos = entera.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return decimales === undefined ? conPuntos : `${conPuntos},${decimales}`;
-}
+const conTecladoDeLaApp = () => { try { return localStorage.getItem('tecladoImporte') === 'app'; } catch (e) { return false; } };
 
 // Saldo de la cuenta sin este traspaso (al editar) y cómo queda con él
 function saldoSin(id) {
@@ -110,9 +106,10 @@ function saldoSin(id) {
 function pintar() {
     const valor = importeNumero();
     const caja = $('tr-importe');
-    $('tr-cifra').textContent = importeEnPantalla(panel.importe);
+    const texto = formatoImporte(panel.importe);
+    if ($('tr-campo-importe').value !== texto) ponerImporte($('tr-campo-importe'), panel.importe);
+    $('tr-cifra').textContent = texto || '0';
     caja.classList.toggle('vacio', !panel.importe);
-    caja.setAttribute('aria-label', `Importe: ${panel.importe ? euros(valor) : 'sin escribir'}`);
     $('tr-atajos').querySelectorAll('[data-atajo]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-atajo')) === valor)));
     const lista = cuentas();
     const opciones = lista.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)}</option>`).join('');
@@ -162,18 +159,10 @@ function pintar() {
 // Cómo queda la cuenta de origen con el importe escrito
 const quedaEnOrigen = () => redondear(saldoSin(panel.desde) - redondear(importeNumero()));
 
+// Teclado propio de la app (si se ha elegido en Ajustes) y teclado físico
 function pulsarTecla(tecla) {
-    let texto = panel.importe;
-    if (tecla === 'borrar') texto = texto.slice(0, -1);
-    else if (tecla === ',') {
-        if (texto.includes(',')) return;
-        texto = (texto || '0') + ',';
-    } else {
-        const [, decimales] = texto.split(',');
-        if (decimales !== undefined && decimales.length >= 2) return;
-        if (texto.replace(/\D/g, '').length >= MAX_CIFRAS) return;
-        texto = texto === '0' ? tecla : texto + tecla;
-    }
+    const texto = pulsarTeclaImporte(panel.importe, tecla);
+    if (texto === null) return;
     panel.importe = texto;
     pintar();
 }
@@ -192,11 +181,16 @@ export function abrirTraspaso(opciones = {}) {
     $('titulo-traspaso').textContent = editando ? 'Editar traspaso' : 'Traspasar entre cuentas';
     $('tr-nota').value = panel.nota;
     $('btn-eliminar-traspaso').classList.toggle('oculto', !editando);
+    const deLaApp = conTecladoDeLaApp();
+    $('modal-traspaso').classList.toggle('teclado-app', deLaApp);
+    $('tr-campo-importe').readOnly = deLaApp;
+    $('tr-campo-importe').tabIndex = deLaApp ? -1 : 0;
     pintar();
     ayudas.abrirModal($('modal-traspaso'));
 }
 
 function cerrar() {
+    cerrarTecladoMovil($('modal-traspaso'));
     ayudas.cerrarModal($('modal-traspaso'));
     panel = null;
 }
@@ -259,6 +253,10 @@ export function iniciarTraspasos(funcionesAyuda) {
     const modal = $('modal-traspaso');
     modal.querySelector('.btn-cerrar').addEventListener('click', cerrar);
     modal.addEventListener('click', e => { if (e.target === modal) cerrar(); });
+    // Importe con el teclado del móvil; al tocar fuera de los campos, el teclado se cierra
+    campoImporte($('tr-campo-importe'), bruto => { if (panel) { panel.importe = bruto; pintar(); } });
+    modal.addEventListener('click', e => { if (!e.target.closest('input, textarea, select, .tr-importe')) cerrarTecladoMovil(modal); });
+    $('tr-importe').addEventListener('click', e => { if (conTecladoDeLaApp()) e.preventDefault(); });
     $('tr-teclado').addEventListener('click', e => {
         const tecla = e.target.closest('[data-tecla]');
         if (tecla && panel) pulsarTecla(tecla.getAttribute('data-tecla'));

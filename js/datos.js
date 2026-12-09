@@ -102,7 +102,7 @@ export const CLAVES_APP = {
     importarInversiones: 'preferencia', vistaGastos: 'preferencia', seccionInicio: 'preferencia', seccionActiva: 'preferencia',
     modoDistribucion: 'preferencia', modoAnalisisGastos: 'preferencia', ambitoAnalisisGastos: 'preferencia', totalesPorDia: 'preferencia',
     ultimaCuentaPorTipo: 'preferencia', avisosGrupos: 'preferencia', bienvenidaVista: 'preferencia', diasRecordatorio: 'preferencia',
-    recordatorioPospuesto: 'preferencia', ultimaCopia: 'preferencia',
+    recordatorioPospuesto: 'preferencia', ultimaCopia: 'preferencia', tecladoImporte: 'preferencia',
     // Lo ya visto: tutoriales, pistas y configuración inicial (guia.js, configuracion-inicial.js)
     tutorialesVistos: 'preferencia', pistasVistas: 'preferencia', mostrarPistas: 'preferencia', configInicialVista: 'preferencia',
     // Propias de este dispositivo

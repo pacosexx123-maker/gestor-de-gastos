@@ -7,12 +7,13 @@
 // Lo asignado de un movimiento es la suma de esos importes, así que si se borra la compra el dinero vuelve
 // a quedar pendiente. Los movimientos de inversión llevan un id (gastos.js se lo pone al guardarlos).
 
-import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=81';
-import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte, avisarPista } from './utils.js?v=81';
-import { carteraDeActivo } from './carteras.js?v=81';
-import { leerDato } from './datos.js?v=81';
-import { eurosCortos } from './grupos.js?v=81';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=81';
+import { obtenerInversiones, reemplazarInversiones, abrirFormularioInversion } from './inversiones.js?v=82';
+import { calcularResumenPorActivo, escaparHTML, formatoNumero, leerImporte, avisarPista } from './utils.js?v=82';
+import { carteraDeActivo } from './carteras.js?v=82';
+import { leerDato } from './datos.js?v=82';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=82';
+import { eurosCortos } from './grupos.js?v=82';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=82';
 
 const $ = id => document.getElementById(id);
 const redondear = n => Math.round(n * 100) / 100;
@@ -144,7 +145,7 @@ export function abrirAsignar() {
     const lista = activos();
     elegido = lista.length === 1 ? lista[0].clave : null;
     $('asignar-subtitulo').textContent = `${eurosVisibles(total)} sin asignar`;
-    $('asignar-importe').value = formatoNumero(total, Number.isInteger(total) ? 0 : 2);
+    ponerImporte($('asignar-importe'), String(redondear(total)).replace('.', ','));
     $('asignar-titulos').value = '';
     pintarPanel();
     ayudas.abrirModal($('modal-asignar'));
@@ -167,7 +168,7 @@ function pintarPanel() {
 
 function leerCampos() {
     const total = totalPendiente();
-    const importe = redondear(leerImporte($('asignar-importe').value));
+    const importe = redondear(numeroImporte($('asignar-importe').value));
     const titulosTexto = $('asignar-titulos').value.trim();
     const titulos = titulosTexto ? leerImporte(titulosTexto) : 0;
     let error = '';
@@ -253,7 +254,7 @@ export function iniciarPendienteInversion(funcionesAyuda) {
         elegido = fila.getAttribute('data-activo');
         pintarPanel();
     });
-    $('asignar-importe').addEventListener('input', pintarImporte);
+    campoImporte($('asignar-importe'), pintarImporte, { cerrarConIntro: false });
     $('asignar-titulos').addEventListener('input', pintarImporte);
     $('formulario-asignar').addEventListener('submit', e => { e.preventDefault(); asignar(); });
     const modal = $('modal-asignar');

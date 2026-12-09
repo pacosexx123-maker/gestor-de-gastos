@@ -3481,8 +3481,24 @@ body.en-resumen { background-color: var(--r-fondo); }
     font-variant-numeric: tabular-nums; color: var(--texto-principal);
     overflow-wrap: anywhere;
 }
-.mf-importe.vacio #mf-cifra { color: var(--texto-terciario); }
-.mf-importe.ingreso, .mf-importe.ingreso.vacio #mf-cifra { color: var(--acento); }
+/* El importe es un campo de texto (teclado del móvil) que crece con lo escrito: el texto oculto le da el ancho */
+.mf-medida { position: relative; display: inline-grid; min-width: 0.6em; max-width: 100%; }
+.mf-medida-texto { grid-area: 1 / 1; visibility: hidden; white-space: pre; padding-right: 2px; }
+.mf-campo-importe {
+    position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none; outline: none; -webkit-appearance: none; appearance: none;
+    color: inherit; font: inherit; letter-spacing: inherit; font-variant-numeric: inherit; text-align: center;
+    caret-color: var(--acento);
+}
+.mf-campo-importe:focus { box-shadow: none; outline: none; }
+.mf-campo-importe::placeholder { color: var(--texto-terciario); opacity: 1; }
+.mf-importe { cursor: text; }
+.mf-importe.ingreso { color: var(--acento); }
+.mf-importe.ingreso .mf-campo-importe::placeholder { color: var(--acento); }
+/* Con el teclado de la app, el campo solo enseña el importe (no abre el teclado del móvil) */
+.teclado-app .mf-campo-importe { pointer-events: none; caret-color: transparent; }
+.teclado-app .mf-importe { cursor: default; }
+.mf:not(.teclado-app) .mf-teclado, .panel-traspaso:not(.teclado-app) .tr-teclado { display: none; }
 .mf-signo:empty { display: none; }
 .mf-euro { font-size: 28px; font-weight: 700; color: var(--texto-secundario); letter-spacing: 0; }
 @media (max-width: 380px) { .mf-importe { font-size: 52px; min-height: 64px; } }
@@ -4282,7 +4298,7 @@ body.reordenando { overscroll-behavior: none; }
 /* --- Traspasos entre cuentas y dónde aparece cada cuenta --- */
 .r-titulo-acciones { display: inline-flex; align-items: center; gap: 4px 14px; margin-left: auto; }
 .panel-traspaso .tr-importe { margin: 0 0 8px; min-height: 60px; font-size: 52px; }
-.tr-importe.vacio #tr-cifra { color: var(--texto-terciario); }
+
 .tr-atajos, .tr-fechas { position: relative; display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 .tr-atajos::-webkit-scrollbar, .tr-fechas::-webkit-scrollbar { display: none; }
 .tr-atajos { justify-content: center; }
@@ -4604,3 +4620,17 @@ body.reordenando { overscroll-behavior: none; }
 .grupo-input > .campo-fecha { width: 100%; }
 .campo-fecha.vacio { color: var(--texto-secundario); font-weight: 500; }
 .campo-fecha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* =========================================================
+   Teclado del móvil abierto (teclado-movil.js): las ventanas ocupan solo lo que se ve encima del teclado,
+   así Guardar queda siempre justo encima y lo de arriba se desplaza.
+   ========================================================= */
+html.teclado-abierto .modal-overlay:not(.oculto) { top: var(--vv-arriba, 0px); bottom: auto; height: var(--vv-alto, 100%); }
+html.teclado-abierto .mf { height: var(--vv-alto, 100dvh); }
+html.teclado-abierto .mf-inferior { padding-bottom: 8px; }
+html.teclado-abierto .modal-contenido { max-height: calc(var(--vv-alto, 100dvh) - 8px); }
+html.teclado-abierto .modal-contenido:not(.modal-ancho) { padding-bottom: 16px; }
+/* En las ventanas pequeñas con importe (traspaso, aportar, asignar), su botón se queda a la vista abajo */
+html.teclado-abierto #btn-traspasar, html.teclado-abierto #ap-guardar, html.teclado-abierto #btn-asignar {
+    position: sticky; bottom: 0; z-index: 2; box-shadow: 0 8px 0 var(--superficie), 0 -8px 0 var(--superficie);
+}

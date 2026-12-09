@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=81"></script>
+    <script src="js/guia-ejemplo.js?v=82"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -46,8 +46,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=81">
-    <link rel="manifest" href="manifest.json?v=81">
+    <link rel="stylesheet" href="css/style.css?v=82">
+    <link rel="manifest" href="manifest.json?v=82">
 </head>
 <body>
 
@@ -904,6 +904,16 @@
                 </div>
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
+                        <b>Teclado para el importe</b>
+                        <small>Al apuntar un movimiento o un traspaso: el teclado numérico de tu móvil o el teclado grande de la app</small>
+                    </div>
+                    <div class="control-segmentado control-ancho" data-grupo="tecladoImporte" role="group" aria-label="Teclado para el importe">
+                        <button type="button" data-valor="movil">El del móvil</button>
+                        <button type="button" data-valor="app">El de la app</button>
+                    </div>
+                </div>
+                <div class="ajuste-fila">
+                    <div class="ajuste-texto">
                         <b>Abrir siempre en modo discreto</b>
                         <small>Los importes salen ocultos (•••• €) al abrir la app. Se muestran con el ojo de Resumen, Gastos o Inversiones.</small>
                     </div>
@@ -1068,8 +1078,9 @@
         <span id="texto-btn-flotante">Nuevo movimiento</span>
     </button>
 
-    <!-- Formulario de movimiento (gasto / ingreso) a pantalla completa, con teclado numérico propio
-         (formulario-movimiento.js). La parte de arriba se desplaza; el teclado y Guardar quedan siempre abajo. -->
+    <!-- Formulario de movimiento (gasto / ingreso) a pantalla completa (formulario-movimiento.js). El importe se escribe
+         con el teclado del móvil o, si se elige en Ajustes, con el teclado propio de la app. La parte de arriba se
+         desplaza; Guardar (y el teclado propio) quedan siempre abajo, encima del teclado del móvil si está abierto. -->
     <div id="contenedor-formulario" class="modal-overlay oculto mf-ventana" data-pide-confirmar>
         <div class="mf" role="dialog" aria-modal="true" aria-labelledby="mf-titulo">
             <h2 id="mf-titulo" class="solo-lectores">Nuevo movimiento</h2>
@@ -1084,7 +1095,7 @@
             </div>
 
             <div class="mf-desplazable" id="mf-desplazable">
-                <p id="mf-importe" class="mf-importe vacio" role="status"><span id="mf-signo" class="mf-signo"></span><span id="mf-cifra">0</span><span class="mf-euro">€</span></p>
+                <label id="mf-importe" class="mf-importe vacio" for="mf-campo-importe"><span id="mf-signo" class="mf-signo"></span><span class="mf-medida"><span id="mf-cifra" class="mf-medida-texto" aria-hidden="true">0</span><input type="text" id="mf-campo-importe" class="mf-campo-importe" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Importe en euros"></span><span class="mf-euro" aria-hidden="true">€</span></label>
                 <button type="button" id="mf-division" class="mf-division oculto" aria-haspopup="dialog"></button>
 
                 <div class="mf-concepto">
@@ -1336,7 +1347,7 @@
                 <b id="titulo-traspaso">Traspasar entre cuentas</b>
                 <button type="button" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
-            <p id="tr-importe" class="mf-importe tr-importe vacio" role="status"><span id="tr-cifra">0</span><span class="mf-euro">€</span></p>
+            <label id="tr-importe" class="mf-importe tr-importe vacio" for="tr-campo-importe"><span class="mf-medida"><span id="tr-cifra" class="mf-medida-texto" aria-hidden="true">0</span><input type="text" id="tr-campo-importe" class="mf-campo-importe" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Importe en euros"></span><span class="mf-euro" aria-hidden="true">€</span></label>
             <div id="tr-atajos" class="tr-atajos" role="group" aria-label="Importes rápidos">
                 <button type="button" data-atajo="50">50 €</button><button type="button" data-atajo="100">100 €</button><button type="button" data-atajo="200">200 €</button><button type="button" data-atajo="500">500 €</button>
             </div>
@@ -2153,6 +2164,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=81"></script>
+    <script type="module" src="js/main.js?v=82"></script>
 </body>
 </html>

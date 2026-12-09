@@ -5,17 +5,17 @@
 import {
     abrirModalCopia, hayContrasenaGuardada, guardarContrasenaCopia,
     obtenerDiasRecordatorio, fijarDiasRecordatorio, describirUltimaCopia
-} from './copia-seguridad.js?v=81';
-import { formatoNumero } from './utils.js?v=81';
-import { CLAVES_ALMACEN } from './datos.js?v=81';
-import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=81';
+} from './copia-seguridad.js?v=82';
+import { formatoNumero } from './utils.js?v=82';
+import { CLAVES_ALMACEN } from './datos.js?v=82';
+import { abrirConfiguracion, obtenerCategorias } from './configuracion.js?v=82';
 import {
     modoCiclo, diaCobro, categoriaNomina, cambiarAjustesPeriodo, alCambiarPeriodos, periodoActual, nombrePeriodo, textoRango
-} from './periodos.js?v=81';
-import { modoImportar, cambiarModoImportar, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=81';
-import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=81';
-import { borrarTodosLosArchivos } from './almacen-archivos.js?v=81';
-import { pintarAjustesDivididos } from './divididos.js?v=81';
+} from './periodos.js?v=82';
+import { modoImportar, cambiarModoImportar, operacionesSinVincular, revisarSinVincular } from './repaso-inversiones.js?v=82';
+import { renderizarPantallaGrupos, resumenGruposAjustes } from './grupos.js?v=82';
+import { borrarTodosLosArchivos } from './almacen-archivos.js?v=82';
+import { pintarAjustesDivididos } from './divididos.js?v=82';
 
 const TEMAS = ['sistema', 'claro', 'oscuro'];
 // Paletas de color: las muestras de cada tarjeta (fondo, tono suave, acento y texto) en claro y en oscuro.
@@ -134,7 +134,7 @@ function resumirApariencia() {
     const inicio = leer('seccionInicio') || 'ultima';
     document.getElementById('menu-resumen-apariencia').textContent =
         `Tema ${NOMBRES_TEMA[temaGuardado()].toLowerCase()} · ${PALETAS.find(p => p.id === paletaGuardada()).nombre} · Abre en ${NOMBRES_INICIO[inicio] || NOMBRES_INICIO.ultima}` +
-        (leer('discretoAlAbrir') === '1' ? ' · discreto' : '');
+        (leer('discretoAlAbrir') === '1' ? ' · discreto' : '') + (leer('tecladoImporte') === 'app' ? ' · teclado de la app' : '');
 }
 
 // --- PERIODO (mes natural o de nómina a nómina) ---
@@ -196,6 +196,7 @@ export function renderizarAjustes() {
     try { pintarAjustesDivididos(); } catch (error) { /* aún sin iniciar */ }
     marcarOpcion('tema', temaGuardado());
     marcarOpcion('inicio', leer('seccionInicio') || 'ultima');
+    marcarOpcion('tecladoImporte', leer('tecladoImporte') === 'app' ? 'app' : 'movil');
     pintarSelectorPaleta();
     document.getElementById('check-discreto-al-abrir').checked = leer('discretoAlAbrir') === '1';
     resumirApariencia();
@@ -398,6 +399,15 @@ export function iniciarAjustes(funcionesAyuda) {
             ayudas.mostrarToast('Se aplicará la próxima vez que abras la app');
         });
     });
+
+    // Teclado para el importe: el del móvil (por defecto, sin guardar nada) o el propio de la app
+    document.querySelectorAll('[data-grupo="tecladoImporte"] button').forEach(btn => btn.addEventListener('click', () => {
+        const valor = btn.getAttribute('data-valor');
+        escribir('tecladoImporte', valor === 'app' ? 'app' : null);
+        marcarOpcion('tecladoImporte', valor);
+        resumirApariencia();
+        ayudas.mostrarToast(valor === 'app' ? 'El importe se escribirá con el teclado de la app' : 'El importe se escribirá con el teclado del móvil');
+    }));
 
     document.getElementById('check-discreto-al-abrir').addEventListener('change', (e) => {
         escribir('discretoAlAbrir', e.target.checked ? '1' : null);

@@ -73,7 +73,7 @@ js(f"localStorage.setItem('gastos', {json.dumps(json.dumps(gastos))}); localStor
 recargar(); a_ayuda()
 
 # 2. Añadir un movimiento: el primer paso se hace tocando el botón + destacado
-recorrer('anadir', ['#btn-abrir-formulario', '.mf-tipo', '#mf-teclado', '.mf-categorias-marco', '#mf-para', '.mf-opciones', '#btn-guardar-gasto'], False, accion_en=0)
+recorrer('anadir', ['#btn-abrir-formulario', '.mf-tipo', '#mf-importe', '.mf-categorias-marco', '#mf-para', '.mf-opciones', '#btn-guardar-gasto'], False, accion_en=0)
 check('anadir: el formulario se cierra al terminar', not visible('#contenedor-formulario'))
 
 # 3. Vistas: cambia de vista y al terminar vuelve la que había
