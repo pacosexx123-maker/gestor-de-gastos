@@ -9,7 +9,7 @@
 //
 // Es una ventana más (abrirModal/cerrarModal), así que el gesto de atrás también la cierra.
 
-import { TRANSICION_DESLIZAR, completaDeslizamiento } from './utils.js?v=82';
+import { TRANSICION_DESLIZAR, completaDeslizamiento } from './utils.js?v=83';
 
 const $ = id => document.getElementById(id);
 const pantalla = $('pantalla-bienvenida');
@@ -110,7 +110,8 @@ function soltar(id) {
 
 const toqueDe = (e, id) => [...e.changedTouches].find(t => t.identifier === id);
 ventana.addEventListener('touchstart', e => {
-    if (e.touches.length === 1) empezar(`t${e.touches[0].identifier}`, e.touches[0].clientX, e.touches[0].clientY);
+    // El borde izquierdo queda libre para el gesto de "atrás" de Safari
+    if (e.touches.length === 1 && e.touches[0].clientX >= 20) empezar(`t${e.touches[0].identifier}`, e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
 ventana.addEventListener('touchmove', e => {
     if (!arrastre || !String(arrastre.id).startsWith('t')) return;

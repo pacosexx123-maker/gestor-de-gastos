@@ -155,22 +155,59 @@ tap('#btn-traspasar'); wait(900)
 tr = js("JSON.parse(localStorage.getItem('traspasos') || '[]')")
 check('traspaso guardado', len(tr) == 1 and tr[0]['importe'] == 1500.5 and tr[0]['fecha'] == mes_ant.isoformat(), tr)
 
+log('== 8b. Te deben: compartir y portapapeles')
+tap('.nav-item[data-seccion="gastos"]'); wait(500)
+tap('#btn-abrir-formulario'); wait(700); teclear('30')
+tap('#mf-para-opciones [data-dividir]'); wait(700)
+tap('#btn-dividir-hecho'); wait(600)
+tap('#btn-guardar-gasto'); wait(1200)
+tap('.nav-item[data-seccion="resumen"]'); wait(800)
+js("""(() => { window.__compartido = null; Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.__compartido = d.text; } }); })()""")
+tap('.td-compartir'); wait(600)
+check('compartir con Web Share', 'Me debes' in (js('window.__compartido') or ''), js('window.__compartido'))
+js("""(() => { window.__copiado = null; Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copiado = t; } } }); })()""")
+tap('.td-compartir'); wait(600)
+check('sin Web Share: se copia al portapapeles', 'Me debes' in (js('window.__copiado') or '') and 'copiado' in (txt('#toast-notificacion') or ''), txt('#toast-notificacion'))
+
 log('== 9. Deslizar para cambiar de pestaña (y borde izquierdo libre)')
 tap('.nav-item[data-seccion="gastos"]'); wait(600)
-swipe_xy(ANCHO * 0.7, ALTO * 0.45, -ANCHO * 0.5); wait(500)
+y = rect('#seccion-gastos .g-titulo')[3] - 8  # sobre el título (nada con scroll lateral)
+log('  en ese punto hay:', que_hay(ANCHO * 0.7, y))
+swipe_xy(ANCHO * 0.7, y, -ANCHO * 0.5); wait(500)
 check('deslizar a la izquierda → Inversiones', seccion() == 'inversiones', seccion())
-swipe_xy(ANCHO * 0.3, ALTO * 0.45, ANCHO * 0.5); wait(500)
+y = rect('#seccion-inversiones h1')[3] - 8
+swipe_xy(ANCHO * 0.3, y, ANCHO * 0.5); wait(500)
 check('deslizar a la derecha → Gastos', seccion() == 'gastos', seccion())
-swipe_xy(8, ALTO * 0.45, ANCHO * 0.6); wait(500)
-check('desde el borde izquierdo no cambia (es el "atrás" de Safari)', seccion() == 'gastos', seccion())
+y = rect('#seccion-gastos .g-titulo')[3] - 8
+js("window.__capaDeslizar = false; new MutationObserver(() => { if (document.querySelector('.capa-deslizar')) window.__capaDeslizar = true; }).observe(document.body, { childList: true, subtree: true })")
+swipe_xy(8, y, ANCHO * 0.6); wait(500)
+# Si el propio navegador hace "atrás" con ese gesto (Chrome lo hace con toques de verdad), la app no ha hecho nada
+fuera = js("location.pathname") != '/index.html' or js("!document.getElementById('seccion-gastos')")
+check('desde el borde izquierdo la app no cambia de pestaña (queda para el "atrás" del navegador)',
+      fuera or (seccion() == 'gastos' and not js('window.__capaDeslizar')), 'el navegador hizo atrás' if fuera else seccion())
+if fuera: ir(BASE + '/index.html'); wait(500)
 
 log('== 10. Restaurar copia: el toque cae sobre el selector de archivo')
 tap('.nav-item[data-seccion="ajustes"]'); wait(500)
+for _ in range(3):  # avisos que salgan solos (p. ej. el recordatorio de hacer una copia)
+    if js("!!document.querySelector('.modal-overlay:not(.oculto) .btn-cerrar')"): tap('.modal-overlay:not(.oculto) .btn-cerrar'); wait(500)
 c = rect('#btn-importar-json')
 check('en "Importar datos" hay un input de archivo', 'input#input-archivo-json' in que_hay((c[0] + c[2]) / 2, (c[1] + c[3]) / 2), que_hay((c[0] + c[2]) / 2, (c[1] + c[3]) / 2))
+import tempfile, os as _os
+copia = {'formato': 'gestor-gastos-copia', 'version': 3, 'fecha': '2026-12-01T10:00:00.000Z',
+         'almacen': {'gastos': json.dumps([{'tipo': 'gasto', 'concepto': f'Copia {i}', 'cantidad': 10 + i, 'fecha': hoy.isoformat(), 'categoria': 'Comida'} for i in range(5)]),
+                     'bienvenidaVista': '1', 'configInicialVista': '1', 'mostrarPistas': '0', 'tecladoImporte': 'app'},
+         'movimientos': [{'tipo': 'gasto', 'concepto': f'Copia {i}', 'cantidad': 10 + i, 'fecha': hoy.isoformat(), 'categoria': 'Comida'} for i in range(5)]}
+ruta = _os.path.join(tempfile.gettempdir(), 'copia-prueba-iphone.json')
+json.dump(copia, open(ruta, 'w', encoding='utf-8'), ensure_ascii=False)
 with page.expect_file_chooser(timeout=4000) as fc:
     tap_xy((c[0] + c[2]) / 2, (c[1] + c[3]) / 2)
 check('el toque abre el selector de archivos', fc.value is not None)
+fc.value.set_files(ruta); wait(3500)
+check('copia restaurada desde el archivo', js("JSON.parse(localStorage.getItem('gastos') || '[]').length") == 5 and ls('tecladoImporte') == 'app',
+      js("JSON.parse(localStorage.getItem('gastos') || '[]').length"))
+check('la app sigue funcionando tras restaurar', visible('.barra-navegacion'))
 
 log('== 11. Otros detalles de iPhone')
 check('navigator.vibrate no da error', not any('vibrate' in e for e in errores + consola))

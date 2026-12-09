@@ -3,13 +3,13 @@
 // y no deja dinero pendiente en Inversiones. Solo cambia los saldos (resumen.js los suma desde la fecha del saldo inicial).
 // Datos (localStorage "traspasos"): [{ id, desde, a, importe, fecha, nota? }]
 
-import { abrirCalendario } from './calendario.js?v=82';
-import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=82';
-import { cerrarTecladoMovil } from './teclado-movil.js?v=82';
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=82';
-import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=82';
-import { eurosCortos } from './grupos.js?v=82';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=82';
+import { abrirCalendario } from './calendario.js?v=83';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=83';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=83';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=83';
+import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=83';
+import { eurosCortos } from './grupos.js?v=83';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=83';
 
 const $ = id => document.getElementById(id);
 const redondear = v => Math.round((Number(v) || 0) * 100) / 100;

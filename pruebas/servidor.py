@@ -15,4 +15,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[2])), functools.partial(Manejador, directory=str(APP))).serve_forever()
+class Servidor(http.server.ThreadingHTTPServer):
+    request_queue_size = 256  # varios navegadores a la vez (WebKit y Chromium) cargando todos los módulos
+    daemon_threads = True
+
+
+Servidor(('127.0.0.1', int(sys.argv[2])), functools.partial(Manejador, directory=str(APP))).serve_forever()

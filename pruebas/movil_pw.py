@@ -17,7 +17,7 @@ ANCHO, ALTO = int(sys.argv[1]), int(sys.argv[2])
 ESCENARIO = sys.argv[3]
 MOTOR = os.environ.get('MOTOR', 'webkit')
 S = os.path.dirname(os.path.abspath(__file__))
-BASE = 'http://127.0.0.1:8766'
+BASE = os.environ.get('APP_URL', 'http://127.0.0.1:8766')
 perfil = None  # cada ejecución empieza con un navegador limpio (como un dispositivo nuevo)
 
 consola, errores, red = [], [], []

@@ -10,10 +10,10 @@
 // Saldo de las cuentas (resumen.js): la cuenta del gasto baja el TOTAL pagado (el movimiento resta tu parte y aquí se
 // resta el resto) y cada pago marcado la sube con lo pagado, en la cuenta donde llegó. No son ingresos del periodo.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=82';
-import { escaparHTML, obtenerFechaHoy, etiquetaDia, formatoNumero } from './utils.js?v=82';
-import { eurosCortos } from './grupos.js?v=82';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=82';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=83';
+import { escaparHTML, obtenerFechaHoy, etiquetaDia, formatoNumero } from './utils.js?v=83';
+import { eurosCortos } from './grupos.js?v=83';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=83';
 
 export const ICONO_PERSONAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
 const ICONO_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -272,13 +272,15 @@ async function compartir(id) {
         await navigator.clipboard.writeText(texto);
         ayudas.mostrarToast('Mensaje copiado: pégalo donde quieras');
     } catch (error) {
-        // Sin portapapeles: un campo de texto con el mensaje seleccionado
+        // Sin portapapeles: un campo de texto con el mensaje seleccionado (en iPhone hace falta setSelectionRange
+        // y que el campo se pueda editar; con 16px no se acerca la pantalla)
         const campo = document.createElement('textarea');
         campo.value = texto;
-        campo.setAttribute('readonly', '');
-        campo.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        campo.style.cssText = 'position:fixed;opacity:0;top:0;left:0;font-size:16px';
         document.body.appendChild(campo);
+        campo.focus({ preventScroll: true });
         campo.select();
+        try { campo.setSelectionRange(0, texto.length); } catch (e) { /* sin selección */ }
         let copiado = false;
         try { copiado = document.execCommand('copy'); } catch (e) { /* sin copiar */ }
         campo.remove();

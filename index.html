@@ -4,11 +4,18 @@
     <link rel="icon" type="image/png" href="icono.png?v=3">
     <link rel="apple-touch-icon" href="icono.png?v=3">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- viewport-fit=cover: la app llega hasta los bordes del iPhone y respeta las zonas seguras (notch e indicador de
+         inicio) con env(safe-area-inset-*) en el CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Gastos">
+    <meta name="format-detection" content="telephone=no">
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=82"></script>
+    <script src="js/guia-ejemplo.js?v=83"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -46,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=82">
-    <link rel="manifest" href="manifest.json?v=82">
+    <link rel="stylesheet" href="css/style.css?v=83">
+    <link rel="manifest" href="manifest.json?v=83">
 </head>
 <body>
 
@@ -528,7 +535,10 @@
             </div>
 
             <nav class="ajustes-menu" aria-label="Apartados de ajustes">
-                <!-- Abre directamente el selector de archivo (main.js) -->
+                <!-- Abre directamente el selector de archivo: el <input> está encima del botón para que el toque caiga
+                     sobre él (en iPhone, un selector abierto desde el código a veces no se abre). El botón queda para el teclado. -->
+                <div class="con-archivo">
+                <input type="file" id="input-archivo-json" class="input-archivo-encima" tabindex="-1" aria-label="Importar datos: banco, bróker o copia de seguridad" accept=".json,.csv,.xlsx,.xls,.txt,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
                 <button type="button" id="btn-importar-json" class="ajustes-menu-fila bg-hogar">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
                     <span class="ajustes-menu-texto">
@@ -537,6 +547,7 @@
                     </span>
                     <svg class="ajustes-menu-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                </div>
                 <button type="button" class="ajustes-menu-fila bg-personal" data-apartado="categorias">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
                     <span class="ajustes-menu-texto">
@@ -1070,7 +1081,6 @@
         </button>
     </nav>
 
-    <input type="file" id="input-archivo-json" class="input-archivo-oculto" accept=".json,.csv,.xlsx,.xls,.txt,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
 
     <!-- Botón flotante (abre el formulario de la sección activa) -->
     <button id="btn-abrir-formulario" class="btn-flotante" title="Nuevo movimiento">
@@ -1474,6 +1484,8 @@
             </div>
             <!-- Atajo para importar órdenes del bróker (solo al añadir una operación nueva; importar-ordenes.js) -->
             <div id="bloque-importar-ordenes" class="bloque-importar-ordenes">
+                <div class="con-archivo">
+                <input type="file" id="input-archivo-ordenes" class="input-archivo-encima" tabindex="-1" aria-label="Importar órdenes del bróker" accept=".csv,.xlsx,.xls,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
                 <button type="button" id="btn-importar-ordenes-inversion" class="btn-importar-ordenes bg-invertido">
                     <span class="total-icono"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
                     <span class="btn-importar-ordenes-texto">
@@ -1482,7 +1494,7 @@
                     </span>
                     <svg class="btn-importar-ordenes-flecha" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
-                <input type="file" id="input-archivo-ordenes" class="input-archivo-oculto" accept=".csv,.xlsx,.xls,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+                </div>
                 <div class="separador-o"><span>o añádela a mano</span></div>
             </div>
             <form id="formulario-inversion">
@@ -2164,6 +2176,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=82"></script>
+    <script type="module" src="js/main.js?v=83"></script>
 </body>
 </html>
