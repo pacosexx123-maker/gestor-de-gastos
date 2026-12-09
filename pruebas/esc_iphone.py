@@ -27,7 +27,7 @@ mes_ant = (hoy.replace(day=1) - datetime.timedelta(days=1)).replace(day=10)
 log(f'== {MOTOR} {ANCHO}x{ALTO}')
 ir(BASE + '/index.html')
 js("""(() => { localStorage.clear();
-  Object.entries({ bienvenidaVista: '1', configInicialVista: '1', mostrarPistas: '0', seccionActiva: 'gastos' }).forEach(([k, v]) => localStorage.setItem(k, v));
+  Object.entries({ bienvenidaVista: '1', configInicialVista: '1', mostrarPistas: '0', seccionActiva: 'gastos', avisoInstalarVisto: '1' }).forEach(([k, v]) => localStorage.setItem(k, v));
   localStorage.setItem('cuentas', JSON.stringify([
     { id: 'c1', nombre: 'Banco', saldoInicial: 2000, fechaSaldoInicial: '2026-01-01', saldo: 2000, fecha: '2026-01-01' },
     { id: 'c2', nombre: 'Ahorro', saldoInicial: 500, fechaSaldoInicial: '2026-01-01', saldo: 500, fecha: '2026-01-01' }])); })()""")
@@ -209,7 +209,41 @@ check('copia restaurada desde el archivo', js("JSON.parse(localStorage.getItem('
       js("JSON.parse(localStorage.getItem('gastos') || '[]').length"))
 check('la app sigue funcionando tras restaurar', visible('.barra-navegacion'))
 
-log('== 11. Otros detalles de iPhone')
+log('== 11. Datos en iPhone: avisos y almacenamiento persistente')
+IOS = MOTOR == 'webkit'  # perfiles de iPhone/iPad; en Chromium, Android
+page.add_init_script("""(() => { window.__persist = 0;
+  const s = navigator.storage || {}; if (!navigator.storage) Object.defineProperty(navigator, 'storage', { configurable: true, value: s });
+  s.persisted = async () => false; s.persist = async () => { window.__persist++; return true; }; })()""")
+def cerrar_avisos():
+    for _ in range(3):  # p. ej. el recordatorio de hacer una copia, que sale solo al abrir
+        if js("!!document.querySelector('.modal-overlay:not(.oculto) .btn-cerrar')"): tap('.modal-overlay:not(.oculto) .btn-cerrar'); wait(500)
+js("localStorage.removeItem('avisoInstalarVisto')"); recargar(); wait(1500)
+check('pide almacenamiento persistente al abrir', js('window.__persist') >= 1, js('window.__persist'))
+check('con una ventana abierta no sale encima', not visible('#aviso-instalar') or not js("!!document.querySelector('.modal-overlay:not(.oculto)')"))
+cerrar_avisos(); wait(5500)
+if IOS:
+    check('Safari sin instalar: aviso para añadirla a la pantalla de inicio', visible('#aviso-instalar') and 'Añadir a pantalla de inicio' in (txt('#aviso-instalar') or ''),
+          js("[document.documentElement.className, [...document.querySelectorAll('.modal-overlay:not(.oculto)')].map(m => m.id), localStorage.getItem('avisoInstalarVisto')]"))
+    b = rect('#aviso-instalar'); nav = rect('.barra-navegacion')
+    check('el aviso no tapa la barra de abajo', b[3] <= nav[1] + 1, f"aviso={b} barra={nav}")
+    check('botón Entendido de 44px', rect('#aviso-instalar-cerrar')[3] - rect('#aviso-instalar-cerrar')[1] >= 44)
+    tap('#aviso-instalar-cerrar'); wait(300)
+    check('se cierra', not visible('#aviso-instalar'))
+    recargar(); wait(1500); cerrar_avisos(); wait(5500)
+    check('solo una vez', not visible('#aviso-instalar') and ls('avisoInstalarVisto') == '1')
+    js("Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })")
+else:
+    check('en Android no sale el aviso de iPhone', not visible('#aviso-instalar'))
+tap('.nav-item[data-seccion="ajustes"]'); wait(500)
+tap('.ajustes-menu-fila[data-apartado="copia"]'); wait(500)
+check('Ajustes > Copia: aviso de iPhone solo en iPhone/iPad', visible('#aviso-iphone-copias') == IOS, txt('#aviso-iphone-copias'))
+if IOS: check('texto del aviso', 'Safari puede borrar los datos' in (txt('#aviso-iphone-copias') or ''))
+js("localStorage.removeItem('avisoInstalarVisto')")
+page.add_init_script("Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })")
+recargar(); wait(1500); cerrar_avisos(); wait(5500)
+check('instalada en la pantalla de inicio: sin aviso', not visible('#aviso-instalar'))
+
+log('== 12. Otros detalles de iPhone')
 check('navigator.vibrate no da error', not any('vibrate' in e for e in errores + consola))
 check('100dvh en el formulario', js("CSS.supports('height', '100dvh')"))
 

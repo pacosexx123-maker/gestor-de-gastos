@@ -4666,3 +4666,26 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 .app-contenedor { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 @media (max-width: 720px) { .app-contenedor { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
+
+/* Avisos de iPhone (iphone.js): en Ajustes > Copia de seguridad y, una vez, para añadirla a la pantalla de inicio */
+.aviso-iphone {
+    margin: 0 0 14px; padding: 14px 16px; border-radius: 20px;
+    background: var(--tono-suave); color: var(--texto-principal); font-size: 14px; font-weight: 600; line-height: 1.45;
+}
+.aviso-instalar {
+    position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 850;
+    display: flex; flex-direction: column; gap: 10px; max-width: 456px; margin: 0 auto; padding: 16px;
+    border: 1px solid var(--borde); border-radius: 22px; background: var(--superficie); color: var(--texto-principal);
+    box-shadow: var(--sombra-lg); font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    animation: aparecerSuave 0.3s ease-out;
+}
+.aviso-instalar-texto { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 14px; line-height: 1.45; }
+.aviso-instalar-texto b { font-size: 15px; font-weight: 800; }
+.aviso-instalar-texto > span { color: var(--texto-secundario); font-weight: 600; }
+.aviso-instalar-icono { display: inline-flex; vertical-align: -3px; color: var(--texto-principal); }
+.aviso-instalar-icono svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.aviso-instalar-boton {
+    align-self: flex-end; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
+    background: var(--marca); color: var(--marca-texto); font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+@media (min-width: 601px) { .aviso-instalar { bottom: calc(96px + env(safe-area-inset-bottom)); } }

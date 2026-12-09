@@ -34,7 +34,7 @@ js("""(() => {
   const d = JSON.parse(localStorage.getItem('divididos')); d.opcion = 'Pagar a medias'; d.cuentaCobro = 'c2'; localStorage.setItem('divididos', JSON.stringify(d));
   // Ajustes y preferencias
   Object.entries({ paleta: 'oceano', tema: 'oscuro', cicloCuentas: 'nomina', diaCobro: '25', categoriaNomina: 'Nómina', cicloDesde: '2026-07-01',
-    modoDiscreto: '1', discretoAlAbrir: '1', importarInversiones: 'siempre', vistaGastos: 'calendario', seccionInicio: 'gastos', seccionActiva: 'inversiones', tecladoImporte: 'app',
+    modoDiscreto: '1', discretoAlAbrir: '1', importarInversiones: 'siempre', vistaGastos: 'calendario', seccionInicio: 'gastos', seccionActiva: 'inversiones', tecladoImporte: 'app', avisoInstalarVisto: '1',
     modoDistribucion: 'tarta', diasRecordatorio: '14', recordatorioPospuesto: '2026-12-05T10:00:00.000Z', ultimaCopia: '2026-12-01T09:00:00.000Z',
     avisosGrupos: JSON.stringify({ mes: '2026-12', avisados: { fijos: true } }), ultimaCuentaPorTipo: JSON.stringify({ gasto: 'c1', inversion: 'c2' }),
     totalesPorDia: '1', modoAnalisisGastos: 'categorias', ambitoAnalisisGastos: 'personal',

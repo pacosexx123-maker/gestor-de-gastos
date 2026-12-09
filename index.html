@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=83"></script>
+    <script src="js/guia-ejemplo.js?v=84"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=83">
-    <link rel="manifest" href="manifest.json?v=83">
+    <link rel="stylesheet" href="css/style.css?v=84">
+    <link rel="manifest" href="manifest.json?v=84">
 </head>
 <body>
 
@@ -794,6 +794,8 @@
         <div class="ajustes-pantalla ajustes-apartado oculto" data-apartado="copia">
             <button type="button" class="btn-volver-ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Ajustes</button>
             <h1 class="titulo-apartado">Copia de seguridad</h1>
+            <!-- Solo en iPhone/iPad (iphone.js) -->
+            <p id="aviso-iphone-copias" class="aviso-iphone oculto" role="note">En iPhone, añade la app a la pantalla de inicio y haz copias a menudo: Safari puede borrar los datos de las webs que no usas.</p>
             <section class="tarjeta tarjeta-ajustes">
                 <div class="ajuste-fila">
                     <div class="ajuste-texto">
@@ -2176,6 +2178,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=83"></script>
+    <script type="module" src="js/main.js?v=84"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 // Se guarda en la cuenta: uso: 'independiente' (sin el campo, o cualquier otro valor, es dinero general).
 // Los movimientos no cambian: al cambiar el uso de la cuenta, todo se calcula de nuevo hacia atrás.
 
-import { leerDato } from './datos.js?v=83';
+import { leerDato } from './datos.js?v=84';
 
 // Resumen registra su lista en memoria (la que se edita); hasta entonces, la guardada
 let fuente = () => leerDato('cuentas');

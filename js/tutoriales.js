@@ -202,7 +202,7 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.apartado('apariencia'); }, el: '[data-grupo="tecladoImporte"]',
                 titulo: 'Teclado para el importe', texto: 'Elige si escribes los importes con el teclado de tu móvil o con el teclado grande de la app.' },
             { antes: h => { h.sinVentanas(); h.apartado('copia'); }, el: '#btn-copia-ahora',
-                titulo: 'Copias de seguridad', texto: 'Tus datos solo están en este móvil. Haz una copia de vez en cuando y guárdala donde quieras.' }
+                titulo: 'Copias de seguridad', texto: 'Tus datos solo están en este móvil. Haz una copia de vez en cuando y guárdala donde quieras. En iPhone, añade la app a la pantalla de inicio para que Safari no borre tus datos.' }
         ]
     }
 ];
