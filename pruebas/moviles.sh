@@ -1,0 +1,27 @@
+#!/bin/sh
+# Pruebas en los dos motores (obligatorias antes de cada commit, ver CLAUDE.md):
+#   WebKit (motor de Safari): iPhone 14 (390x844), móvil pequeño (360x640) e iPad (820x1180).
+#   Chromium (Chrome de Android): 390x844 y 360x640.
+# En cada uno: esc_iphone.py (importe con el teclado del móvil, calendario, Guardar encima del teclado, teclado de
+# la app, traspaso, Te deben, deslizar, restaurar copia, avisos de iPhone) y esc_recorrido.py (recorrido rápido y
+# acumulados). Además el contraste de lo de iPhone en las 6 paletas (WebKit).
+# Necesita Playwright con WebKit y el Chrome instalado. Uso: sh pruebas/moviles.sh
+cd "$(dirname "$0")"
+export PYTHONIOENCODING=utf-8
+APP="$(cd .. && pwd)"
+PUERTO=8769
+python servidor.py "$APP" $PUERTO & SERVIDOR=$!
+trap 'kill $SERVIDOR 2>/dev/null' EXIT
+sleep 1
+export APP_URL="http://127.0.0.1:$PUERTO"
+SALIDA="$(mktemp -d)"
+for perfil in "webkit 390 844" "webkit 360 640" "webkit 820 1180" "chromium 390 844" "chromium 360 640"; do
+    set -- $perfil
+    ( MOTOR=$1 python movil_pw.py $2 $3 esc_iphone.py > "$SALIDA/iphone_$1_$2.txt" 2>&1
+      MOTOR=$1 python movil_pw.py $2 $3 esc_recorrido.py > "$SALIDA/recorrido_$1_$2.txt" 2>&1 ) &
+done
+MOTOR=webkit python movil_pw.py 390 844 esc_contraste_iphone.py > "$SALIDA/contraste.txt" 2>&1 &
+wait $(jobs -p | grep -v "^$SERVIDOR$") 2>/dev/null
+grep -hE "FALLA|RESULTADO|EXCEPCIÓN|^  error:|FALLO DEL ESCENARIO" "$SALIDA"/*.txt
+if grep -qE "FALLA|EXCEPCIÓN|^  error:|FALLO DEL ESCENARIO" "$SALIDA"/*.txt; then echo "MÓVILES: FALLA ($SALIDA)"; exit 1; fi
+echo "MÓVILES: PASA"
