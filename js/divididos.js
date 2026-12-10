@@ -10,10 +10,10 @@
 // Saldo de las cuentas (resumen.js): la cuenta del gasto baja el TOTAL pagado (el movimiento resta tu parte y aquí se
 // resta el resto) y cada pago marcado la sube con lo pagado, en la cuenta donde llegó. No son ingresos del periodo.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=89';
-import { escaparHTML, obtenerFechaHoy, etiquetaDia, formatoNumero } from './utils.js?v=89';
-import { eurosCortos } from './grupos.js?v=89';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=89';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=90';
+import { escaparHTML, obtenerFechaHoy, etiquetaDia, formatoNumero } from './utils.js?v=90';
+import { eurosCortos } from './grupos.js?v=90';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=90';
 
 export const ICONO_PERSONAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
 const ICONO_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';

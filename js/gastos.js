@@ -2,37 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=89';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=90';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=89';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=89';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=89';
-import { iniciarReglas } from './reglas.js?v=89';
-import { chipsDesdeSelect } from './selectores.js?v=89';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=89';
-import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=89';
-import { iconoCategoria } from './iconos-categoria.js?v=89';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=89';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=89';
+} from './utils.js?v=90';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=90';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=90';
+import { iniciarReglas } from './reglas.js?v=90';
+import { chipsDesdeSelect } from './selectores.js?v=90';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=90';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=90';
+import { iconoCategoria } from './iconos-categoria.js?v=90';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=90';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=90';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo, gastoPorGrupoDeCadaPeriodo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadaPorId, obtenerCombinadas, fijarOrdenTarjetas,
     gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=89';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=89';
-import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=89';
-import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=89';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=89';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=89';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=89';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=89';
+} from './grupos.js?v=90';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=90';
+import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=90';
+import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=90';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=90';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=90';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=90';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=90';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=89';
+} from './periodos.js?v=90';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -48,7 +48,7 @@ const COLORES_APARTADO = [
     ['var(--activos)', 'var(--activos-suave)'], ['var(--ultima)', 'var(--ultima-suave)']
 ];
 
-import { periodoMaximo, esPeriodoFuturo, esPrevisto, movimientosQueCuentan, previstosDe } from './previsiones.js?v=89';
+import { periodoMaximo, esPeriodoFuturo, esPrevisto, movimientosQueCuentan, previstosDe } from './previsiones.js?v=90';
 
 const $ = id => document.getElementById(id);
 const inputMes = $('selector-mes-activo');
@@ -409,7 +409,7 @@ function renderizarGrupos() {
         }).join('')}</div>` : ''}
         <button type="button" class="g-nueva-combinada" data-nueva-combinada>+ Tarjeta combinada</button>`;
     // Pista de la primera vez: mover las tarjetas y su menú (no se ve a simple vista)
-    if (!$('seccion-gastos').classList.contains('oculto')) avisarPista('tarjetas', 1200);
+    avisarPista('tarjetas', 1200); // si Gastos no se ve, espera a que se abra (guia.js)
 }
 
 // Mantener pulsada una tarjeta de la vista Grupos (sin mover el dedo, 450 ms) la "coge": vibra un poco si el móvil

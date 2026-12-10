@@ -20,33 +20,33 @@
 //   sin cambiar el total de lo que tienes (migrarObjetivos).
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=89';
+import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=90';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia, avisarPista
-} from './utils.js?v=89';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=89';
+} from './utils.js?v=90';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=90';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=89';
+} from './periodos.js?v=90';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=89';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=89';
-import { invalidarPeriodos } from './periodos.js?v=89';
-import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=89';
-import { htmlCombinadaResumen } from './combinadas.js?v=89';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=89';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=89';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=89';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=89';
+} from './grupos.js?v=90';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=90';
+import { invalidarPeriodos } from './periodos.js?v=90';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=90';
+import { htmlCombinadaResumen } from './combinadas.js?v=90';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=90';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=90';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=90';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=90';
 import {
     registrarPatrimonio, htmlPatrimonio, htmlTarjetasCuentas, htmlEvolucionPatrimonio, elegirMesEvolucion, datosCuenta,
     COLORES_CUENTA, TIPOS_CUENTA, tipoCuenta, colorCuenta, enPatrimonio, iconoTipo, nombreTipo
-} from './patrimonio.js?v=89';
-import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=89';
+} from './patrimonio.js?v=90';
+import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=90';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -999,7 +999,7 @@ export function renderizarResumen() {
     pintarDonde();
     if (!modalAportaciones.classList.contains('oculto')) pintarHistorial();
     // Lo que no se ve: tocar el patrimonio abre su evolución
-    if (cuentas.length && !$('seccion-resumen').classList.contains('oculto')) avisarPista('patrimonio', 1500);
+    if (cuentas.length) avisarPista('patrimonio', 1500); // si el Resumen no se ve, espera a que se abra (guia.js)
     // Lo previsto no cuenta en los saldos: se explica la primera vez que se mira un periodo futuro
     if (seleccion.some(esPeriodoFuturo) && !$('seccion-resumen').classList.contains('oculto')) avisarPista('previsto', 1500);
 }

@@ -59,7 +59,7 @@ def recorrer(id, esperados, ejemplo, accion_en=None):
     check(f'{id}: nada guardado salvo lo visto', despues == antes_d, [k for k in set(despues) | set(antes_d) if despues.get(k) != antes_d.get(k)])
 
 ir(BASE + '/index.html')
-js("localStorage.clear(); localStorage.setItem('bienvenidaVista', '1'); localStorage.setItem('seccionActiva', 'ajustes');")
+js("localStorage.clear(); localStorage.setItem('bienvenidaVista', '1'); localStorage.setItem('avisoInstalarVisto', '1'); localStorage.setItem('seccionActiva', 'ajustes');")
 recargar()
 
 # 1. Resumen sin datos: con datos de ejemplo

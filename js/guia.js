@@ -15,14 +15,14 @@
 // Lo visto (tutoriales y pistas) se guarda en 'tutorialesVistos' y 'pistasVistas'; 'mostrarPistas' = '0' las
 // apaga. Son preferencias: viajan en la copia de seguridad (CLAVES_APP en datos.js).
 
-import { CLAVES_APP, leerDato } from './datos.js?v=89';
-import { periodoActual, rangoPeriodo } from './periodos.js?v=89';
-import { obtenerMovimientos } from './gastos.js?v=89';
-import { obtenerDatosGrupos } from './grupos.js?v=89';
-import { obtenerInversiones } from './inversiones.js?v=89';
-import { obtenerDatosDivididos } from './divididos.js?v=89';
-import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=89';
-import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=89';
+import { CLAVES_APP, leerDato } from './datos.js?v=90';
+import { periodoActual, rangoPeriodo } from './periodos.js?v=90';
+import { obtenerMovimientos } from './gastos.js?v=90';
+import { obtenerDatosGrupos } from './grupos.js?v=90';
+import { obtenerInversiones } from './inversiones.js?v=90';
+import { obtenerDatosDivididos } from './divididos.js?v=90';
+import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=90';
+import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=90';
 
 const $ = id => document.getElementById(id);
 const SECCIONES = ['resumen', 'gastos', 'inversiones', 'archivos', 'ajustes'];
@@ -372,19 +372,22 @@ export function pintarListaTutoriales() {
 
 // --- PISTAS DE LA PRIMERA VEZ ---
 
+// en: la pestaña donde sale (si se pide desde otra, p. ej. al pintarse una pestaña oculta al arrancar, no sale ni
+// se marca como vista: saldrá cuando se pinte en la suya)
 const PISTAS = {
-    deslizar: { texto: 'Desliza un movimiento hacia la izquierda para duplicarlo, editarlo o eliminarlo.', tutorial: 'deslizar' },
+    deslizar: { texto: 'Desliza un movimiento hacia la izquierda para duplicarlo, editarlo o eliminarlo.', tutorial: 'deslizar', en: 'gastos' },
     combinada: { texto: 'Tu combinada ya está en Gastos: desde su menú (⋯) puedes ponerla ancha. También sale en el Resumen.', tutorial: 'combinadas' },
-    tarjetas: { texto: 'Mantén pulsada una tarjeta y arrástrala para moverla. Si no la mueves, sale su menú: límite, tamaño…', tutorial: 'grupos' },
+    tarjetas: { texto: 'Mantén pulsada una tarjeta y arrástrala para moverla. Si no la mueves, sale su menú: límite, tamaño…', tutorial: 'grupos', en: 'gastos' },
     dividir: { texto: 'Lo que te deben sale en el Resumen, en «Te deben». Apunta cada pago cuando te lo devuelvan.', tutorial: 'dividir' },
-    objetivo: { texto: 'Tu objetivo está dentro de su cuenta. Para pagar algo con él, elige el objetivo al poner la cuenta del gasto.', tutorial: 'objetivos' },
+    objetivo: { texto: 'Tu objetivo está dentro de su cuenta. Para pagar algo con él, elige el objetivo al poner la cuenta del gasto.', tutorial: 'objetivos', en: 'resumen' },
     previsto: { texto: 'Esto es lo previsto: tus recurrentes y lo apuntado con fecha futura. No cuenta en tus saldos ni en el periodo actual hasta que llega su día.', tutorial: 'previstos' },
-    patrimonio: { texto: 'Toca el patrimonio para ver cómo ha cambiado mes a mes.', tutorial: 'patrimonio' },
-    pendiente: { texto: 'Toca el aviso para decir en qué has invertido ese dinero. Lo importado del bróker también se puede vincular.', tutorial: 'inversiones' }
+    patrimonio: { texto: 'Toca el patrimonio para ver cómo ha cambiado mes a mes.', tutorial: 'patrimonio', en: 'resumen' },
+    pendiente: { texto: 'Toca el aviso para decir en qué has invertido ese dinero. Lo importado del bróker también se puede vincular.', tutorial: 'inversiones', en: 'inversiones' }
 };
 let pista = null; // elemento
 let pistaActual = null;
 let pistaPendiente = null;
+let idPendiente = null; // la que espera a salir con pistaPendiente
 
 function crearPista() {
     pista = document.createElement('div');
@@ -443,10 +446,27 @@ function ocultarPista() {
     quitarPistaVisible();
 }
 
+// Pedidas desde otra pestaña: salen cuando se abre la suya (con el toque o deslizando entre pestañas)
+const enEspera = new Set();
+function revisarEspera() {
+    const seccion = seccionActual();
+    [...enEspera].forEach(id => {
+        if (PISTAS[id].en !== seccion) return;
+        enEspera.delete(id);
+        document.dispatchEvent(new CustomEvent('app:pista', { detail: { id, retraso: 1200 } }));
+    });
+}
+function vigilarSecciones() {
+    const observador = new MutationObserver(revisarEspera);
+    SECCIONES.forEach(s => { const el = $(`seccion-${s}`); if (el) observador.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+    setTimeout(revisarEspera, 0); // la pestaña de inicio ya se ve
+}
+
 function puedeSalir(id) {
     const datos = PISTAS[id];
     if (!datos || tour || (window.capaGuia && window.capaGuia.activa()) || !pistasActivas()) return false;
     if (leerLista('pistasVistas').includes(id) || tutorialVisto(datos.tutorial)) return false;
+    if (datos.en && datos.en !== seccionActual()) { if (id !== 'deslizar') enEspera.add(id); return false; }
     return !document.documentElement.classList.contains('bloqueada') && !ventanasAbiertas().length; // ya saldrá otra vez
 }
 
@@ -485,8 +505,18 @@ export function mostrarPista(id) {
 
 document.addEventListener('app:pista', e => {
     const { id, retraso = 0 } = e.detail || {};
-    if (pistaActual || pistaPendiente || !PISTAS[id] || leerLista('pistasVistas').includes(id)) return;
+    if (!PISTAS[id] || leerLista('pistasVistas').includes(id)) return;
+    // De otra pestaña: espera a que se abra la suya, sin quitar el sitio a la de esta (la de la Lista, no: se pinta con ella)
+    if (PISTAS[id].en && PISTAS[id].en !== seccionActual()) { if (id !== 'deslizar') enEspera.add(id); return; }
+    // La que esperaba era de otra pestaña (p. ej. pedida al arrancar, antes de mostrarse la de inicio): cede su sitio
+    if (pistaPendiente && idPendiente && PISTAS[idPendiente].en && PISTAS[idPendiente].en !== seccionActual()) {
+        clearTimeout(pistaPendiente);
+        pistaPendiente = null;
+        if (idPendiente !== 'deslizar') enEspera.add(idPendiente);
+    }
+    if (pistaActual || pistaPendiente) return;
     if (id === 'deslizar') return mostrarPista(id); // a la vez que la Lista, sin retraso
+    idPendiente = id;
     pistaPendiente = setTimeout(() => { pistaPendiente = null; mostrarPista(id); }, retraso);
 });
 
@@ -494,6 +524,7 @@ document.addEventListener('app:pista', e => {
 
 export function iniciarGuia(funciones) {
     ayudas = funciones;
+    vigilarSecciones();
     pintarListaTutoriales();
     $('lista-tutoriales').addEventListener('click', e => {
         const fila = e.target.closest('[data-tutorial]');

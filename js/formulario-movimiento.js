@@ -13,22 +13,22 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { abrirCalendario } from './calendario.js?v=89';
-import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=89';
-import { cerrarTecladoMovil } from './teclado-movil.js?v=89';
-import { leerDato, nuevoId, valeParaTipo, ahorradoObjetivo } from './datos.js?v=89';
-import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=89';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=89';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=89';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=89';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=89';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=89';
-import { iconoCategoria } from './iconos-categoria.js?v=89';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=89';
+import { abrirCalendario } from './calendario.js?v=90';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=90';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=90';
+import { leerDato, nuevoId, valeParaTipo, ahorradoObjetivo } from './datos.js?v=90';
+import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=90';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=90';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=90';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=90';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=90';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=90';
+import { iconoCategoria } from './iconos-categoria.js?v=90';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=90';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=89';
+} from './divididos.js?v=90';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 

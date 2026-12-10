@@ -5,7 +5,8 @@
 # En cada uno: esc_iphone.py (importe con el teclado del móvil, calendario, Guardar encima del teclado, teclado de
 # la app, traspaso, Te deben, deslizar, restaurar copia, avisos de iPhone) y esc_recorrido.py (recorrido rápido y
 # acumulados), esc_tarjetas.py (tarjetas de Gastos: menú, límite, tamaño y arrastrar), esc_patrimonio.py (patrimonio y
-# cuentas visuales), esc_objetivos.py (objetivos dentro de una cuenta) y esc_previstos.py (periodos futuros). Además
+# cuentas visuales), esc_objetivos.py (objetivos dentro de una cuenta), esc_previstos.py (periodos futuros) y, con las
+# pistas de la primera vez ACTIVADAS, esc_combinadas.py y esc_cuentas_independientes.py (máx. 2 min cada una). Además
 # el contraste de lo de iPhone, del patrimonio y de lo previsto en las 6 paletas (WebKit).
 # Necesita Playwright con WebKit y el Chrome instalado. Uso: sh pruebas/moviles.sh
 cd "$(dirname "$0")"
@@ -24,7 +25,9 @@ for perfil in "webkit 390 844" "webkit 360 640" "webkit 820 1180" "chromium 390 
       MOTOR=$1 python movil_pw.py $2 $3 esc_tarjetas.py > "$SALIDA/tarjetas_$1_$2.txt" 2>&1
       MOTOR=$1 python movil_pw.py $2 $3 esc_patrimonio.py > "$SALIDA/patrimonio_$1_$2.txt" 2>&1
       MOTOR=$1 python movil_pw.py $2 $3 esc_objetivos.py > "$SALIDA/objetivos_$1_$2.txt" 2>&1
-      MOTOR=$1 python movil_pw.py $2 $3 esc_previstos.py > "$SALIDA/previstos_$1_$2.txt" 2>&1 ) &
+      MOTOR=$1 python movil_pw.py $2 $3 esc_previstos.py > "$SALIDA/previstos_$1_$2.txt" 2>&1
+      MOTOR=$1 python movil_pw.py $2 $3 esc_combinadas.py > "$SALIDA/combinadas_$1_$2.txt" 2>&1
+      MOTOR=$1 python movil_pw.py $2 $3 esc_cuentas_independientes.py > "$SALIDA/independientes_$1_$2.txt" 2>&1 ) &
 done
 MOTOR=webkit python movil_pw.py 390 844 esc_contraste_iphone.py > "$SALIDA/contraste.txt" 2>&1 &
 MOTOR=webkit python movil_pw.py 390 844 esc_contraste_patrimonio.py > "$SALIDA/contraste_patrimonio.txt" 2>&1 &
