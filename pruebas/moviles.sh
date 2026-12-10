@@ -7,7 +7,8 @@
 # acumulados), esc_tarjetas.py (tarjetas de Gastos: menú, límite, tamaño y arrastrar), esc_patrimonio.py (patrimonio y
 # cuentas visuales), esc_objetivos.py (objetivos dentro de una cuenta), esc_previstos.py (periodos futuros) y, con las
 # pistas de la primera vez ACTIVADAS, esc_combinadas.py y esc_cuentas_independientes.py (máx. 2 min cada una), y
-# esc_cuentas_inversion.py (cuenta de las inversiones y tarjeta de Gastos de las cuentas independientes). Además
+# esc_cuentas_inversion.py (cuenta de las inversiones y tarjeta de Gastos de las cuentas independientes) y
+# esc_inversiones.py (pestaña Inversiones: bloques, toques, gráfica, ojo y contraste en las 6 paletas). Además
 # el contraste de lo de iPhone, del patrimonio y de lo previsto en las 6 paletas (WebKit).
 # Necesita Playwright con WebKit y el Chrome instalado. Uso: sh pruebas/moviles.sh
 cd "$(dirname "$0")"
@@ -29,7 +30,8 @@ for perfil in "webkit 390 844" "webkit 360 640" "webkit 820 1180" "chromium 390 
       MOTOR=$1 python movil_pw.py $2 $3 esc_previstos.py > "$SALIDA/previstos_$1_$2.txt" 2>&1
       MOTOR=$1 python movil_pw.py $2 $3 esc_combinadas.py > "$SALIDA/combinadas_$1_$2.txt" 2>&1
       MOTOR=$1 python movil_pw.py $2 $3 esc_cuentas_independientes.py > "$SALIDA/independientes_$1_$2.txt" 2>&1
-      MOTOR=$1 python movil_pw.py $2 $3 esc_cuentas_inversion.py > "$SALIDA/cuentas_inversion_$1_$2.txt" 2>&1 ) &
+      MOTOR=$1 python movil_pw.py $2 $3 esc_cuentas_inversion.py > "$SALIDA/cuentas_inversion_$1_$2.txt" 2>&1
+      MOTOR=$1 python movil_pw.py $2 $3 esc_inversiones.py > "$SALIDA/inversiones_$1_$2.txt" 2>&1 ) &
 done
 MOTOR=webkit python movil_pw.py 390 844 esc_contraste_iphone.py > "$SALIDA/contraste.txt" 2>&1 &
 MOTOR=webkit python movil_pw.py 390 844 esc_contraste_patrimonio.py > "$SALIDA/contraste_patrimonio.txt" 2>&1 &

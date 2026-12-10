@@ -15,14 +15,14 @@
 // Lo visto (tutoriales y pistas) se guarda en 'tutorialesVistos' y 'pistasVistas'; 'mostrarPistas' = '0' las
 // apaga. Son preferencias: viajan en la copia de seguridad (CLAVES_APP en datos.js).
 
-import { CLAVES_APP, leerDato } from './datos.js?v=94';
-import { periodoActual, rangoPeriodo } from './periodos.js?v=94';
-import { obtenerMovimientos } from './gastos.js?v=94';
-import { obtenerDatosGrupos } from './grupos.js?v=94';
-import { obtenerInversiones } from './inversiones.js?v=94';
-import { obtenerDatosDivididos } from './divididos.js?v=94';
-import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=94';
-import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=94';
+import { CLAVES_APP, leerDato } from './datos.js?v=95';
+import { periodoActual, rangoPeriodo } from './periodos.js?v=95';
+import { obtenerMovimientos } from './gastos.js?v=95';
+import { obtenerDatosGrupos } from './grupos.js?v=95';
+import { obtenerInversiones } from './inversiones.js?v=95';
+import { obtenerDatosDivididos } from './divididos.js?v=95';
+import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=95';
+import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=95';
 
 const $ = id => document.getElementById(id);
 const SECCIONES = ['resumen', 'gastos', 'inversiones', 'archivos', 'ajustes'];
@@ -382,7 +382,8 @@ const PISTAS = {
     objetivo: { texto: 'Tu objetivo está dentro de su cuenta. Para pagar algo con él, elige el objetivo al poner la cuenta del gasto.', tutorial: 'objetivos', en: 'resumen' },
     previsto: { texto: 'Esto es lo previsto: tus recurrentes y lo apuntado con fecha futura. No cuenta en tus saldos ni en el periodo actual hasta que llega su día.', tutorial: 'previstos' },
     patrimonio: { texto: 'Toca el patrimonio para ver cómo ha cambiado mes a mes.', tutorial: 'patrimonio', en: 'resumen' },
-    pendiente: { texto: 'Toca el aviso para decir en qué has invertido ese dinero. Lo importado del bróker también se puede vincular.', tutorial: 'inversiones', en: 'inversiones' }
+    pendiente: { texto: 'Toca el aviso para decir en qué has invertido ese dinero. Lo importado del bróker también se puede vincular.', tutorial: 'inversiones', en: 'inversiones' },
+    reparto: { texto: 'Toca un bloque del reparto para ir a ese activo en la lista. Los más pequeños van juntos en «Otros».', tutorial: 'inversiones', en: 'inversiones' }
 };
 let pista = null; // elemento
 let pistaActual = null;

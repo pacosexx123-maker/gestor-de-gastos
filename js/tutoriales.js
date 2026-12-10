@@ -213,8 +213,16 @@ export const TUTORIALES = [
                 titulo: 'Dinero pendiente de asignar', texto: 'Lo que apuntas como «Inversión» en Gastos espera aquí hasta que digas en qué lo has invertido.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-sin-cuenta',
                 titulo: 'En qué cuenta está', texto: 'Las inversiones sin cuenta salen aparte en el patrimonio. Toca «Asignar» para ponerlas en su cuenta, una a una o todas a la vez.' },
-            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '.contenedor-totales',
-                titulo: 'Tu cartera', texto: 'Lo invertido, lo que vale hoy y lo que has ganado o perdido.' },
+            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-hero',
+                titulo: 'Tu cartera', texto: 'Lo que vale hoy, lo que has ganado o perdido y lo aportado, con su gráfica. El ojo oculta los importes.' },
+            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-reparto-tarjeta',
+                titulo: 'Reparto', texto: 'Cada bloque es lo que pesa un activo en tu cartera. Tócalo para ir a su fila; los de menos del 10 % van juntos en «Otros».' },
+            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: () => { const l = $('lista-activos'); return l && l.firstElementChild; },
+                titulo: 'Cada activo', texto: 'Su cuenta, lo aportado, lo que vale y cuánto sube o baja. Toca lo que vale para ponerlo al día; el lápiz cambia el nombre.' },
+            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-evolucion',
+                titulo: 'Evolución', texto: 'Lo que vale (la línea) frente a lo aportado (la discontinua). Elige 3 meses, 6 meses, 1 año o todo.' },
+            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-aportaciones-tarjeta',
+                titulo: 'Aportaciones', texto: 'Un círculo por mes del último año, relleno si aportaste, y cuántos meses llevas seguidos.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#btn-abrir-formulario',
                 titulo: 'Compras e importaciones', texto: 'Con + apuntas una compra (con su cuenta) o importas las órdenes del bróker, eligiendo a qué cuenta van. Las importadas se pueden vincular al dinero pendiente.' }
         ]

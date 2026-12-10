@@ -20,33 +20,33 @@
 //   sin cambiar el total de lo que tienes (migrarObjetivos).
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=94';
+import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=95';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia, avisarPista
-} from './utils.js?v=94';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=94';
+} from './utils.js?v=95';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=95';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=94';
+} from './periodos.js?v=95';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=94';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=94';
-import { invalidarPeriodos } from './periodos.js?v=94';
-import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=94';
-import { htmlCombinadaResumen } from './combinadas.js?v=94';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=94';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=94';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=94';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=94';
+} from './grupos.js?v=95';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=95';
+import { invalidarPeriodos } from './periodos.js?v=95';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=95';
+import { htmlCombinadaResumen } from './combinadas.js?v=95';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=95';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=95';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=95';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=95';
 import {
     registrarPatrimonio, htmlPatrimonio, htmlTarjetasCuentas, htmlEvolucionPatrimonio, elegirMesEvolucion, datosCuenta,
     COLORES_CUENTA, TIPOS_CUENTA, tipoCuenta, colorCuenta, enPatrimonio, iconoTipo, nombreTipo
-} from './patrimonio.js?v=94';
-import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=94';
+} from './patrimonio.js?v=95';
+import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=95';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',

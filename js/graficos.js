@@ -2,7 +2,7 @@
 // Cada elemento: { nombre, total, porcentaje, color } — el color lo asigna quien llama
 // según la entidad (no según su posición), para que no cambie al variar los importes.
 
-import { formatoEuros as euros, formatoPorcentaje } from './utils.js?v=94';
+import { formatoEuros as euros, formatoPorcentaje } from './utils.js?v=95';
 
 export const MAXIMO_SERIES = 7; // a partir de aquí se agrupan en "Otros"
 
@@ -210,45 +210,3 @@ function soltarAlTocarFuera(grafico, haySeleccion, soltar) {
     document.addEventListener('click', alTocar, true);
 }
 
-// --- EVOLUCIÓN DE LA CARTERA (líneas: lo aportado y lo que vale) ---
-// puntos: [{ fecha, invertido, valor|null }] ordenados por fecha
-
-export function dibujarLineas(puntos) {
-    const ancho = 600, alto = 220, margen = { arriba: 12, abajo: 26, izquierda: 8, derecha: 8 };
-    const valores = puntos.flatMap(p => [p.invertido, p.valor]).filter(v => v !== null && v !== undefined);
-    const maximo = Math.max(...valores, 1) * 1.08;
-    const tiempos = puntos.map(p => new Date(p.fecha).getTime());
-    const t0 = Math.min(...tiempos), t1 = Math.max(...tiempos);
-    const x = t => margen.izquierda + (t1 > t0 ? ((t - t0) / (t1 - t0)) : 0.5) * (ancho - margen.izquierda - margen.derecha);
-    const y = v => margen.arriba + (1 - v / maximo) * (alto - margen.arriba - margen.abajo);
-    const linea = clave => puntos.filter(p => p[clave] !== null && p[clave] !== undefined)
-        .map((p, i) => `${i ? 'L' : 'M'}${x(new Date(p.fecha).getTime()).toFixed(1)} ${y(p[clave]).toFixed(1)}`).join(' ');
-    // Lo aportado es escalonado: solo cambia el día de cada aportación
-    const escalon = puntos.map((p, i) => {
-        const px = x(new Date(p.fecha).getTime()).toFixed(1), py = y(p.invertido).toFixed(1);
-        if (i === 0) return `M${px} ${py}`;
-        return `H${px} V${py}`;
-    }).join(' ');
-    const puntosValor = puntos.filter(p => p.valor !== null && p.valor !== undefined);
-    const formatoMes = f => { const [a, m] = f.split('-'); return `${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(m) - 1]} ${a.substring(2)}`; };
-
-    return `
-        <div class="grafico grafico-lineas">
-            <div class="grafico-info" aria-live="polite">
-                <small class="grafico-etiqueta">Hoy</small>
-                <b class="grafico-valor">${formatoEuros(puntos[puntos.length - 1].valor !== null && puntos[puntos.length - 1].valor !== undefined ? puntos[puntos.length - 1].valor : puntos[puntos.length - 1].invertido)}</b>
-                <small class="grafico-detalle">Aportado ${formatoEuros(puntos[puntos.length - 1].invertido)}</small>
-            </div>
-            <svg class="lineas-svg" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none" role="img" aria-label="Evolución de lo aportado y del valor de la cartera">
-                <line class="lineas-base" x1="${margen.izquierda}" x2="${ancho - margen.derecha}" y1="${alto - margen.abajo}" y2="${alto - margen.abajo}"/>
-                <path class="linea-aportado" d="${escalon}"/>
-                ${puntosValor.length > 1 ? `<path class="linea-valor" d="${linea('valor')}"/>` : ''}
-                ${puntosValor.map(p => `<circle class="punto-valor" cx="${x(new Date(p.fecha).getTime()).toFixed(1)}" cy="${y(p.valor).toFixed(1)}" r="4"/>`).join('')}
-            </svg>
-            <div class="lineas-ejes"><small>${formatoMes(puntos[0].fecha)}</small><small>${formatoMes(puntos[puntos.length - 1].fecha)}</small></div>
-            <ul class="leyenda-grafico leyenda-horizontal">
-                <li><span class="leyenda-muestra serie-aportado"></span><span class="leyenda-nombre">Aportado</span></li>
-                <li><span class="leyenda-muestra serie-valor"></span><span class="leyenda-nombre">Valor</span></li>
-            </ul>
-        </div>`;
-}

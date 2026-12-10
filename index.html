@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=94"></script>
+    <script src="js/guia-ejemplo.js?v=95"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=94">
-    <link rel="manifest" href="manifest.json?v=94">
+    <link rel="stylesheet" href="css/style.css?v=95">
+    <link rel="manifest" href="manifest.json?v=95">
 </head>
 <body>
 
@@ -303,108 +303,78 @@
       <!-- ================= SECCIÓN INVERSIONES ================= -->
       <div id="seccion-inversiones" class="seccion oculto">
 
-        <div class="cabecera-seccion">
+        <div class="cabecera-seccion inv-cabecera">
             <span class="mes-etiqueta">Cartera</span>
             <h1 class="titulo-mes">Inversiones</h1>
         </div>
 
+        <!-- Inversiones que no están en ninguna cuenta (cuentas-inversion.js): una píldora bajo el título -->
+        <section id="inv-sin-cuenta" class="inv-aviso-cuenta oculto" aria-live="polite"></section>
         <!-- Dinero apartado con "Inversión" en el formulario que aún no se ha asignado (pendiente-inversion.js) -->
         <section id="inv-pendiente" class="inv-pendiente oculto" aria-live="polite"></section>
-        <!-- Inversiones que no están en ninguna cuenta (cuentas-inversion.js) -->
-        <section id="inv-sin-cuenta" class="inv-pendiente plegado oculto" aria-live="polite"></section>
 
-        <section class="contenedor-totales">
-            <div class="tarjeta-total tarjeta-principal bg-invertido">
-                <div class="total-cabecera">
-                    <span class="total-icono">
-                        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                    </span>
-                    <h3>Total invertido</h3>
-                </div>
+        <!-- Tarjeta principal: valor actual, ganancia, lo aportado y una mini gráfica (inversiones-vista.js) -->
+        <section id="inv-hero" class="inv-hero" data-color-var="--r-acento" data-burbuja="0.08">
+            <span class="inv-hero-burbuja" aria-hidden="true"></span>
+            <div class="inv-hero-cabecera">
+                <span class="inv-hero-etiqueta" id="inv-hero-etiqueta">Total invertido</span>
                 <button type="button" class="btn-discreto" aria-pressed="false" aria-label="Ocultar importes" title="Ocultar importes">
                     <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg class="ojo-tachado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
-                <p class="total-importe"><span id="inv-total">0,00</span> €</p>
-                <div id="inv-valor-actual" class="linea-valor-actual oculto">
-                    <span>Valor actual <b id="inv-valor-total">0,00 €</b></span>
-                    <span id="inv-rentabilidad-total" class="etiqueta-rentabilidad"></span>
-                </div>
-                <div id="inv-realizado" class="linea-valor-actual oculto">
-                    <span>Realizado en ventas</span>
-                    <span id="inv-realizado-importe" class="etiqueta-rentabilidad"></span>
-                </div>
-                <span class="total-pie" id="inv-num-operaciones">0 aportaciones</span>
             </div>
-            <div class="tarjeta-total bg-activos">
-                <div class="total-cabecera">
-                    <span class="total-icono">
-                        <svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                    </span>
-                    <h3>Activos</h3>
-                </div>
-                <p class="total-importe" id="inv-num-activos">0</p>
-                <span class="total-pie">Fondos, acciones y ETF</span>
+            <p class="inv-hero-cifra" id="inv-valor-total">0,00 €</p>
+            <div class="inv-hero-linea">
+                <span id="inv-hero-ganancia" class="inv-hero-pildora oculto"></span>
+                <span id="inv-hero-aportado" class="oculto"></span>
+                <span id="inv-hero-realizado" class="oculto"></span>
             </div>
-            <div class="tarjeta-total bg-ultima">
-                <div class="total-cabecera">
-                    <span class="total-icono">
-                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    </span>
-                    <h3>Última aportación</h3>
-                </div>
-                <p class="total-importe" id="inv-ultima-fecha">—</p>
-                <span class="total-pie" id="inv-ultima-activo">Sin aportaciones</span>
-            </div>
+            <div id="inv-hero-grafica" class="inv-hero-grafica"></div>
         </section>
 
-        <!-- Evolución de la cartera -->
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta estatica">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta">
-                        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-                    </span>
-                    <div>
-                        <b>Evolución</b>
-                        <small>Lo aportado frente a lo que vale</small>
-                    </div>
-                </div>
+        <!-- Reparto: bloques proporcionales al valor actual y la lista de activos -->
+        <section class="inv-tarjeta" id="inv-reparto-tarjeta">
+            <div class="inv-titulo-fila">
+                <h2 class="inv-titulo">Reparto</h2>
+                <span class="inv-titulo-extra" id="inv-num-activos"></span>
             </div>
-            <div id="grafico-evolucion-cartera"></div>
+            <div id="inv-reparto"></div>
         </section>
-
-        <!-- Distribución por activo -->
-        <section class="tarjeta">
-            <div class="cabecera-tarjeta estatica">
-                <div class="cabecera-tarjeta-titulo">
-                    <span class="icono-tarjeta">
-                        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                    </span>
-                    <div>
-                        <b>Distribución por activo</b>
-                        <small>Importe invertido en cada fondo, acción o cartera</small>
-                    </div>
-                </div>
-                <div class="selector-grafico" role="group" aria-label="Tipo de gráfico">
-                    <button type="button" data-modo="lista" title="Lista" aria-label="Lista">
-                        <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="17" x2="17" y2="17"/></svg>
-                    </button>
-                    <button type="button" data-modo="tarta" title="Tarta" aria-label="Gráfico de tarta">
-                        <svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                    </button>
-                    <button type="button" data-modo="barras" title="Barras" aria-label="Gráfico de barras">
-                        <svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="10"/></svg>
-                    </button>
-                </div>
-            </div>
-            <div id="lista-activos" class="lista-activos"></div>
-            <div class="pie-tarjeta">
+        <section class="inv-tarjeta inv-tarjeta-lista">
+            <div id="lista-activos" class="inv-lista"></div>
+            <div class="inv-lista-pie">
                 <button type="button" id="btn-gestionar-carteras" class="btn-secundario">
                     <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                     Mis carteras
                 </button>
             </div>
+        </section>
+
+        <!-- Evolución de la cartera -->
+        <section class="inv-tarjeta" id="inv-evolucion">
+            <div class="inv-titulo-fila">
+                <h2 class="inv-titulo">Evolución</h2>
+                <div class="inv-rangos" id="inv-evo-rangos" role="group" aria-label="Periodo del gráfico">
+                    <button type="button" data-rango="3m" aria-label="3 meses">3M</button>
+                    <button type="button" data-rango="6m" aria-label="6 meses">6M</button>
+                    <button type="button" data-rango="1a" aria-label="1 año">1A</button>
+                    <button type="button" data-rango="todo">Todo</button>
+                </div>
+            </div>
+            <div id="grafico-evolucion-cartera" class="inv-evo"></div>
+            <ul class="inv-leyenda">
+                <li><span class="inv-leyenda-valor" aria-hidden="true"></span>Lo que vale</li>
+                <li><span class="inv-leyenda-aportado" aria-hidden="true"></span>Lo aportado</li>
+            </ul>
+        </section>
+
+        <!-- Aportaciones de los últimos 12 meses -->
+        <section class="inv-tarjeta" id="inv-aportaciones-tarjeta">
+            <div class="inv-titulo-fila">
+                <h2 class="inv-titulo">Aportaciones</h2>
+                <span class="inv-titulo-extra inv-racha" id="inv-racha"></span>
+            </div>
+            <div id="inv-aportaciones"></div>
         </section>
 
         <!-- Operaciones -->
@@ -2273,6 +2243,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=94"></script>
+    <script type="module" src="js/main.js?v=95"></script>
 </body>
 </html>

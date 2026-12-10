@@ -60,7 +60,7 @@ for modo, nombre in [('mes', 'Mes natural'), ('nomina', 'De nómina a nómina')]
     tap('#g-mes-anterior'); wait(600); H2, G2 = hogar(), texto('#g-vista-grupos')[:120]
     check(f'{nombre}: Hogar (acumulado) no cambia con las flechas', H1 and H1 == H2, f'{H1} / {H2}')
     check(f'{nombre}: los totales de Gastos sí cambian', G1 != G2)
-    seccion('inversiones'); I = texto('#seccion-inversiones .contenedor-totales')
+    seccion('inversiones'); I = texto('#inv-hero')
     res[modo] = (A, H1, I)
 check('acumulados iguales en "Mes natural" y en "De nómina a nómina"', res['mes'] == res['nomina'], json.dumps(res, ensure_ascii=False)[:600] if res['mes'] != res['nomina'] else '')
 check('los acumulados tienen contenido', all(res['mes']) and all(res['mes'][0].values()), json.dumps(res['mes'], ensure_ascii=False)[:300])

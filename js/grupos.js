@@ -18,12 +18,12 @@
 // Todos los movimientos de la cuenta van a su grupo. No tienen categorías, no entran en las combinadas ni en
 // lo general (obtenerGrupos solo da los generales); sí tienen color, límite, aviso del 80 % y orden.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=94';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=94';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=94';
-import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=94';
-import { ICONOS_GRUPO, iconoPorDefecto, iconoValido, htmlIcono } from './iconos-grupo.js?v=94';
-import { obtenerApartados, apartadoPorId, actualizarApartado } from './configuracion.js?v=94';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=95';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=95';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=95';
+import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=95';
+import { ICONOS_GRUPO, iconoPorDefecto, iconoValido, htmlIcono } from './iconos-grupo.js?v=95';
+import { obtenerApartados, apartadoPorId, actualizarApartado } from './configuracion.js?v=95';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';

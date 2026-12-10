@@ -2,25 +2,25 @@ import {
     obtenerFechaHoy, cargarInversionesDesdeMemoria, guardarInversionesEnMemoria,
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
-    sumarMeses, formatoFechaES
-} from './utils.js?v=94';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=94';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=94';
-import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=94';
+    sumarMeses, formatoFechaES, avisarPista
+} from './utils.js?v=95';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=95';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=95';
+import { pintarTarjetaPrincipal, pintarReparto, pintarEvolucion, pintarAportaciones, pintarColores, textoCambio } from './inversiones-vista.js?v=95';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=94';
-import { leerDato, guardarDato } from './datos.js?v=94';
-import { crearRecurrente } from './recurrentes.js?v=94';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=94';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=94';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=94';
+} from './valoraciones.js?v=95';
+import { leerDato, guardarDato } from './datos.js?v=95';
+import { crearRecurrente } from './recurrentes.js?v=95';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=95';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=95';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=95';
 import {
     movimientoVinculado, prepararVinculo, quitarVinculo, sincronizarDesdeOperacion, cuentas as cuentasVinculo, cuentaPorId as cuentaVinculoPorId, cuentaPrincipal, totalOperacion
-} from './vinculos-inversion.js?v=94';
-import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=94';
-import { cuentaDeOperacion } from './patrimonio.js?v=94';
+} from './vinculos-inversion.js?v=95';
+import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=95';
+import { cuentaDeOperacion } from './patrimonio.js?v=95';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
@@ -136,8 +136,8 @@ function renombrarActivo(clave, nuevoNombre) {
 }
 
 function activarEdicionNombre(boton) {
-    const fila = boton.closest('.activo-fila');
-    const etiqueta = fila.querySelector('.activo-nombre');
+    const fila = boton.closest('.inv-fila');
+    const etiqueta = fila.querySelector('.inv-fila-nombre-texto');
     const clave = boton.getAttribute('data-clave');
     const input = document.createElement('input');
     input.type = 'text';
@@ -307,44 +307,21 @@ export function renderizarInversiones() {
 
     const grupos = construirGruposDistribucion(resumen, totalInvertido);
 
-    // Tarjetas de totales: lo invertido y lo que vale ahora (los activos sin valorar cuentan por lo invertido)
-    document.getElementById('inv-total').textContent = formatoImporte(totalInvertido);
+    // Lo que vale ahora (los activos sin valorar cuentan por lo invertido)
     let valorTotal = 0, sinValorar = 0;
     grupos.forEach(g => {
         if (g.valor === null) { valorTotal += g.total; sinValorar++; } else valorTotal += g.valor;
     });
     const rTotal = grupos.length > 0 && sinValorar < grupos.length ? rentabilidad(totalInvertido, valorTotal) : null;
-    const lineaValor = document.getElementById('inv-valor-actual');
-    lineaValor.classList.toggle('oculto', !rTotal);
-    if (rTotal) {
-        document.getElementById('inv-valor-total').textContent = formatoEuros(valorTotal);
-        const etiqueta = document.getElementById('inv-rentabilidad-total');
-        etiqueta.textContent = formatoRentabilidad(rTotal, true);
-        etiqueta.className = `etiqueta-rentabilidad rentabilidad-${claseRentabilidad(rTotal)}`;
-    }
-    const lineaRealizado = document.getElementById('inv-realizado');
-    lineaRealizado.classList.toggle('oculto', !hayVentas);
-    if (hayVentas) {
-        const etiqueta = document.getElementById('inv-realizado-importe');
-        etiqueta.textContent = `${realizado >= 0 ? '+' : '−'}${formatoEuros(Math.abs(realizado))}`;
-        etiqueta.className = `etiqueta-rentabilidad rentabilidad-${realizado > 0.005 ? 'positiva' : realizado < -0.005 ? 'negativa' : 'neutra'}`;
-    }
     const compras = inversiones.filter(inv => !esVenta(inv)).length;
     const ventas = inversiones.length - compras;
-    document.getElementById('inv-num-operaciones').textContent =
-        `${compras} ${compras === 1 ? 'aportación' : 'aportaciones'}` + (ventas ? ` · ${ventas} ${ventas === 1 ? 'venta' : 'ventas'}` : '') +
-        (rTotal && sinValorar > 0 ? ` · ${sinValorar} sin valorar` : '');
     registrarHistorico(totalInvertido, rTotal ? valorTotal : null);
     totalesCartera = { invertido: totalInvertido, valor: rTotal ? valorTotal : totalInvertido, realizado };
-    document.getElementById('inv-num-activos').textContent = resumen.length;
-
-    const ordenadas = inversiones
-        .map((inv, indice) => ({ inv, indice }))
-        .sort((a, b) => (b.inv.fecha || '').localeCompare(a.inv.fecha || ''));
-
-    const ultima = ordenadas[0];
-    document.getElementById('inv-ultima-fecha').textContent = ultima ? ayudas.formatoFechaES(ultima.inv.fecha) : '—';
-    document.getElementById('inv-ultima-activo').textContent = ultima ? ultima.inv.nombre : 'Sin aportaciones';
+    const puntos = serieEvolucion(totalInvertido, rTotal ? valorTotal : null);
+    pintarTarjetaPrincipal({
+        invertido: totalInvertido, valor: valorTotal, valorado: !!rTotal, realizado, hayVentas, compras, ventas, sinValorar, puntos
+    });
+    document.getElementById('inv-num-activos').textContent = resumen.length ? `${resumen.length} ${resumen.length === 1 ? 'activo' : 'activos'}` : '';
 
     renderizarDistribucion(resumen, totalInvertido, grupos);
 
@@ -353,7 +330,9 @@ export function renderizarInversiones() {
     datalistIsin.innerHTML = resumen.filter(a => a.isin).map(a => `<option value="${escaparHTML(a.isin)}">${escaparHTML(a.nombre)}</option>`).join('');
 
     renderizarOperaciones();
-    renderizarEvolucion(totalInvertido, rTotal ? valorTotal : null);
+    pintarEvolucion(document.getElementById('grafico-evolucion-cartera'), puntos, obtenerFechaHoy());
+    pintarColores(document.getElementById('seccion-inversiones'));
+    pintarAportaciones(inversiones.filter(inv => !esVenta(inv)).map(inv => ({ fecha: inv.fecha, nombre: inv.nombre, importe: calcularTotalInversion(inv) })), obtenerFechaHoy());
     if (ayudas.alCambiar) ayudas.alCambiar();
 }
 
@@ -374,29 +353,26 @@ function registrarHistorico(invertido, valor) {
     guardarDato('historicoValor', historicoValor);
 }
 
-function renderizarEvolucion(invertidoHoy, valorHoy) {
-    const contenedor = document.getElementById('grafico-evolucion-cartera');
-    // Lo aportado (coste de lo que se tiene) en cada fecha con operaciones, y lo que valía cada día guardado
-    const fechas = [...new Set([...inversiones.map(inv => inv.fecha).filter(Boolean), ...historicoValor.map(p => p.fecha)])].sort();
+// Lo aportado (coste de lo que se tiene) en cada fecha con operaciones y lo que valía cada día guardado, hasta hoy
+// (las operaciones con fecha futura no se dibujan) y el punto de hoy
+function serieEvolucion(invertidoHoy, valorHoy) {
+    const hoy = obtenerFechaHoy();
+    if (!inversiones.length) return [];
+    const fechas = [...new Set([...inversiones.map(inv => inv.fecha).filter(Boolean), ...historicoValor.map(p => p.fecha)])]
+        .filter(f => f < hoy).sort();
     const puntos = fechas.map(fecha => {
         const hasta = inversiones.filter(inv => (inv.fecha || '') <= fecha);
         const invertido = calcularPosiciones(hasta).reduce((suma, p) => suma + p.total, 0);
         const guardado = historicoValor.find(p => p.fecha === fecha);
         return { fecha, invertido, valor: guardado ? guardado.valor : null };
     });
-    const hoy = obtenerFechaHoy();
-    if (!puntos.length || puntos[puntos.length - 1].fecha < hoy) puntos.push({ fecha: hoy, invertido: invertidoHoy, valor: valorHoy });
-
-    if (puntos.length < 2 || !inversiones.length) {
-        contenedor.innerHTML = '<p class="estado-vacio">El gráfico se irá dibujando con tus aportaciones y cada vez que actualices el valor actual de tus inversiones.</p>';
-        return;
-    }
-    contenedor.innerHTML = dibujarLineas(puntos);
+    const hoyInvertido = calcularPosiciones(inversiones.filter(inv => (inv.fecha || '') <= hoy)).reduce((suma, p) => suma + p.total, 0);
+    puntos.push({ fecha: hoy, invertido: hoyInvertido, valor: valorHoy !== null && Math.abs(hoyInvertido - invertidoHoy) < 0.005 ? valorHoy : null });
+    return puntos;
 }
 
-// --- DISTRIBUCIÓN POR ACTIVO (lista, tarta o barras; las carteras cuentan como un solo elemento) ---
+// --- REPARTO Y LISTA DE ACTIVOS (las carteras cuentan como un solo elemento) ---
 
-let modoDistribucion = ['lista', 'tarta', 'barras'].includes(localStorage.getItem('modoDistribucion')) ? localStorage.getItem('modoDistribucion') : 'lista';
 const carterasAbiertas = new Set();
 
 function construirGruposDistribucion(resumen, total) {
@@ -445,87 +421,101 @@ function construirGruposDistribucion(resumen, total) {
 // Mapa clave -> datos del activo para la ventana del valor actual
 let activosValorables = {};
 
-function botonRentabilidad(clave, coste, valor) {
-    const r = rentabilidad(coste, valor);
-    if (!r) return `<button class="btn-rentabilidad sin-valor" data-clave="${escaparHTML(clave)}" title="Añadir el valor actual">+ Valor actual</button>`;
-    return `<button class="btn-rentabilidad rentabilidad-${claseRentabilidad(r)}" data-clave="${escaparHTML(clave)}" title="${formatoRentabilidad(r, true)} · tocar para actualizar el valor">${formatoRentabilidad(r)}</button>`;
+// La cuenta de unos activos: su nombre, "Sin cuenta" o "Varias cuentas"
+function textoCuenta(claves) {
+    const elegidas = new Set(claves);
+    const cuentas = cuentasParaInversion();
+    const ids = new Set(inversiones.filter(op => elegidas.has(claveActivo(op))).map(op => cuentaDeOperacion(op, cuentas)));
+    if (ids.size > 1) return 'Varias cuentas';
+    const cuenta = cuentas.find(c => c.id === [...ids][0]);
+    return cuenta ? cuenta.nombre : 'Sin cuenta';
 }
 
-function filaActivo(activo, porcentaje, color, esHijo = false) {
+// Lo que vale y cuánto sube o baja; al tocarlo se pone o actualiza el valor actual
+function botonValor(clave, coste, valor) {
+    const r = rentabilidad(coste, valor);
+    if (!r) return `<button type="button" class="inv-fila-valor sin-valor" data-clave="${escaparHTML(clave)}" title="Añadir el valor actual">
+            <b>${formatoEuros(coste)}</b><small>+ Valor actual</small></button>`;
+    return `<button type="button" class="inv-fila-valor rentabilidad-${claseRentabilidad(r)}" data-clave="${escaparHTML(clave)}" title="${formatoRentabilidad(r, true)} · tocar para actualizar el valor">
+            <b>${formatoEuros(r.valor)}</b><small>${escaparHTML(textoCambio(r))}</small></button>`;
+}
+
+const variableColor = color => { const m = /var\((--[\w-]+)\)/.exec(color || ''); return m ? m[1] : '--serie-otros'; };
+
+function filaActivo(activo, color, esHijo = false) {
     activosValorables[activo.clave] = { clave: activo.clave, nombre: activo.nombre, coste: activo.total, participaciones: activo.participaciones, esCartera: false };
-    const r = rentabilidad(activo.total, activo.valor);
     // Las órdenes importadas sin nombre usan el ISIN como nombre: se muestra "Sin nombre" para completarlo
     const sinNombre = !activo.nombre || activo.nombre === activo.isin;
     return `
-        <div class="activo-fila ${esHijo ? 'activo-hijo' : ''}">
-            <div class="activo-cabecera">
-                <b class="activo-nombre ${sinNombre ? 'sin-nombre' : ''}">${sinNombre ? 'Sin nombre' : escaparHTML(activo.nombre)}</b>
-                <button class="btn-editar btn-renombrar-activo" data-clave="${escaparHTML(activo.clave)}" title="Cambiar nombre">${ICONO_EDITAR}</button>
+        <div class="inv-fila ${esHijo ? 'inv-fila-hija' : ''}" ${esHijo ? '' : `data-fila-clave="${escaparHTML(activo.clave)}"`}>
+            <span class="inv-fila-color" data-color-var="${variableColor(color)}" aria-hidden="true"></span>
+            <div class="inv-fila-texto">
+                <div class="inv-fila-nombre">
+                    <b class="inv-fila-nombre-texto ${sinNombre ? 'sin-nombre' : ''}">${sinNombre ? 'Sin nombre' : escaparHTML(activo.nombre)}</b>
+                    <button type="button" class="btn-editar btn-renombrar-activo" data-clave="${escaparHTML(activo.clave)}" aria-label="Cambiar nombre" title="Cambiar nombre">${ICONO_EDITAR}</button>
+                </div>
+                <small>${escaparHTML(textoCuenta([activo.clave]))} · aportado ${formatoEuros(activo.total)}</small>
             </div>
-            <div class="activo-info">
-                <span class="pildora">${escaparHTML(activo.tipo)}</span>
-                ${activo.isin ? `<small class="texto-isin">${escaparHTML(activo.isin)}</small>` : ''}
-            </div>
-            <div class="activo-datos">
-                <span class="activo-total">${formatoEuros(activo.total)} ${botonRentabilidad(activo.clave, activo.total, activo.valor)}</span>
-                <small>${r ? `Vale ${formatoEuros(r.valor)} · ` : ''}${activo.participaciones > 0 ? `${formatoDecimal(activo.participaciones, 6)} part. · ` : ''}${formatoPorcentaje(porcentaje)}</small>
-            </div>
-            <div class="activo-barra"><span style="width: ${porcentaje}%; background: ${color}"></span></div>
+            ${botonValor(activo.clave, activo.total, activo.valor)}
         </div>`;
 }
 
 function filaCartera(grupo) {
     activosValorables[grupo.clave] = { clave: grupo.clave, nombre: grupo.nombre, coste: grupo.total, participaciones: 0, esCartera: true };
-    const r = rentabilidad(grupo.total, grupo.valor);
     const abierta = carterasAbiertas.has(grupo.id);
-    const hijos = [...grupo.hijos].sort((a, b) => b.total - a.total)
-        .map(h => filaActivo(h, grupo.total > 0 ? (h.total / grupo.total) * 100 : 0, grupo.color, true)).join('');
+    const hijos = [...grupo.hijos].sort((a, b) => b.total - a.total).map(h => filaActivo(h, grupo.color, true)).join('');
+    const n = grupo.hijos.length;
     return `
-        <div class="activo-fila fila-cartera ${abierta ? 'abierta' : ''}" data-cartera="${grupo.id}">
-            <div class="activo-cabecera">
-                <button class="btn-desplegar-cartera" data-cartera="${grupo.id}" aria-expanded="${abierta}" title="Ver los activos de la cartera">${ICONO_DESPLEGAR}</button>
-                <b class="activo-nombre">${escaparHTML(grupo.nombre)}</b>
-                <button class="btn-editar btn-editar-cartera-dist" data-cartera="${grupo.id}" title="Editar cartera">${ICONO_EDITAR}</button>
+        <div class="inv-fila-grupo fila-cartera ${abierta ? 'abierta' : ''}" data-cartera="${grupo.id}">
+            <div class="inv-fila" data-fila-clave="${escaparHTML(grupo.clave)}">
+                <span class="inv-fila-color" data-color-var="${variableColor(grupo.color)}" aria-hidden="true"></span>
+                <div class="inv-fila-texto">
+                    <div class="inv-fila-nombre">
+                        <button type="button" class="btn-desplegar-cartera" data-cartera="${grupo.id}" aria-expanded="${abierta}" title="Ver los activos de la cartera">
+                            <b class="inv-fila-nombre-texto">${escaparHTML(grupo.nombre)}</b>${ICONO_DESPLEGAR}
+                        </button>
+                        <button type="button" class="btn-editar btn-editar-cartera-dist" data-cartera="${grupo.id}" aria-label="Editar cartera" title="Editar cartera">${ICONO_EDITAR}</button>
+                    </div>
+                    <small>Cartera de ${n} ${n === 1 ? 'activo' : 'activos'} · ${escaparHTML(textoCuenta(grupo.hijos.map(h => h.clave)))} · aportado ${formatoEuros(grupo.total)}</small>
+                </div>
+                ${botonValor(grupo.clave, grupo.total, grupo.valor)}
             </div>
-            <div class="activo-info">
-                <span class="pildora pildora-cartera">Cartera</span>
-                <small class="texto-isin">${grupo.hijos.length} ${grupo.hijos.length === 1 ? 'activo' : 'activos'}</small>
-            </div>
-            <div class="activo-datos">
-                <span class="activo-total">${formatoEuros(grupo.total)} ${botonRentabilidad(grupo.clave, grupo.total, grupo.valor)}</span>
-                <small>${r ? `Vale ${formatoEuros(r.valor)} · ` : ''}${formatoPorcentaje(grupo.porcentaje)}</small>
-            </div>
-            <div class="activo-barra"><span style="width: ${grupo.porcentaje}%; background: ${grupo.color}"></span></div>
             <div class="cartera-hijos ${abierta ? '' : 'oculto'}">${hijos}</div>
         </div>`;
 }
 
+// Al tocar un bloque del reparto: su fila en la lista, a la vista y destacada un momento
+function irAActivo(clave) {
+    const fila = [...listaActivos.querySelectorAll('[data-fila-clave]')].find(f => f.getAttribute('data-fila-clave') === clave);
+    if (!fila) return;
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fila.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+    fila.classList.remove('destacada');
+    void fila.offsetWidth;
+    fila.classList.add('destacada');
+    setTimeout(() => fila.classList.remove('destacada'), 1800);
+}
+
 function renderizarDistribucion(resumen, total, grupos) {
-    document.querySelectorAll('.selector-grafico button').forEach(btn => {
-        const activo = btn.getAttribute('data-modo') === modoDistribucion;
-        btn.classList.toggle('activo', activo);
-        btn.setAttribute('aria-pressed', activo);
-    });
     document.getElementById('btn-gestionar-carteras').classList.toggle('oculto', resumen.length === 0);
+    const reparto = document.getElementById('inv-reparto');
+    document.getElementById('inv-reparto-tarjeta').classList.toggle('vacia', resumen.length === 0);
 
     if (resumen.length === 0) {
-        listaActivos.innerHTML = '<p class="estado-vacio">Aún no has añadido ninguna inversión. Pulsa + para empezar.</p>';
+        reparto.innerHTML = '<p class="estado-vacio">Aún no has añadido ninguna inversión. Pulsa + para empezar.</p>';
+        listaActivos.innerHTML = '';
+        listaActivos.closest('.inv-tarjeta').classList.add('oculto');
         return;
     }
-
-    if (modoDistribucion !== 'lista') {
-        const elementos = agruparOtros(grupos.map(g => ({ nombre: g.nombre, total: g.total, porcentaje: g.porcentaje, color: g.color })));
-        listaActivos.innerHTML = modoDistribucion === 'tarta'
-            ? dibujarTarta(elementos, total, escaparHTML)
-            : dibujarBarras(elementos, total, escaparHTML);
-        conectarInteraccion(listaActivos, elementos);
-        return;
-    }
+    listaActivos.closest('.inv-tarjeta').classList.remove('oculto');
+    // Que se pueden tocar los bloques no se ve a simple vista: una pista la primera vez (después de la del dinero
+    // pendiente, si lo hay)
+    if (pintarReparto(reparto, grupos, irAActivo) > 1 && document.getElementById('inv-pendiente').classList.contains('oculto')) avisarPista('reparto', 1500);
 
     activosValorables = {};
-    listaActivos.innerHTML = grupos.map(g => g.esCartera ? filaCartera(g) : filaActivo(g, g.porcentaje, g.color)).join('');
+    listaActivos.innerHTML = grupos.map(g => g.esCartera ? filaCartera(g) : filaActivo(g, g.color)).join('');
 
-    listaActivos.querySelectorAll('.btn-rentabilidad').forEach(btn => {
+    listaActivos.querySelectorAll('.inv-fila-valor').forEach(btn => {
         btn.addEventListener('click', () => abrirValorActual(activosValorables[btn.getAttribute('data-clave')]));
     });
 
@@ -1067,14 +1057,11 @@ export function iniciarInversiones(funcionesAyuda) {
     });
     filtroNombre.addEventListener('input', renderizarOperaciones);
 
-    // Modo de la distribución por activo: lista, tarta o barras
-    document.querySelectorAll('.selector-grafico button').forEach(btn => {
-        btn.addEventListener('click', () => {
-            modoDistribucion = btn.getAttribute('data-modo');
-            try { localStorage.setItem('modoDistribucion', modoDistribucion); } catch (error) { /* sin memoria */ }
-            renderizarInversiones();
-        });
-    });
+    // Los colores de la tarjeta principal, los bloques y la lista cambian con la paleta y el tema
+    const recolorear = () => pintarColores(document.getElementById('seccion-inversiones'));
+    new MutationObserver(recolorear).observe(document.documentElement, { attributes: true, attributeFilter: ['data-paleta', 'data-theme'] });
+    const oscuro = window.matchMedia('(prefers-color-scheme: dark)');
+    if (oscuro.addEventListener) oscuro.addEventListener('change', recolorear);
 
     iniciarValoraciones({
         abrirModal: ayudas.abrirModal,

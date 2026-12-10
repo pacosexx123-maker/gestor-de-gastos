@@ -3,12 +3,11 @@
 // Una inversión es un activo abierto (o una cartera de activos): al asignarla se pone cuentaId en sus operaciones
 // que aún no tienen cuenta. Se puede elegir cualquier cuenta (primero las que aparecen en Inversiones).
 
-import { leerDato, usosCuenta } from './datos.js?v=94';
-import { calcularPosiciones, claveActivo, escaparHTML, guardarInversionesEnMemoria, formatoEurosVisible } from './utils.js?v=94';
-import { cuentaDeOperacion } from './patrimonio.js?v=94';
+import { leerDato, usosCuenta } from './datos.js?v=95';
+import { calcularPosiciones, claveActivo, escaparHTML, guardarInversionesEnMemoria, formatoEurosVisible } from './utils.js?v=95';
+import { cuentaDeOperacion } from './patrimonio.js?v=95';
 
 const $ = id => document.getElementById(id);
-const ICONO = '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerInversiones, alCambiar
 
 export function cuentasParaInversion() {
@@ -68,9 +67,10 @@ export function pintarAvisoSinCuenta() {
     if (!caja || !ayudas.obtenerInversiones) return;
     const n = activosSinCuenta().length;
     caja.classList.toggle('oculto', !n);
-    caja.innerHTML = n ? `<span class="inv-pendiente-icono" aria-hidden="true">${ICONO}</span>
-        <p class="inv-pendiente-titulo"><b>${n}</b> ${n === 1 ? 'inversión' : 'inversiones'} sin cuenta</p>
-        <button type="button" class="inv-pendiente-btn" id="btn-asignar-cuentas">Asignar</button>` : '';
+    // Una píldora bajo el título: "● 3 inversiones sin cuenta · Asignar"; toda ella abre la ventana para asignarlas
+    caja.innerHTML = n ? `<button type="button" class="inv-aviso-pildora" id="btn-asignar-cuentas" aria-label="${n} ${n === 1 ? 'inversión' : 'inversiones'} sin cuenta. Asignar">
+        <span class="inv-aviso-punto" aria-hidden="true"></span><span class="inv-aviso-texto"><b>${n}</b> ${n === 1 ? 'inversión' : 'inversiones'} sin cuenta</span>
+        <span class="inv-aviso-accion" aria-hidden="true">Asignar</span></button>` : '';
     if (!$('modal-sin-cuenta').classList.contains('oculto')) pintarVentana();
 }
 
