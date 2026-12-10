@@ -9,6 +9,7 @@ js("""(() => {
   g.orden = ['cb1', ...g.lista.map(x => x.id).reverse()];
   g.anchas = [g.lista[0].id]; // tamaño Ancho (la combinada cb1, destacada como antes, pasa a ancha al abrir)
   g.lista[0].limite = 900; g.lista[0].limiteDesde = '2026-08-01';
+  g.lista[0].icono = 'avion'; g.lista[1].icono = 'mascota'; // icono elegido (iconos-grupo.js)
   localStorage.setItem('grupos', JSON.stringify(g));
   const c = JSON.parse(localStorage.getItem('cuentas'));
   c.push({ id: 'c2', nombre: 'MyInvestor', saldoInicial: 500, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 500, fecha: '2026-07-01', paraGastos: false, paraInversiones: true });
@@ -25,7 +26,7 @@ js("""(() => {
   inv.forEach(op => { if (op.isin === 'ES0000000002') op.cuentaId = 'c1'; });
   localStorage.setItem('inversiones', JSON.stringify(inv));
   localStorage.setItem('cuentas', JSON.stringify(c));
-  g.lista.push({ id: 'cuenta-c3', nombre: 'Tarjeta restaurante', color: '#b88a1e', limite: 150, limiteDesde: '2026-10', orden: g.lista.length, cuenta: 'c3' });
+  g.lista.push({ id: 'cuenta-c3', nombre: 'Tarjeta restaurante', color: '#b88a1e', icono: 'regalo', limite: 150, limiteDesde: '2026-10', orden: g.lista.length, cuenta: 'c3' });
   g.orden.splice(1, 0, 'cuenta-c3');
   localStorage.setItem('grupos', JSON.stringify(g));
   const m = JSON.parse(localStorage.getItem('gastos'));

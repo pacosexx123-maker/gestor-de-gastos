@@ -3,13 +3,14 @@
 // y en Resumen, el panel para crearlas o editarlas y la sección de Ajustes. El menú de cada tarjeta de Gastos
 // (Editar, Límite, Tamaño, Eliminar) está en tarjetas-gastos.js.
 
-import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=91';
-import { periodoActual, esModoNomina } from './periodos.js?v=91';
+import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=92';
+import { periodoActual, esModoNomina } from './periodos.js?v=92';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
     limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos,
     htmlBotonMenuTarjeta, htmlPieLimite, tamanoTarjeta
-} from './grupos.js?v=91';
+} from './grupos.js?v=92';
+import { htmlIconoFondo, estiloTarjeta } from './iconos-grupo.js?v=92';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);
@@ -53,9 +54,11 @@ export function htmlCombinadaCuadro(c, { movimientos, meses, porGrupo, salidas }
     const pie = textoEstado(estado);
     const desglose = estado.partes.map(p => `${escaparHTML(p.grupo.nombre)} ${eurosCortos(p.valor)}`).join(' · ');
     const etiqueta = `Tarjeta combinada ${c.nombre} (${formulaCombinada(c)}): ${eurosCortos(estado.gastado)}.${ancha ? ` ${desglose}.` : ''}${pie ? ` ${pie}.` : ''} Ver sus movimientos. Mantén pulsada para moverla`;
-    const tocar = `<button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}" aria-label="${escaparHTML(etiqueta)}"></button>`;
+    // El color de la tarjeta, el de su primer grupo; de fondo, un gráfico circular
+    const fondo = `style="${estiloTarjeta((gruposDeCombinada(c)[0] || {}).color)}"`;
+    const tocar = `${htmlIconoFondo(c, true)}<button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}" aria-label="${escaparHTML(etiqueta)}"></button>`;
     if (ancha) {
-        return `<div class="g-grupo g-combinada g-ancha${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
+        return `<div class="g-grupo g-combinada g-ancha${estado.pasado ? ' pasado' : ''}" ${fondo} data-tarjeta="${escaparHTML(c.id)}">
         ${tocar}
         <span class="g-comb-cabecera"><span class="g-grupo-nombre">${icono}<span>${escaparHTML(c.nombre)}</span></span><span class="g-comb-formula">${escaparHTML(formulaCombinada(c))}</span></span>
         <b class="g-grupo-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>
@@ -64,7 +67,7 @@ export function htmlCombinadaCuadro(c, { movimientos, meses, porGrupo, salidas }
         ${htmlBotonMenuTarjeta(c.id, c.nombre)}
     </div>`;
     }
-    return `<div class="g-grupo g-combinada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
+    return `<div class="g-grupo g-combinada${estado.pasado ? ' pasado' : ''}" ${fondo} data-tarjeta="${escaparHTML(c.id)}">
         ${tocar}
         <span class="g-grupo-nombre">${icono}${puntos(c)}<span>${escaparHTML(c.nombre)}</span></span>
         <b class="g-grupo-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>

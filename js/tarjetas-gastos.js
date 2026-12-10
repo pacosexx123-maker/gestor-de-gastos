@@ -4,13 +4,13 @@
 // cuenta independiente no borra la cuenta ni sus movimientos, y se recupera desde Editar cuenta.
 // Tocar la tarjeta lleva a la Lista.
 
-import { leerImporte } from './utils.js?v=91';
-import { esModoNomina } from './periodos.js?v=91';
+import { leerImporte } from './utils.js?v=92';
+import { esModoNomina } from './periodos.js?v=92';
 import {
     grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos,
     tamanoTarjeta, fijarTamanoTarjeta
-} from './grupos.js?v=91';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=91';
+} from './grupos.js?v=92';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=92';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);

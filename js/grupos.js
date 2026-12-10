@@ -4,7 +4,7 @@
 // Las categorías de ingreso no tienen grupo. Los movimientos de tipo "inversion" van siempre al grupo Inversión.
 //
 // Se guarda en localStorage ('grupos'):
-//   { lista: [{ id, nombre, color, limite (número o null), limiteDesde: 'AAAA-MM' (clave del periodo), orden }],
+//   { lista: [{ id, nombre, color, icono (clave de ICONOS_GRUPO, iconos-grupo.js), limite (número o null), limiteDesde: 'AAAA-MM' (clave del periodo), orden }],
 //     categorias: { 'Comida': 'dia', … },   // categoría de gasto -> id del grupo
 //     aviso80: true, sobrante: 'pierde' | 'acumula',
 //     combinadas: [{ id, nombre, grupos: [ids] (2 o más), limite (número o null), limiteDesde, destacar, enResumen }],
@@ -18,10 +18,11 @@
 // Todos los movimientos de la cuenta van a su grupo. No tienen categorías, no entran en las combinadas ni en
 // lo general (obtenerGrupos solo da los generales); sí tienen color, límite, aviso del 80 % y orden.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=91';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=91';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=91';
-import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=91';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=92';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=92';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=92';
+import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=92';
+import { ICONOS_GRUPO, iconoPorDefecto, iconoValido, htmlIcono } from './iconos-grupo.js?v=92';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
@@ -56,7 +57,7 @@ let datos = cargar();
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, obtenerCategorias, alCambiar
 
 function gruposPorDefecto(categoriasGasto) {
-    const lista = GRUPOS_INICIALES.map((g, orden) => ({ ...g, limite: null, limiteDesde: '', orden }));
+    const lista = GRUPOS_INICIALES.map((g, orden) => ({ ...g, icono: iconoPorDefecto(g), limite: null, limiteDesde: '', orden }));
     const categorias = {};
     (categoriasGasto || []).forEach(c => { categorias[c] = grupoSugerido(c); });
     return { lista, categorias, aviso80: true, sobrante: 'pierde', combinadas: [], orden: lista.map(g => g.id), anchas: [] };
@@ -88,6 +89,8 @@ function limpiar(valor, categoriasGasto) {
         .filter(g => g && g.id && g.nombre)
         .map((g, i) => ({
             id: String(g.id), nombre: String(g.nombre), color: /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : COLORES_GRUPO[i % COLORES_GRUPO.length],
+            // Las copias de antes no traen icono: el de siempre de cada grupo
+            icono: iconoValido(g.icono) ? g.icono : iconoPorDefecto(g),
             limite: Number(g.limite) > 0 ? Number(g.limite) : null, limiteDesde: typeof g.limiteDesde === 'string' ? g.limiteDesde : '',
             orden: Number.isFinite(Number(g.orden)) ? Number(g.orden) : i,
             ...(g.cuenta ? { cuenta: String(g.cuenta) } : {})
@@ -160,7 +163,7 @@ export function sincronizarGruposDeCuentas() {
         }
         const usados = new Set(datos.lista.map(x => x.color));
         const color = COLORES_GRUPO.find(x => !usados.has(x)) || COLORES_GRUPO[datos.lista.length % COLORES_GRUPO.length];
-        const nuevo = { id: `cuenta-${c.id}`, nombre: c.nombre, color, limite: null, limiteDesde: '', orden: datos.lista.length, cuenta: c.id };
+        const nuevo = { id: `cuenta-${c.id}`, nombre: c.nombre, color, icono: 'cartera', limite: null, limiteDesde: '', orden: datos.lista.length, cuenta: c.id };
         datos.lista.push(nuevo);
         datos.orden.push(nuevo.id);
         cambiado = true;
@@ -596,6 +599,7 @@ export function abrirGrupo(id = null, { borrar = false } = {}) {
         id: g ? g.id : null,
         nombre: g ? g.nombre : '',
         color: g ? g.color : (COLORES_GRUPO.find(c => !usados.has(c)) || COLORES_GRUPO[0]),
+        icono: g ? (g.icono || iconoPorDefecto(g)) : 'otros', // los nuevos empiezan con "otros"
         conLimite: !!(g && g.limite > 0),
         limite: g && g.limite > 0 ? g.limite : 100,
         otro: !!(g && g.limite > 0 && ![50, 100, 150].includes(g.limite)),
@@ -621,6 +625,10 @@ function pintarPanel() {
     $('grupo-colores').innerHTML = COLORES_GRUPO.map((c, i) => {
         const activo = c === edicion.color;
         return `<button type="button" class="grupo-color-opcion${activo ? ' activo' : ''}" data-color="${c}" style="--color:${c}" role="radio" aria-checked="${activo}" aria-label="Color ${i + 1}"></button>`;
+    }).join('');
+    $('grupo-iconos').innerHTML = Object.entries(ICONOS_GRUPO).map(([clave, { nombre }]) => {
+        const activo = clave === edicion.icono;
+        return `<button type="button" class="grupo-icono-opcion${activo ? ' activo' : ''}" data-icono="${clave}" role="radio" aria-checked="${activo}" aria-label="${nombre}">${htmlIcono(clave)}</button>`;
     }).join('');
 
     $('grupo-con-limite').checked = edicion.conLimite;
@@ -676,12 +684,12 @@ function guardarGrupo() {
     let grupo = edicion.id ? grupoPorId(edicion.id) : null;
     const mes = periodoActual();
     if (!grupo) {
-        grupo = { id: nuevoId(), nombre, color: edicion.color, limite: null, limiteDesde: '', orden: datos.lista.length };
+        grupo = { id: nuevoId(), nombre, color: edicion.color, icono: edicion.icono, limite: null, limiteDesde: '', orden: datos.lista.length };
         datos.lista.push(grupo);
         datos.orden.push(grupo.id);
     }
     if ((limite || null) !== (grupo.limite || null)) grupo.limiteDesde = limite ? mes : '';
-    Object.assign(grupo, { nombre: grupo.cuenta ? grupo.nombre : nombre, color: edicion.color, limite: limite || null });
+    Object.assign(grupo, { nombre: grupo.cuenta ? grupo.nombre : nombre, color: edicion.color, icono: edicion.icono, limite: limite || null });
     if (!grupo.cuenta) edicion.categorias.forEach(c => { datos.categorias[c] = grupo.id; });
     guardar();
     try { localStorage.removeItem('avisosGrupos'); } catch (error) { /* sin acceso */ }
@@ -795,6 +803,12 @@ export function iniciarGrupos(funcionesAyuda) {
         const b = e.target.closest('[data-color]');
         if (!b) return;
         edicion.color = b.getAttribute('data-color');
+        pintarPanel();
+    });
+    $('grupo-iconos').addEventListener('click', e => {
+        const b = e.target.closest('[data-icono]');
+        if (!b) return;
+        edicion.icono = b.getAttribute('data-icono');
         pintarPanel();
     });
     $('grupo-con-limite').addEventListener('change', e => {

@@ -8,8 +8,8 @@
 // parte de un movimiento desde "Asignar". Los movimientos que se crean desde una operación llevan
 // origen: 'operacion'. Las ventas no se vinculan nunca. Las copias anteriores no traen estos campos: no cambia nada.
 
-import { leerDato, nuevoId, usosCuenta } from './datos.js?v=91';
-import { calcularTotalInversion, esVenta, tieneDetalleTitulos } from './utils.js?v=91';
+import { leerDato, nuevoId, usosCuenta } from './datos.js?v=92';
+import { calcularTotalInversion, esVenta, tieneDetalleTitulos } from './utils.js?v=92';
 
 const redondear = n => Math.round(n * 100) / 100;
 const TOLERANCIA_IMPORTE = 1; // €

@@ -98,7 +98,9 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('grupos'); }, el: '#g-vista-grupos .g-grupos',
                 titulo: 'Tamaño y orden', texto: 'Una tarjeta puede ser pequeña o ancha. Mantenla pulsada y arrástrala para ponerla donde quieras.' },
             { antes: h => { h.sinVentanas(); h.apartado('grupos'); }, el: '#lista-grupos',
-                titulo: 'En Ajustes', texto: 'En Ajustes › Grupos de gasto creas grupos, eliges sus categorías y los ordenas arrastrando.' }
+                titulo: 'En Ajustes', texto: 'En Ajustes › Grupos de gasto creas grupos, eliges sus categorías y los ordenas arrastrando.' },
+            { antes: h => { h.apartado('grupos'); setTimeout(() => h.ventana('modal-grupo', '#lista-grupos [data-editar-grupo]'), 650); }, el: '#grupo-iconos',
+                titulo: 'Color e icono', texto: 'Al editar un grupo eliges su color y su icono: la tarjeta de Gastos lleva ese color y el icono de fondo.' }
         ]
     },
     {

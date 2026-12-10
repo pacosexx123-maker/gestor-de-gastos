@@ -3722,6 +3722,14 @@ body.en-resumen { background-color: var(--r-fondo); }
 }
 .grupo-color-opcion.activo { box-shadow: 0 0 0 3px var(--superficie), 0 0 0 5px var(--texto-principal); }
 .grupo-color-opcion:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; }
+.grupo-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-bottom: 18px; }
+.grupo-icono-opcion {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0; border: 0;
+    border-radius: 14px; background: var(--superficie-2); color: var(--texto-principal); cursor: pointer;
+}
+.grupo-icono-opcion svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.grupo-icono-opcion.activo { background: var(--texto-principal); color: var(--superficie); }
+.grupo-icono-opcion:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .grupo-limite-tarjeta { margin-bottom: 18px; padding: 14px 16px; border-radius: 20px; background: var(--superficie-2); }
 .grupo-limite-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .grupo-atajos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
@@ -4793,3 +4801,42 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .importar-cuenta select { min-height: 46px; }
 .orden-cuenta { height: 44px; font-size: 16px; }
 @media (max-width: 560px) { .importar-cuenta { padding: 0 16px; } }
+
+/* =========================================================
+   TARJETAS DE GASTOS > GRUPOS EN COLOR (iconos-grupo.js): degradado a 140° del color de la tarjeta (--g-desde,
+   --g-hasta, oscurecidos lo justo para el contraste AA del texto blanco) y el icono del grupo de fondo
+   ========================================================= */
+:root { --g-tinta: #ffffff; --g-tinta-2: rgb(255 255 255 / 0.85); --g-coral: #ffd2c4; --g-pista: rgb(255 255 255 / 0.28); }
+.g-grupos .g-grupo {
+    isolation: isolate; overflow: hidden; color: var(--g-tinta);
+    background: linear-gradient(140deg, var(--g-desde, #1d6a8a), var(--g-hasta, #12425a));
+}
+:root[data-theme="dark"] .g-grupos .g-grupo { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-grupos .g-grupo { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); } }
+.g-grupos .g-grupo.g-grupo-cuenta { box-shadow: none; }
+.g-grupos .g-grupo .g-grupo-pie, .g-grupos .g-grupo .g-comb-formula, .g-grupos .g-grupo .g-comb-desglose,
+.g-grupos .g-grupo .g-comb-estado, .g-grupos .g-grupo .g-grupo-saldo { color: var(--g-tinta-2); }
+.g-grupos .g-grupo .g-grupo-pista, .g-grupos .g-grupo .comb-pista { background: var(--g-pista); }
+.g-grupos .g-grupo .g-grupo-pista i, .g-grupos .g-grupo .comb-relleno i { background: var(--g-tinta) !important; }
+.g-grupos .g-grupo.pasado .g-grupo-pista i, .g-grupos .g-grupo.pasado .comb-relleno i { background: var(--g-coral) !important; }
+.g-grupos .g-grupo.pasado .g-grupo-pie, .g-grupos .g-grupo.pasado .g-comb-estado, .g-grupos .g-grupo .g-grupo-saldo.negativo { color: var(--g-coral); }
+.g-grupos .g-grupo .g-cartera, .g-grupos .g-grupo .comb-icono { background: rgb(255 255 255 / 0.22); color: var(--g-tinta); }
+.g-grupos .g-grupo .comb-puntos i { box-shadow: 0 0 0 1.5px var(--g-tinta); }
+.g-grupos .g-grupo .g-tarjeta-mas { color: var(--g-tinta); }
+.g-grupos .g-grupo .g-tarjeta-mas:active { background: rgb(255 255 255 / 0.2); }
+.g-grupos .g-grupo .g-tarjeta-mas:focus-visible, .g-grupos .g-grupo .g-tarjeta-tocar:focus-visible { outline-color: var(--g-tinta); }
+.g-grupos .g-grupo .g-tarjeta-tocar:focus-visible { outline-offset: -3px; }
+/* Icono de fondo: abajo a la derecha, girado y cortado por el borde; detrás del texto. Hueco debajo del importe
+   (y de la barra) para que no los tape. */
+.g-icono-fondo {
+    position: absolute; z-index: -1; right: -24px; bottom: -24px; width: 80px; height: 80px;
+    color: rgb(255 255 255 / 0.22); transform: rotate(-12deg); pointer-events: none;
+}
+.g-icono-fondo svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.g-grupo.g-ancha .g-icono-fondo { width: 110px; height: 110px; right: -34px; bottom: -34px; }
+.g-grupos .g-grupo::after { content: ''; flex: none; height: 30px; }
+.g-grupos .g-grupo:has(.g-grupo-pista, .comb-pista)::after { height: 0; margin-top: -8px; }
+.g-grupos .g-grupo:not(.g-ancha) .g-grupo-pie { min-height: 30px; }
+.g-grupos .g-grupo.g-ancha::after { height: 34px; }
+.g-grupos .g-grupo.g-ancha:has(.g-grupo-pista, .comb-pista)::after { height: 0; margin-top: -10px; }
+.g-grupos .g-grupo.g-ancha .g-grupo-pie, .g-grupos .g-grupo.g-ancha .g-comb-pie { min-height: 40px; padding-right: 64px; }
