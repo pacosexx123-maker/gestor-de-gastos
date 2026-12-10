@@ -91,10 +91,10 @@ export const TUTORIALES = [
         pasos: [
             { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('grupos'); }, el: '#g-vista-grupos .g-grupo[data-tarjeta]:not(.g-combinada)',
                 titulo: 'Grupos', texto: 'Cada categoría pertenece a un grupo: Fijos, Día a día, Caprichos e Inversión. Toca uno para ver sus gastos.' },
-            { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('grupos'); }, el: '#g-vista-grupos .g-grupo:not(.g-combinada) .g-limite-boton',
-                titulo: 'Su límite', texto: 'Toca aquí para ponerle o cambiarle el límite al mes. La barra avisa cuando te acercas.' },
             { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('grupos'); }, el: '#g-vista-grupos .g-grupo:not(.g-combinada) .g-tarjeta-mas',
-                titulo: 'Más opciones', texto: 'Con ⋯ o manteniendo pulsada la tarjeta, la editas, cambias el límite o la eliminas.' },
+                titulo: 'Su menú', texto: 'Con ⋯ o manteniendo pulsada la tarjeta: Editar, Límite (ponerlo, cambiarlo o quitarlo), Tamaño y Eliminar.' },
+            { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('grupos'); }, el: '#g-vista-grupos .g-grupos',
+                titulo: 'Tamaño y orden', texto: 'Una tarjeta puede ser pequeña o ancha. Mantenla pulsada y arrástrala para ponerla donde quieras.' },
             { antes: h => { h.sinVentanas(); h.apartado('grupos'); }, el: '#lista-grupos',
                 titulo: 'En Ajustes', texto: 'En Ajustes › Grupos de gasto creas grupos, eliges sus categorías y los ordenas arrastrando.' }
         ]
@@ -107,7 +107,7 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('grupos'); }, el: '#g-vista-grupos .g-combinada',
                 titulo: 'Una tarjeta combinada', texto: 'Suma varios grupos en una sola tarjeta, por ejemplo Día a día y Caprichos, con su propio límite.' },
             { antes: h => { h.sinVentanas(); h.apartado('grupos'); }, el: '#btn-nueva-combinada-ajustes',
-                titulo: 'Crea las tuyas', texto: 'Desde Ajustes › Grupos de gasto. Puedes destacarla arriba en Gastos o verla también en el Resumen.' }
+                titulo: 'Crea las tuyas', texto: 'Desde Ajustes › Grupos de gasto. En Gastos puedes ponerla ancha desde su menú, y verla también en el Resumen.' }
         ]
     },
     {

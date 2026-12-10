@@ -144,6 +144,36 @@ def swipe_xy(x, y, dx, dy=0, pasos=8):
         js(f"window.__toque('touchend', {x + dx}, {y + dy})")
     wait(400)
 
+# Mantener el dedo en (x, y) "espera" ms y luego llevarlo por los puntos de "ruta" (en pasos de 16 ms), y soltar.
+# Con ruta vacía es mantener pulsado sin mover. Toques reales: CDP en Chromium, TouchEvent en WebKit.
+def mantener_xy(x, y, ruta=(), espera=650, pasos=10, antes_de_soltar=150):
+    puntos = []
+    px, py = x, y
+    for (nx, ny) in ruta:
+        for i in range(1, pasos + 1): puntos.append((px + (nx - px) * i / pasos, py + (ny - py) * i / pasos))
+        px, py = nx, ny
+    if cdp_sesion:
+        cdp_sesion.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]})
+        wait(espera)
+        for (mx, my) in puntos:
+            cdp_sesion.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': mx, 'y': my, 'id': 1}]}); wait(16)
+        wait(antes_de_soltar)
+        cdp_sesion.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    else:
+        js(f"""(() => {{ window.__dedo = document.elementFromPoint({x}, {y});
+            const t = (x, y) => [{{ clientX: x, clientY: y, pageX: x + scrollX, pageY: y + scrollY, screenX: x, screenY: y, identifier: 1, target: window.__dedo }}];
+            window.__toque = (tipo, x, y) => {{ const e = new TouchEvent(tipo, {{ bubbles: true, cancelable: true, composed: true }});
+                const lista = tipo === 'touchend' ? [] : t(x, y);
+                Object.defineProperty(e, 'touches', {{ value: lista }}); Object.defineProperty(e, 'targetTouches', {{ value: lista }});
+                Object.defineProperty(e, 'changedTouches', {{ value: t(x, y) }}); window.__dedo.dispatchEvent(e); }};
+            window.__toque('touchstart', {x}, {y}); }})()""")
+        wait(espera)
+        for (mx, my) in puntos:
+            js(f"window.__toque('touchmove', {mx}, {my})"); wait(16)
+        wait(antes_de_soltar)
+        js(f"window.__toque('touchend', {px}, {py})")
+    wait(450)
+
 def swipe(sel, dx, dy=0):
     c = centro(sel); wait(150)
     c = js(f"(() => {{ const r = document.querySelector({json.dumps(sel)}).getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; }})()")

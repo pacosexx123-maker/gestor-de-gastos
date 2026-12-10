@@ -2,37 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=85';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=86';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=85';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=85';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=85';
-import { iniciarReglas } from './reglas.js?v=85';
-import { chipsDesdeSelect } from './selectores.js?v=85';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=85';
-import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=85';
-import { iconoCategoria } from './iconos-categoria.js?v=85';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=85';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=85';
+} from './utils.js?v=86';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=86';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=86';
+import { iniciarReglas } from './reglas.js?v=86';
+import { chipsDesdeSelect } from './selectores.js?v=86';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=86';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=86';
+import { iconoCategoria } from './iconos-categoria.js?v=86';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=86';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=86';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo, gastoPorGrupoDeCadaPeriodo,
-    limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
+    limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadaPorId, obtenerCombinadas, fijarOrdenTarjetas,
     gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=85';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=85';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=85';
-import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=85';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=85';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=85';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=85';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=85';
+} from './grupos.js?v=86';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=86';
+import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=86';
+import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=86';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=86';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=86';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=86';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=86';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=85';
+} from './periodos.js?v=86';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -325,47 +325,50 @@ function renderizarGrupos() {
     const conGasto = grupos.filter(g => (porGrupo[g.id] || 0) > 0.005);
     const descripcion = [...conGasto.map(g => `${g.nombre} ${eurosCortos(porGrupo[g.id])}`), ...(sobra > 0.005 ? [`Te sobran ${eurosCortos(sobra)}`] : [])].join(', ');
 
-    const tarjetaGrupo = g => {
+    // Pie del límite: solo si la tarjeta tiene límite (sin límite no se muestra ni el texto ni la barra)
+    const textoLimite = (gastado, limite, pasado) => !limite ? ''
+        : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
+    const barraLimite = (g, gastado, limite, pasado) => limite
+        ? `<span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${Math.min(100, (gastado / limite) * 100)}%;${pasado ? '' : `background:${g.color}`}"></i></span>` : '';
+
+    // Pequeña: un cuadrado de la cuadrícula; ancha: las 2 columnas, con el importe más grande
+    const tarjetaGrupo = (g, ancha) => {
         const gastado = porGrupo[g.id] || 0;
         const limite = limiteDePeriodo(g, mesesVista, movimientos);
         const pasado = !!limite && gastado > limite + 0.005;
-        // Con límite, lo gastado del límite; sin límite, su parte de todo lo gastado
-        const progreso = limite ? Math.min(100, (gastado / limite) * 100) : salidas > 0 ? (gastado / salidas) * 100 : 0;
-        const pie = !limite ? 'Sin límite'
-            : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
-        return `<div class="g-grupo${pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(g.id)}">
-            <button type="button" class="g-tarjeta-tocar" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}. ${pie}. Ver sus movimientos`)}"></button>
+        const pie = textoLimite(gastado, limite, pasado);
+        return `<div class="g-grupo${ancha ? ' g-ancha' : ''}${pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(g.id)}">
+            <button type="button" class="g-tarjeta-tocar" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)}.${pie ? ` ${pie}.` : ''} Ver sus movimientos. Mantén pulsada para moverla`)}"></button>
             <span class="g-grupo-nombre"><i class="g-punto" style="background:${g.color}" aria-hidden="true"></i><span>${escaparHTML(g.nombre)}</span></span>
             <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
-            <span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${progreso}%;${pasado ? '' : `background:${g.color}`}"></i></span>
-            ${htmlPieLimite(g.id, g.nombre, pie)}
+            ${barraLimite(g, gastado, limite, pasado)}
+            ${htmlPieLimite(pie)}
             ${htmlBotonMenuTarjeta(g.id, g.nombre)}
         </div>`;
     };
 
     // Grupo de una cuenta independiente: lo gastado en el periodo y el saldo de la cuenta (que no depende del periodo)
-    const tarjetaCuenta = g => {
+    const tarjetaCuenta = (g, ancha) => {
         const gastado = porGrupo[g.id] || 0;
         const limite = limiteDePeriodo(g, mesesVista, movimientos);
         const pasado = !!limite && gastado > limite + 0.005;
         const saldo = saldoDeCuenta(g.cuenta);
-        const pie = !limite ? '' : pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Te quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
-        return `<div class="g-grupo g-grupo-cuenta${pasado ? ' pasado' : ''}" style="--color-grupo:${g.color}" data-tarjeta="${escaparHTML(g.id)}">
-            <button type="button" class="g-tarjeta-tocar" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)} en el periodo. Saldo ${eurosCortos(saldo)}.${pie ? ` ${pie}.` : ''} Ver sus movimientos`)}"></button>
+        const pie = textoLimite(gastado, limite, pasado);
+        return `<div class="g-grupo g-grupo-cuenta${ancha ? ' g-ancha' : ''}${pasado ? ' pasado' : ''}" style="--color-grupo:${g.color}" data-tarjeta="${escaparHTML(g.id)}">
+            <button type="button" class="g-tarjeta-tocar" data-ir-grupo="${escaparHTML(g.id)}" aria-label="${escaparHTML(`${g.nombre}: ${eurosCortos(gastado)} en el periodo. Saldo ${eurosCortos(saldo)}.${pie ? ` ${pie}.` : ''} Ver sus movimientos. Mantén pulsada para moverla`)}"></button>
             <span class="g-grupo-nombre"><span class="g-cartera" aria-hidden="true">${ICONO_CARTERA}</span><span>${escaparHTML(g.nombre)}</span></span>
             <b class="g-grupo-importe" data-cifra="g:grupo:${escaparHTML(g.id)}" data-valor="${gastado}">${eurosCortos(gastado)}</b>
             <small class="g-grupo-saldo${saldo < -0.005 ? ' negativo' : ''}">Saldo: ${eurosCortos(saldo)}</small>
-            ${limite ? `<span class="g-grupo-pista" aria-hidden="true"><i data-barra="g:grupo:${escaparHTML(g.id)}" style="width:${Math.min(100, (gastado / limite) * 100)}%;${pasado ? '' : `background:${g.color}`}"></i></span>` : ''}
-            ${htmlPieLimite(g.id, g.nombre, pie)}
+            ${barraLimite(g, gastado, limite, pasado)}
+            ${htmlPieLimite(pie)}
             ${htmlBotonMenuTarjeta(g.id, g.nombre)}
         </div>`;
     };
 
-    // Grupos y combinadas mezclados en el orden guardado; las combinadas destacadas van a lo ancho, encima
+    // Grupos, combinadas y grupos de cuentas mezclados, en el orden y con el tamaño guardados
     const contexto = { movimientos, meses: mesesVista, porGrupo, salidas };
-    const destacadas = combinadasDestacadas();
-    const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta)
-        : tipo === 'cuenta' ? tarjetaCuenta(tarjeta) : htmlCombinadaCuadro(tarjeta, contexto)).join('');
+    const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta, ancha }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta, ancha)
+        : tipo === 'cuenta' ? tarjetaCuenta(tarjeta, ancha) : htmlCombinadaCuadro(tarjeta, contexto, ancha)).join('');
     const apartados = obtenerApartados();
     $('g-vista-grupos').innerHTML = `
         <section class="g-tarjeta g-sobra">
@@ -377,7 +380,6 @@ function renderizarGrupos() {
                 ${sobra > 0.005 ? `<i class="g-tramo-sobra" data-tramo="g:sobra" style="flex-grow:${sobra}"></i>` : ''}
             </div>
         </section>
-        ${destacadas.length ? `<div class="g-comb-destacadas">${destacadas.map(c => htmlCombinadaDestacada(c, contexto)).join('')}</div>` : ''}
         <div class="g-grupos">${cuadricula}</div>
         ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => {
             const valor = gastoApartado(a);
@@ -389,79 +391,134 @@ function renderizarGrupos() {
             </button>`;
         }).join('')}</div>` : ''}
         <button type="button" class="g-nueva-combinada" data-nueva-combinada>+ Tarjeta combinada</button>`;
+    // Pista de la primera vez: mover las tarjetas y su menú (no se ve a simple vista)
+    if (!$('seccion-gastos').classList.contains('oculto')) avisarPista('tarjetas', 1200);
 }
 
-// Mantener pulsada una tarjeta de la vista Grupos: al mover el dedo, se arrastra para cambiar el orden (grupos y
-// combinadas mezclados); al soltar sin moverlo, una combinada ofrece Editar y Eliminar.
+// Mantener pulsada una tarjeta de la vista Grupos (sin mover el dedo, 450 ms) la "coge": vibra un poco si el móvil
+// puede y, al arrastrarla, va a cualquier sitio de la cuadrícula (mezclando pequeñas y anchas); las demás se apartan
+// con una transición suave. Al soltarla se guarda el orden. Si se suelta sin haberla movido, sale su menú.
 let tragarClic = false;
+const MOVER_ESPERA = 450;
+const ESPERA_TRAS_HUECO = 160; // tras abrir un hueco, un momento antes de buscar otro (las tarjetas aún se mueven)
+
+// FLIP: las tarjetas que cambian de sitio se ven moverse desde donde estaban (solo transform: sin recolocar en cada fotograma)
+function moverConTransicion(tarjetas, cambio) {
+    const antes = new Map(tarjetas.map(t => [t, t.getBoundingClientRect()]));
+    cambio();
+    tarjetas.forEach(t => {
+        const a = antes.get(t), d = t.getBoundingClientRect();
+        const dx = a.left - d.left, dy = a.top - d.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        t.style.transition = 'none';
+        t.style.transform = `translate(${dx}px, ${dy}px)`;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            t.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)';
+            t.style.transform = '';
+        }));
+    });
+}
+
 function conectarOrdenTarjetas() {
     const vistaGrupos = $('g-vista-grupos');
-    let p = null;
+    let p = null; // { tarjeta, id, x, y, dedoX, dedoY, activo, movido, agarre, cuadricula, ultimoHueco, fotograma }
     const limpiar = () => {
         if (!p) return;
         clearTimeout(p.temporizador);
+        cancelAnimationFrame(p.fotograma);
         p.tarjeta.classList.remove('levantada');
         p.tarjeta.style.transform = '';
-        p.tarjeta.style.pointerEvents = '';
-        vistaGrupos.querySelectorAll('.destino-orden').forEach(t => t.classList.remove('destino-orden'));
+        p.tarjeta.style.transition = '';
         document.body.classList.remove('reordenando');
+        if (p.cuadricula) p.cuadricula.querySelectorAll('[data-tarjeta]').forEach(t => { t.style.transition = ''; t.style.transform = ''; });
         p = null;
+    };
+    // La tarjeta cogida sigue al dedo desde su hueco (que va cambiando de sitio)
+    const seguirDedo = () => {
+        const hueco = p.tarjeta.getBoundingClientRect();
+        const actual = new DOMMatrixReadOnly(getComputedStyle(p.tarjeta).transform === 'none' ? undefined : getComputedStyle(p.tarjeta).transform);
+        const izquierda = hueco.left - actual.m41, arriba = hueco.top - actual.m42; // sin el transform que ya lleva
+        p.tarjeta.style.transform = `translate(${p.dedoX - p.agarre.x - izquierda}px, ${p.dedoY - p.agarre.y - arriba}px) scale(1.03)`;
+    };
+    const buscarHueco = () => {
+        const ahora = performance.now();
+        if (ahora - p.ultimoHueco < ESPERA_TRAS_HUECO) return;
+        const tarjetas = [...p.cuadricula.querySelectorAll('[data-tarjeta]')];
+        const otra = tarjetas.find(t => {
+            if (t === p.tarjeta) return false;
+            const r = t.getBoundingClientRect();
+            return p.dedoX >= r.left && p.dedoX <= r.right && p.dedoY >= r.top && p.dedoY <= r.bottom;
+        });
+        if (!otra) return;
+        const desde = tarjetas.indexOf(p.tarjeta), hasta = tarjetas.indexOf(otra);
+        moverConTransicion(tarjetas.filter(t => t !== p.tarjeta), () => {
+            if (hasta > desde) otra.after(p.tarjeta); else otra.before(p.tarjeta);
+        });
+        p.ultimoHueco = ahora;
+        p.movido = true;
+    };
+    // Cerca del borde de arriba o de abajo, la página se desplaza sola mientras se arrastra
+    const fotograma = () => {
+        if (!p || !p.activo) return;
+        const margen = 70, alto = window.innerHeight;
+        const paso = p.dedoY < margen ? -Math.ceil((margen - p.dedoY) / 6) : p.dedoY > alto - margen ? Math.ceil((p.dedoY - (alto - margen)) / 6) : 0;
+        if (paso) window.scrollBy(0, paso);
+        buscarHueco();
+        seguirDedo();
+        p.fotograma = requestAnimationFrame(fotograma);
     };
     vistaGrupos.addEventListener('touchstart', e => {
         if (e.touches.length !== 1) return;
         const tarjeta = e.target.closest('[data-tarjeta]');
-        if (!tarjeta) return;
+        if (!tarjeta || e.target.closest('.g-tarjeta-mas')) return;
         const t = e.touches[0];
-        p = { tarjeta, id: tarjeta.getAttribute('data-tarjeta'), x: t.clientX, y: t.clientY, activo: false, movido: false, destino: null,
-            enCuadricula: !!tarjeta.closest('.g-grupos') };
+        p = { tarjeta, id: tarjeta.getAttribute('data-tarjeta'), x: t.clientX, y: t.clientY, dedoX: t.clientX, dedoY: t.clientY,
+            activo: false, movido: false, cuadricula: tarjeta.closest('.g-grupos'), ultimoHueco: 0, fotograma: 0 };
         p.temporizador = setTimeout(() => {
             if (!p) return;
             p.activo = true;
+            const r = tarjeta.getBoundingClientRect();
+            p.agarre = { x: p.dedoX - r.left, y: p.dedoY - r.top };
             document.body.classList.add('reordenando');
             tarjeta.classList.add('levantada');
-            if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(12); } catch (error) { /* sin vibración */ } }
-        }, 450);
+            if (typeof navigator.vibrate === 'function' && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
+                try { navigator.vibrate(12); } catch (error) { /* sin vibración */ }
+            }
+            if (p.cuadricula) p.fotograma = requestAnimationFrame(fotograma);
+        }, MOVER_ESPERA);
     }, { passive: true });
     vistaGrupos.addEventListener('touchmove', e => {
         if (!p) return;
         const t = e.touches[0];
         const dx = t.clientX - p.x, dy = t.clientY - p.y;
+        p.dedoX = t.clientX; p.dedoY = t.clientY;
         if (!p.activo) {
             if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { clearTimeout(p.temporizador); p = null; } // es scroll o deslizar
             return;
         }
         if (e.cancelable) e.preventDefault();
-        if (!p.enCuadricula) return;
         if (Math.abs(dx) > 8 || Math.abs(dy) > 8) p.movido = true;
-        p.tarjeta.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
-        p.tarjeta.style.pointerEvents = 'none';
-        const debajo = document.elementFromPoint(t.clientX, t.clientY);
-        const destino = debajo && debajo.closest('.g-grupos [data-tarjeta]');
-        vistaGrupos.querySelectorAll('.destino-orden').forEach(x => { if (x !== destino) x.classList.remove('destino-orden'); });
-        if (destino && destino !== p.tarjeta) { destino.classList.add('destino-orden'); p.destino = destino; } else p.destino = null;
     }, { passive: false });
     const soltar = e => {
         if (!p) return;
-        const { activo, movido, destino, id, tarjeta, enCuadricula } = p;
+        const { activo, movido, id, cuadricula } = p;
         if (!activo) { clearTimeout(p.temporizador); p = null; return; }
         if (e.cancelable) e.preventDefault();
         tragarClic = true;
         setTimeout(() => { tragarClic = false; }, 600);
-        let antesDe = null;
-        if (movido && destino && enCuadricula) {
-            const tarjetas = [...vistaGrupos.querySelectorAll('.g-grupos [data-tarjeta]')];
-            const desde = tarjetas.indexOf(tarjeta), hasta = tarjetas.indexOf(destino);
-            // Hacia delante se pone detrás del destino; hacia atrás, delante
-            const siguiente = hasta > desde ? tarjetas[hasta + 1] : destino;
-            antesDe = siguiente ? siguiente.getAttribute('data-tarjeta') : '';
-        }
-        limpiar();
-        if (antesDe !== null) {
-            moverTarjeta(id, antesDe);
-            renderizarGastos();
-        } else if (!movido) {
-            abrirMenuTarjeta(id, { meses: [...mesesVista] }); // mantener pulsada sin arrastrar: el menú de la tarjeta
-        }
+        const orden = cuadricula ? [...cuadricula.querySelectorAll('[data-tarjeta]')].map(t => t.getAttribute('data-tarjeta')) : [];
+        const tarjeta = p.tarjeta;
+        // La tarjeta baja a su hueco con una transición antes de volver a pintar
+        cancelAnimationFrame(p.fotograma);
+        p.activo = false;
+        tarjeta.style.transition = 'transform 0.18s ease';
+        tarjeta.style.transform = '';
+        const fin = () => {
+            limpiar();
+            if (movido) { fijarOrdenTarjetas(orden); renderizarGastos(); }
+            else abrirMenuTarjeta(id, { meses: [...mesesVista] }); // mantener pulsada sin arrastrar: el menú de la tarjeta
+        };
+        if (movido) setTimeout(fin, 190); else fin();
     };
     vistaGrupos.addEventListener('touchend', soltar, { passive: false });
     vistaGrupos.addEventListener('touchcancel', () => limpiar());
@@ -1546,11 +1603,9 @@ export function iniciarGastos(funcionesAyuda) {
     // Grupos: tocar un grupo o un apartado lleva a la Lista filtrada
     $('g-vista-grupos').addEventListener('click', e => {
         if (tragarClic) { tragarClic = false; e.preventDefault(); return; } // era mantener pulsada
-        // "⋯" y el texto del límite de una tarjeta (van antes que tocar la tarjeta)
+        // "⋯" de una tarjeta (va antes que tocar la tarjeta)
         const menu = e.target.closest('[data-menu-tarjeta]');
         if (menu) return abrirMenuTarjeta(menu.getAttribute('data-menu-tarjeta'), { meses: [...mesesVista] });
-        const limite = e.target.closest('[data-limite-tarjeta]');
-        if (limite) return abrirLimiteTarjeta(limite.getAttribute('data-limite-tarjeta'));
         const grupo = e.target.closest('[data-ir-grupo]');
         const combinada = e.target.closest('[data-ir-combinada]');
         const apartado = e.target.closest('[data-ir-apartado]');

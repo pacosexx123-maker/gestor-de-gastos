@@ -1,15 +1,15 @@
 // Tarjetas combinadas: suman el gasto de varios grupos (p. ej. "Gastos personales" = Día a día + Caprichos).
 // Los datos y los cálculos están en grupos.js (van con los grupos en las copias). Aquí: cómo se pintan en Gastos
 // y en Resumen, el panel para crearlas o editarlas y la sección de Ajustes. El menú de cada tarjeta de Gastos
-// (Editar, Cambiar límite, Eliminar) está en tarjetas-gastos.js.
+// (Editar, Límite, Tamaño, Eliminar) está en tarjetas-gastos.js.
 
-import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=85';
-import { periodoActual, esModoNomina } from './periodos.js?v=85';
+import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=86';
+import { periodoActual, esModoNomina } from './periodos.js?v=86';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
     limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos,
-    htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=85';
+    htmlBotonMenuTarjeta, htmlPieLimite, tamanoTarjeta
+} from './grupos.js?v=86';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);
@@ -29,11 +29,11 @@ export function estadoCombinada(c, movimientos, meses, porGrupo = gastoPorGrupo(
 }
 
 function textoEstado({ gastado, limite, pasado }) {
-    if (!limite) return 'Sin límite';
+    if (!limite) return '';
     return pasado ? `Te has pasado ${eurosCortos(gastado - limite)}` : `Quedan ${eurosCortos(limite - gastado)} de ${eurosCortos(limite)}`;
 }
 
-// Barra repartida por grupos. Con límite, ocupa lo gastado del límite; sin él, su parte de todo lo gastado.
+// Barra repartida por grupos: lo gastado del límite (sin límite, en Gastos no hay barra)
 function barraCombinada(c, estado, clave, salidas) {
     const { gastado, limite, partes } = estado;
     const ancho = limite ? Math.min(100, (gastado / limite) * 100) : salidas > 0 ? Math.min(100, (gastado / salidas) * 100) : 0;
@@ -45,35 +45,31 @@ function barraCombinada(c, estado, clave, salidas) {
 const puntos = c => `<span class="comb-puntos" aria-hidden="true">${gruposDeCombinada(c).map(g => `<i style="background:${g.color}"></i>`).join('')}</span>`;
 const icono = '<span class="comb-icono" aria-hidden="true">' + ICONO_MAS + '</span>';
 
-// Cuadrado de la cuadrícula de Gastos > Grupos (mismo tamaño y estilo que un grupo)
-export function htmlCombinadaCuadro(c, { movimientos, meses, porGrupo, salidas }) {
+// Tarjeta de la cuadrícula de Gastos > Grupos. Pequeña: un cuadrado, como un grupo. Ancha: las 2 columnas, con el
+// importe más grande, la fórmula y el desglose por grupos.
+export function htmlCombinadaCuadro(c, { movimientos, meses, porGrupo, salidas }, ancha = false) {
     const estado = estadoCombinada(c, movimientos, meses, porGrupo);
     const clave = `g:comb:${escaparHTML(c.id)}`;
     const pie = textoEstado(estado);
-    return `<div class="g-grupo g-combinada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
-        <button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}"
-            aria-label="${escaparHTML(`Tarjeta combinada ${c.nombre} (${formulaCombinada(c)}): ${eurosCortos(estado.gastado)}. ${pie}. Ver sus movimientos. Mantén pulsada para moverla`)}"></button>
-        <span class="g-grupo-nombre">${icono}${puntos(c)}<span>${escaparHTML(c.nombre)}</span></span>
+    const desglose = estado.partes.map(p => `${escaparHTML(p.grupo.nombre)} ${eurosCortos(p.valor)}`).join(' · ');
+    const etiqueta = `Tarjeta combinada ${c.nombre} (${formulaCombinada(c)}): ${eurosCortos(estado.gastado)}.${ancha ? ` ${desglose}.` : ''}${pie ? ` ${pie}.` : ''} Ver sus movimientos. Mantén pulsada para moverla`;
+    const tocar = `<button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}" aria-label="${escaparHTML(etiqueta)}"></button>`;
+    if (ancha) {
+        return `<div class="g-grupo g-combinada g-ancha${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
+        ${tocar}
+        <span class="g-comb-cabecera"><span class="g-grupo-nombre">${icono}<span>${escaparHTML(c.nombre)}</span></span><span class="g-comb-formula">${escaparHTML(formulaCombinada(c))}</span></span>
         <b class="g-grupo-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>
-        ${barraCombinada(c, estado, clave, salidas)}
-        ${htmlPieLimite(c.id, c.nombre, pie)}
+        ${estado.limite ? barraCombinada(c, estado, clave, salidas) : ''}
+        <span class="g-comb-pie"><span class="g-comb-desglose">${desglose}</span>${htmlPieLimite(pie, 'g-comb-estado')}</span>
         ${htmlBotonMenuTarjeta(c.id, c.nombre)}
     </div>`;
-}
-
-// Tarjeta a lo ancho, encima de la cuadrícula ("Destacar arriba")
-export function htmlCombinadaDestacada(c, { movimientos, meses, porGrupo, salidas }) {
-    const estado = estadoCombinada(c, movimientos, meses, porGrupo);
-    const clave = `g:combd:${escaparHTML(c.id)}`;
-    const pie = textoEstado(estado);
-    const desglose = estado.partes.map(p => `${escaparHTML(p.grupo.nombre)} ${eurosCortos(p.valor)}`).join(' · ');
-    return `<div class="g-tarjeta g-comb-destacada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
-        <button type="button" class="g-tarjeta-tocar" data-ir-combinada="${escaparHTML(c.id)}"
-            aria-label="${escaparHTML(`Tarjeta combinada ${c.nombre}: ${eurosCortos(estado.gastado)}. ${desglose}. ${pie}. Ver sus movimientos`)}"></button>
-        <span class="g-comb-cabecera"><span class="g-grupo-nombre">${icono}<span>${escaparHTML(c.nombre)}</span></span><span class="g-comb-formula">${escaparHTML(formulaCombinada(c))}</span></span>
-        <b class="g-comb-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>
-        ${barraCombinada(c, estado, clave, salidas)}
-        <span class="g-comb-pie"><span class="g-comb-desglose">${desglose}</span>${htmlPieLimite(c.id, c.nombre, pie, 'g-comb-estado')}</span>
+    }
+    return `<div class="g-grupo g-combinada${estado.pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(c.id)}">
+        ${tocar}
+        <span class="g-grupo-nombre">${icono}${puntos(c)}<span>${escaparHTML(c.nombre)}</span></span>
+        <b class="g-grupo-importe" data-cifra="${clave}" data-valor="${estado.gastado}">${eurosCortos(estado.gastado)}</b>
+        ${estado.limite ? barraCombinada(c, estado, clave, salidas) : ''}
+        ${htmlPieLimite(pie)}
         ${htmlBotonMenuTarjeta(c.id, c.nombre)}
     </div>`;
 }
@@ -97,7 +93,7 @@ export function htmlCombinadaResumen(c, { movimientos, meses, porGrupo, euros })
 
 // --- PANEL "TARJETA COMBINADA" ---
 
-let edicion = null; // { id, grupos: Set, conLimite, limite, otro, destacar, enResumen, meses }
+let edicion = null; // { id, grupos: Set, conLimite, limite, otro, enResumen, meses }
 const modal = () => $('modal-combinada');
 
 export function abrirCombinada(id = null, { meses = null } = {}) {
@@ -108,7 +104,6 @@ export function abrirCombinada(id = null, { meses = null } = {}) {
         conLimite: !!(c && c.limite > 0),
         limite: c && c.limite > 0 ? c.limite : ATAJOS[1],
         otro: !!(c && c.limite > 0 && !ATAJOS.includes(c.limite)),
-        destacar: c ? c.destacar : false,
         enResumen: c ? c.enResumen : false,
         meses: meses && meses.length ? meses : [periodoActual()]
     };
@@ -148,7 +143,6 @@ function pintarPanel() {
     $('combinada-aviso').textContent = obtenerDatosGrupos().aviso80
         ? 'Te avisamos al llegar al 80 % y si te pasas, como en los grupos'
         : 'Los avisos del 80 % están desactivados en Ajustes > Grupos de gasto';
-    $('combinada-destacar').checked = edicion.destacar;
     $('combinada-resumen').checked = edicion.enResumen;
     $('btn-eliminar-combinada').classList.toggle('oculto', !edicion.id);
     pintarPrevia();
@@ -171,7 +165,7 @@ function guardar() {
     if (!nombre) return $('combinada-nombre').focus();
     if (edicion.grupos.size < 2 || Number.isNaN(limite)) return;
     const orden = obtenerGrupos().map(g => g.id);
-    guardarCombinada({ id: edicion.id, nombre, grupos: orden.filter(id => edicion.grupos.has(id)), limite, destacar: edicion.destacar, enResumen: edicion.enResumen });
+    guardarCombinada({ id: edicion.id, nombre, grupos: orden.filter(id => edicion.grupos.has(id)), limite, enResumen: edicion.enResumen });
     ayudas.cerrarModal(modal());
     ayudas.alCambiar();
     ayudas.mostrarToast(edicion.id ? 'Tarjeta guardada' : 'Tarjeta combinada creada');
@@ -202,7 +196,7 @@ function pintarAjustes() {
     if (!lista) return;
     const combinadas = obtenerCombinadas();
     lista.innerHTML = combinadas.length ? combinadas.map(c => {
-        const extras = [c.destacar ? 'destacada' : '', c.enResumen ? 'en Resumen' : ''].filter(Boolean).join(' · ');
+        const extras = [tamanoTarjeta(c.id) === 'ancho' ? 'ancha' : '', c.enResumen ? 'en Resumen' : ''].filter(Boolean).join(' · ');
         return `<button type="button" class="grupo-abrir comb-fila-ajustes" data-editar-combinada="${escaparHTML(c.id)}">
             ${icono}
             <span class="grupo-texto"><b>${escaparHTML(c.nombre)}</b><small>${escaparHTML(formulaCombinada(c))}${extras ? ` · ${extras}` : ''}</small></span>
@@ -239,7 +233,6 @@ export function iniciarCombinadas(funcionesAyuda) {
         if (edicion.otro) $('combinada-limite-otro').focus();
     });
     $('combinada-limite-otro').addEventListener('input', pintarPrevia);
-    $('combinada-destacar').addEventListener('change', e => { edicion.destacar = e.target.checked; });
     $('combinada-resumen').addEventListener('change', e => { edicion.enResumen = e.target.checked; });
     $('btn-eliminar-combinada').addEventListener('click', () => { if (pedirEliminarCombinada(edicion.id)) ayudas.cerrarModal(m); });
     $('formulario-combinada').addEventListener('submit', e => { e.preventDefault(); guardar(); });

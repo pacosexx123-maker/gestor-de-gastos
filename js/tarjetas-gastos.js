@@ -1,14 +1,15 @@
 // Editar las tarjetas de Gastos > Grupos desde ahí mismo: grupos, tarjetas combinadas y grupos de cuentas
-// independientes. El botón "⋯" (o mantener pulsada sin arrastrar) abre un menú con Editar, Cambiar límite y
-// Eliminar (este no está en los grupos de cuentas independientes, que se gestionan desde la cuenta, ni en
-// Inversión). Tocar el texto del límite abre un panel pequeño solo para el límite.
+// independientes. El botón "⋯" (o mantener pulsada sin arrastrar) abre un menú con Editar, Límite (poner, cambiar
+// o quitar, en un panel pequeño), Tamaño (Pequeño / Ancho) y Eliminar (este no está en los grupos de cuentas
+// independientes, que se gestionan desde la cuenta, ni en Inversión). Tocar la tarjeta lleva a la Lista.
 
-import { leerImporte } from './utils.js?v=85';
-import { esModoNomina } from './periodos.js?v=85';
+import { leerImporte } from './utils.js?v=86';
+import { esModoNomina } from './periodos.js?v=86';
 import {
-    grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos
-} from './grupos.js?v=85';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=85';
+    grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos,
+    tamanoTarjeta, fijarTamanoTarjeta
+} from './grupos.js?v=86';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=86';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);
@@ -35,7 +36,27 @@ export function abrirMenuTarjeta(id, opciones = {}) {
         : t.tipo === 'cuenta' ? 'Grupo de una cuenta con saldo independiente' : 'Grupo de gasto';
     const eliminar = t.tipo === 'combinada' || (t.tipo === 'grupo' && puedeEliminarGrupo(id));
     $('btn-accion-eliminar').classList.toggle('oculto', !eliminar);
+    const limite = t.tarjeta.limite > 0 ? t.tarjeta.limite : null;
+    $('acciones-tarjeta-limite').textContent = limite ? `${eurosCortos(limite, true)} ${esModoNomina() ? 'por ciclo' : 'al mes'} · cambiar o quitar` : 'Sin límite · poner uno';
+    pintarTamano(id);
     ayudas.abrirModal($('modal-acciones-tarjeta'));
+}
+
+function pintarTamano(id) {
+    const actual = tamanoTarjeta(id);
+    document.querySelectorAll('.acciones-tamano-opciones [data-tamano]').forEach(b => {
+        const activo = b.getAttribute('data-tamano') === actual;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+}
+
+// Pequeño (un cuadrado de la cuadrícula) o Ancho (las 2 columnas). Se ve al momento detrás del menú.
+function cambiarTamano(tamano) {
+    if (!enMenu || tamanoTarjeta(enMenu.id) === tamano) return;
+    fijarTamanoTarjeta(enMenu.id, tamano);
+    pintarTamano(enMenu.id);
+    ayudas.alCambiar();
 }
 
 function editar({ id, opciones }) {
@@ -105,6 +126,10 @@ export function iniciarTarjetasGastos(funcionesAyuda) {
     $('btn-accion-editar').addEventListener('click', tras(editar));
     $('btn-accion-limite').addEventListener('click', tras(({ id }) => abrirLimiteTarjeta(id)));
     $('btn-accion-eliminar').addEventListener('click', tras(eliminar));
+    menu.querySelector('.acciones-tamano-opciones').addEventListener('click', e => {
+        const b = e.target.closest('[data-tamano]');
+        if (b) cambiarTamano(b.getAttribute('data-tamano'));
+    });
     menu.querySelector('.btn-cerrar').addEventListener('click', () => ayudas.cerrarModal(menu));
     menu.addEventListener('click', e => { if (e.target === menu) ayudas.cerrarModal(menu); });
 

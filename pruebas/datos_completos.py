@@ -7,6 +7,7 @@ js("""(() => {
   g.aviso80 = false; g.sobrante = 'acumula';
   g.combinadas = [{ id: 'cb1', nombre: 'Gastos personales', grupos: g.lista.slice(1, 3).map(x => x.id), limite: 650, limiteDesde: '2026-07-01', destacar: true, enResumen: true }];
   g.orden = ['cb1', ...g.lista.map(x => x.id).reverse()];
+  g.anchas = [g.lista[0].id]; // tamaño Ancho (la combinada cb1, destacada como antes, pasa a ancha al abrir)
   g.lista[0].limite = 900; g.lista[0].limiteDesde = '2026-08-01';
   localStorage.setItem('grupos', JSON.stringify(g));
   const c = JSON.parse(localStorage.getItem('cuentas'));

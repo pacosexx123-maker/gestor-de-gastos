@@ -10,7 +10,7 @@ HOY = js("(() => { const d = new Date(); return d.getFullYear() + '-' + String(d
 mov = lambda f, t, c, cat, **e: {'fecha': f, 'tipo': t, 'cantidad': c, 'categoria': cat, 'concepto': cat, **e}
 gastos = [mov(HOY, 'ingreso', 2000, 'Nómina'), mov(HOY, 'gasto', 40, 'Comida'), mov(HOY, 'inversion', 300, 'Inversión', id='mvP')]
 ir(BASE + '/index.html')
-js(f"localStorage.clear(); localStorage.setItem('gastos', {json.dumps(json.dumps(gastos))}); localStorage.setItem('bienvenidaVista', '1'); localStorage.setItem('ultimaCopia', new Date().toISOString()); localStorage.setItem('seccionActiva', 'gastos'); localStorage.setItem('vistaGastos', 'grupos');")
+js(f"localStorage.clear(); localStorage.setItem('gastos', {json.dumps(json.dumps(gastos))}); localStorage.setItem('bienvenidaVista', '1'); localStorage.setItem('avisoInstalarVisto', '1'); localStorage.setItem('ultimaCopia', new Date().toISOString()); localStorage.setItem('seccionActiva', 'gastos'); localStorage.setItem('vistaGastos', 'grupos');")
 recargar()
 TAPA = """(() => { const p = document.getElementById('pista'); const r = p.getBoundingClientRect();
   return [...document.querySelectorAll('button, a, input, select, textarea, [role="button"], [data-tarjeta], .mov-fila')].filter(el => !p.contains(el) && el.getClientRects().length && !el.closest('.oculto') && getComputedStyle(el).visibility !== 'hidden')

@@ -15,14 +15,14 @@
 // Lo visto (tutoriales y pistas) se guarda en 'tutorialesVistos' y 'pistasVistas'; 'mostrarPistas' = '0' las
 // apaga. Son preferencias: viajan en la copia de seguridad (CLAVES_APP en datos.js).
 
-import { CLAVES_APP, leerDato } from './datos.js?v=85';
-import { periodoActual, rangoPeriodo } from './periodos.js?v=85';
-import { obtenerMovimientos } from './gastos.js?v=85';
-import { obtenerDatosGrupos } from './grupos.js?v=85';
-import { obtenerInversiones } from './inversiones.js?v=85';
-import { obtenerDatosDivididos } from './divididos.js?v=85';
-import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=85';
-import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=85';
+import { CLAVES_APP, leerDato } from './datos.js?v=86';
+import { periodoActual, rangoPeriodo } from './periodos.js?v=86';
+import { obtenerMovimientos } from './gastos.js?v=86';
+import { obtenerDatosGrupos } from './grupos.js?v=86';
+import { obtenerInversiones } from './inversiones.js?v=86';
+import { obtenerDatosDivididos } from './divididos.js?v=86';
+import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=86';
+import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=86';
 
 const $ = id => document.getElementById(id);
 const SECCIONES = ['resumen', 'gastos', 'inversiones', 'archivos', 'ajustes'];
@@ -374,7 +374,8 @@ export function pintarListaTutoriales() {
 
 const PISTAS = {
     deslizar: { texto: 'Desliza un movimiento hacia la izquierda para duplicarlo, editarlo o eliminarlo.', tutorial: 'deslizar' },
-    combinada: { texto: 'Puedes destacar la tarjeta combinada arriba en Gastos o verla también en el Resumen.', tutorial: 'combinadas' },
+    combinada: { texto: 'Tu combinada ya está en Gastos: desde su menú (⋯) puedes ponerla ancha. También sale en el Resumen.', tutorial: 'combinadas' },
+    tarjetas: { texto: 'Mantén pulsada una tarjeta y arrástrala para moverla. Si no la mueves, sale su menú: límite, tamaño…', tutorial: 'grupos' },
     dividir: { texto: 'Lo que te deben sale en el Resumen, en «Te deben». Apunta cada pago cuando te lo devuelvan.', tutorial: 'dividir' },
     pendiente: { texto: 'Toca el aviso para decir en qué has invertido ese dinero. Lo importado del bróker también se puede vincular.', tutorial: 'inversiones' }
 };
@@ -507,7 +508,8 @@ export function iniciarGuia(funciones) {
     });
     // Al cambiar de pestaña la pista se va (ya se ha visto)
     // Antes de que la pestaña o la vista se pinten (fase de captura): la nueva pista, si la hay, se pinta con ellas
-    const alRepintar = e => { if (e.target.closest('.nav-item, [data-vista]')) { quitarPistaVisible(); recogerPista(); } };
+    // (la que estaba esperando a salir era de la pantalla anterior: ya no sale)
+    const alRepintar = e => { if (e.target.closest('.nav-item, [data-vista]')) { clearTimeout(pistaPendiente); pistaPendiente = null; quitarPistaVisible(); recogerPista(); } };
     document.querySelector('.barra-navegacion').addEventListener('click', alRepintar, true);
     $('selector-vista-gastos').addEventListener('click', alRepintar, true);
 

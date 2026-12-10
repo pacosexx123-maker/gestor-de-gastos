@@ -3897,7 +3897,7 @@ body.en-gastos { background-color: var(--r-fondo); }
 .g-reparto { display: flex; gap: 3px; height: 12px; border-radius: 999px; overflow: hidden; background: var(--r-gris); }
 .g-reparto i { display: block; min-width: 4px; height: 100%; transition: flex-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .g-reparto .g-tramo-sobra { background: color-mix(in srgb, var(--r-texto) 12%, var(--r-tarjeta)); }
-.g-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.g-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; }
 .g-grupo {
     display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; min-height: 44px;
     padding: 16px; border: 0; border-radius: 20px; background: var(--r-tarjeta); color: var(--r-texto);
@@ -4137,22 +4137,21 @@ body.en-gastos { background-color: var(--r-fondo); }
 .comb-relleno i { display: block; height: 100%; min-width: 3px; }
 .g-combinada.pasado .g-grupo-pista i { background: inherit; }
 
-/* Destacada: a lo ancho, encima de la cuadrícula */
-.g-comb-destacadas { display: flex; flex-direction: column; gap: 12px; }
-.g-comb-destacada {
-    display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; min-height: 44px;
-    border: 2px solid color-mix(in srgb, var(--r-acento) 28%, transparent); font-family: inherit; text-align: left; cursor: pointer;
-}
-.g-comb-destacada:active { transform: scale(0.99); }
+/* Tarjeta ancha: ocupa las 2 columnas de la cuadrícula, con el importe más grande (y el desglose si es combinada) */
+.g-grupo.g-ancha { grid-column: 1 / -1; gap: 10px; }
+.g-grupo.g-ancha .g-grupo-importe { font-size: 30px; letter-spacing: -0.03em; line-height: 1.1; }
+.g-grupo.g-ancha .g-grupo-pista, .g-grupo.g-ancha .comb-pista { height: 8px; }
 .g-comb-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 2px 10px; min-width: 0; flex-wrap: wrap; }
-.g-comb-cabecera > .g-grupo-nombre { flex: 0 1 auto; max-width: 100%; }
+.g-comb-cabecera > .g-grupo-nombre { flex: 0 1 auto; max-width: 100%; padding-right: 0; }
 .g-comb-formula { min-width: 0; font-size: 13px; font-weight: 600; color: var(--r-texto-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 0 auto; max-width: 100%; }
-.g-comb-importe { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.g-comb-destacada .comb-pista { height: 8px; }
 .g-comb-pie { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .g-comb-desglose { font-size: 13px; font-weight: 600; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
 .g-comb-estado { font-size: 13px; font-weight: 700; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
-.g-comb-destacada.pasado .g-comb-estado { color: var(--r-rojo); }
+.g-combinada.pasado .g-comb-estado { color: var(--r-rojo); }
+
+/* Menú de una tarjeta: Tamaño (Pequeño / Ancho) */
+.mf-panel-fila.acciones-tamano { cursor: default; flex-wrap: wrap; }
+.acciones-tamano-opciones button { min-height: 44px; min-width: 88px; font-size: 14px; }
 
 /* Botón "+ Tarjeta combinada" al final de la vista Grupos */
 .g-nueva-combinada {
@@ -4162,8 +4161,8 @@ body.en-gastos { background-color: var(--r-fondo); }
 
 /* Mantener pulsada y arrastrar para cambiar el orden */
 .g-grupos .g-grupo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.g-grupo.levantada { position: relative; z-index: 5; transform: scale(1.04); box-shadow: var(--sombra-lg); transition: none; }
-.g-grupo.destino-orden { outline: 2px dashed var(--r-acento); outline-offset: 3px; }
+.g-grupo.levantada { position: relative; z-index: 5; transform: scale(1.03); box-shadow: var(--sombra-lg); transition: none; will-change: transform; }
+.g-grupo.levantada .g-tarjeta-tocar, .g-grupo.levantada .g-tarjeta-mas { pointer-events: none; }
 body.reordenando { overscroll-behavior: none; }
 
 /* Resumen: fila en "En qué se ha ido" */
@@ -4409,15 +4408,15 @@ body.reordenando { overscroll-behavior: none; }
 .mf-aviso-independiente { margin: 8px 4px 0; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--texto-secundario); }
 
 /* =========================================================
-   TARJETAS DE GASTOS > GRUPOS: toda la tarjeta lleva a la Lista; "⋯" abre su menú y el texto del límite, su panel
+   TARJETAS DE GASTOS > GRUPOS: toda la tarjeta lleva a la Lista; "⋯" (o mantenerla pulsada) abre su menú
    ========================================================= */
-.g-grupo, .g-comb-destacada { position: relative; }
+.g-grupo { position: relative; }
 .g-tarjeta-tocar {
     position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit;
     background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .g-tarjeta-tocar:focus-visible { outline: 2px solid var(--r-acento); outline-offset: 2px; }
-.g-grupo .g-grupo-nombre, .g-comb-destacada .g-comb-cabecera { padding-right: 30px; }
+.g-grupo .g-grupo-nombre, .g-grupo .g-comb-cabecera { padding-right: 30px; }
 .g-tarjeta-mas {
     position: absolute; top: 2px; right: 2px; z-index: 2; display: inline-flex; align-items: center; justify-content: center;
     width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--r-texto-2); cursor: pointer;
@@ -4425,13 +4424,6 @@ body.reordenando { overscroll-behavior: none; }
 .g-tarjeta-mas svg { width: 20px; height: 20px; fill: currentColor; }
 .g-tarjeta-mas:active { background: var(--r-gris); }
 .g-tarjeta-mas:focus-visible { outline: 2px solid var(--r-acento); outline-offset: -4px; }
-.g-limite-boton {
-    position: relative; z-index: 2; align-self: flex-start; min-height: 44px; margin: -13px 0 -14px; padding: 13px 0 14px;
-    border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer;
-}
-.g-limite-boton:focus-visible { outline: 2px solid var(--r-acento); outline-offset: 0; border-radius: 6px; }
-.g-poner-limite { font-weight: 800; color: var(--r-texto); text-decoration: underline; text-underline-offset: 2px; }
-.g-comb-pie .g-limite-boton { margin: -13px 0 -14px auto; }
 
 /* =========================================================
    BIENVENIDA (ilustraciones nuevas), CONFIGURACIÓN INICIAL, TUTORIALES Y PISTAS
