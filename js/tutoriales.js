@@ -16,6 +16,7 @@ const primero = selector => document.querySelector(selector);
 const seccionDe = selector => () => { const el = primero(selector); return el && (el.closest('section') || el); };
 
 const ICONOS = {
+    previstos: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><polyline points="11 14 14 16.5 11 19"/></svg>',
     mas: '<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
     deslizar: '<svg viewBox="0 0 24 24"><polyline points="15 6 9 12 15 18"/><line x1="9" y1="12" x2="21" y2="12"/></svg>',
     resumen: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 21 9 13 15 13 15 21"/></svg>',
@@ -138,6 +139,20 @@ export const TUTORIALES = [
                 titulo: 'El día de cobro', texto: 'Cada nómina que apuntas empieza un ciclo. Si aún no está apuntada, se usa el día de cobro aproximado.' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '.r-cabecera',
                 titulo: 'En toda la app', texto: 'El Resumen, Gastos y los límites se cuentan por ciclos, y las flechas pasan de uno a otro.' }
+        ]
+    },
+    {
+        id: 'previstos', icono: ICONOS.previstos, color: 'bg-neutro',
+        titulo: 'Periodos previstos', linea: 'Mira lo que viene: recurrentes, nómina y previsión',
+        pasos: [
+            { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#r-mes-siguiente',
+                titulo: 'Hacia delante', texto: 'Con esta flecha (o tocando el nombre del periodo) puedes ver hasta 12 periodos más allá del actual. Llevan la etiqueta «Previsto».' },
+            { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#r-ahorro',
+                titulo: 'La previsión', texto: 'En un periodo previsto, aquí sale lo que entrará menos lo que saldrá: tus recurrentes, la nómina prevista (de nómina a nómina) y lo apuntado con fecha futura.' },
+            { antes: h => { h.sinVentanas(); h.seccion('gastos'); h.vista('lista'); }, el: '#g-periodo-boton',
+                titulo: 'En Gastos', texto: 'Lo previsto sale más claro y con «Previsto». Los grupos y sus límites se calculan con ello. Puedes elegir varios periodos, pasados y futuros.' },
+            { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: seccionDe('#lista-cuentas'),
+                titulo: 'No toca tus saldos', texto: 'Nada de lo previsto cuenta en los saldos, el patrimonio ni el periodo actual hasta que llega su fecha.' }
         ]
     },
     {

@@ -20,32 +20,33 @@
 //   sin cambiar el total de lo que tienes (migrarObjetivos).
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=88';
+import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=89';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia, avisarPista
-} from './utils.js?v=88';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=88';
+} from './utils.js?v=89';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=89';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=88';
+} from './periodos.js?v=89';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=88';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=88';
-import { invalidarPeriodos } from './periodos.js?v=88';
-import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=88';
-import { htmlCombinadaResumen } from './combinadas.js?v=88';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=88';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=88';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=88';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=88';
+} from './grupos.js?v=89';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=89';
+import { invalidarPeriodos } from './periodos.js?v=89';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=89';
+import { htmlCombinadaResumen } from './combinadas.js?v=89';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=89';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=89';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=89';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=89';
 import {
     registrarPatrimonio, htmlPatrimonio, htmlTarjetasCuentas, htmlEvolucionPatrimonio, elegirMesEvolucion, datosCuenta,
     COLORES_CUENTA, TIPOS_CUENTA, tipoCuenta, colorCuenta, enPatrimonio, iconoTipo, nombreTipo
-} from './patrimonio.js?v=88';
+} from './patrimonio.js?v=89';
+import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=89';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -188,13 +189,16 @@ function totales(lista) {
     return { ingresos, gastos, inversiones, ahorro: ingresos - gastos - inversiones };
 }
 
+// Lo que cuenta en unos periodos (previsiones.js): lo apuntado hasta hoy y, en los futuros, lo previsto
 function movimientosDeMeses(meses) {
     const elegidos = new Set(meses);
-    return obtenerMovimientos().filter(m => elegidos.has(periodoDeFecha(m.fecha)));
+    return movimientosQueCuentan(obtenerMovimientos()).filter(m => elegidos.has(periodoDeFecha(m.fecha)));
 }
 
+// Lo que ya ha pasado entre dos fechas (lo apuntado con fecha futura no cuenta hasta su día)
 function movimientosEntre(desde, hasta) {
-    return obtenerMovimientos().filter(m => m.fecha && m.fecha >= desde && m.fecha <= hasta);
+    const hoy = obtenerFechaHoy();
+    return obtenerMovimientos().filter(m => m.fecha && m.fecha >= desde && m.fecha <= hasta && m.fecha <= hoy);
 }
 
 // --- APORTACIONES ---
@@ -256,9 +260,15 @@ function movidoEnCuenta(id, desde, movimientos, listaAportaciones) {
     return total;
 }
 
+// Lo movido en una cuenta desde una fecha hasta hoy: lo apuntado con fecha futura no cuenta hasta su día
+function movidoHastaHoy(id, desde, movimientos, listaAportaciones) {
+    const manana = sumarDias(obtenerFechaHoy(), 1);
+    return movidoEnCuenta(id, desde, movimientos, listaAportaciones) - movidoEnCuenta(id, desde > manana ? desde : manana, movimientos, listaAportaciones);
+}
+
 function saldoActual(cuenta, movimientos = obtenerMovimientos()) {
     if (!tieneSaldoInicial(cuenta)) return numero(cuenta.saldo);
-    return redondear(cuenta.saldoInicial - numero(cuenta.incluidoAlFijar) + movidoEnCuenta(cuenta.id, cuenta.fechaSaldoInicial, movimientos, aportaciones));
+    return redondear(cuenta.saldoInicial - numero(cuenta.incluidoAlFijar) + movidoHastaHoy(cuenta.id, cuenta.fechaSaldoInicial, movimientos, aportaciones));
 }
 
 // Saldo actual de una cuenta por su id (para el formulario de movimiento)
@@ -272,7 +282,7 @@ function fijarSaldo(cuenta, valor, movimientos = obtenerMovimientos()) {
     const hoy = obtenerFechaHoy();
     cuenta.saldoInicial = redondear(valor);
     cuenta.fechaSaldoInicial = hoy;
-    cuenta.incluidoAlFijar = redondear(movidoEnCuenta(cuenta.id, hoy, movimientos, aportaciones));
+    cuenta.incluidoAlFijar = redondear(movidoHastaHoy(cuenta.id, hoy, movimientos, aportaciones));
     cuenta.saldo = cuenta.saldoInicial;
     cuenta.fecha = hoy;
 }
@@ -353,7 +363,8 @@ function avisarMigracion(informe) {
 // Saldo a final de un día pasado: el de ahora menos lo que se ha movido después de ese día
 function saldoEnFecha(cuenta, fecha) {
     if (!tieneSaldoInicial(cuenta)) return numero(cuenta.saldo);
-    return redondear(saldoActual(cuenta) - movidoEnCuenta(cuenta.id, sumarDias(fecha, 1), obtenerMovimientos(), aportaciones));
+    const hoy = obtenerFechaHoy();
+    return redondear(saldoActual(cuenta) - movidoHastaHoy(cuenta.id, sumarDias(fecha < hoy ? fecha : hoy, 1), obtenerMovimientos(), aportaciones));
 }
 
 // Lo que había en un objetivo a final de un día pasado
@@ -427,7 +438,7 @@ function periodoEnTexto(meses) {
 }
 
 function pintarCabecera() {
-    $('r-periodo-texto').textContent = textoBotonPeriodo();
+    $('r-periodo-texto').innerHTML = escaparHTML(textoBotonPeriodo()) + htmlEtiquetaPrevisto(seleccion);
     const rango = rangoBotonPeriodo();
     $('r-periodo-rango').textContent = rango;
     $('r-periodo-rango').classList.toggle('oculto', !rango);
@@ -439,7 +450,7 @@ function pintarCabecera() {
         $(`r-mes-${lado}`).title = `${palabra} ${lado}`;
     });
     $('r-mes-anterior').disabled = !uno;
-    $('r-mes-siguiente').disabled = !uno || seleccion[0] >= periodoActual();
+    $('r-mes-siguiente').disabled = !uno || seleccion[0] >= periodoMaximo();
     $('r-periodo-boton').setAttribute('aria-expanded', String(panel.abierto));
     $('r-periodo-boton').classList.toggle('abierto', panel.abierto);
     $('r-panel-meses').classList.toggle('oculto', !panel.abierto);
@@ -458,7 +469,7 @@ function pintarPanelMeses() {
         b.textContent = modo === 'uno' ? (ciclos ? 'Un ciclo' : 'Un mes') : (ciclos ? 'Varios ciclos' : 'Varios meses');
     });
     $('r-anio-texto').textContent = panel.anio;
-    $('r-anio-siguiente').disabled = String(panel.anio) >= anioActual();
+    $('r-anio-siguiente').disabled = String(panel.anio) >= periodoMaximo().substring(0, 4);
     $('r-rejilla-meses').classList.toggle('con-rangos', ciclos);
     $('r-rejilla-meses').innerHTML = botonesPeriodosDelAnio(panel.anio, marcados);
     const n = panel.borrador.length;
@@ -480,7 +491,8 @@ function abrirPanelMeses(abrir) {
 }
 
 function elegirMeses(meses) {
-    seleccion = [...new Set(meses)].filter(existePeriodo).sort();
+    const maximo = periodoMaximo();
+    seleccion = [...new Set(meses)].filter(m => m <= maximo && existePeriodo(m)).sort();
     if (!seleccion.length) seleccion = [periodoActual()];
     panel.abierto = false;
     renderizarResumen();
@@ -490,7 +502,7 @@ function conectarCabecera() {
     $('r-periodo-boton').addEventListener('click', () => abrirPanelMeses(!panel.abierto));
     $('r-mes-anterior').addEventListener('click', () => { if (seleccion.length === 1) elegirMeses([periodoDesplazado(seleccion[0], -1)]); });
     $('r-mes-siguiente').addEventListener('click', () => {
-        if (seleccion.length === 1 && seleccion[0] < periodoActual()) elegirMeses([periodoDesplazado(seleccion[0], 1)]);
+        if (seleccion.length === 1 && seleccion[0] < periodoMaximo()) elegirMeses([periodoDesplazado(seleccion[0], 1)]);
     });
     document.querySelectorAll('[data-modo-meses]').forEach(b => b.addEventListener('click', () => {
         panel.modo = b.getAttribute('data-modo-meses');
@@ -499,7 +511,7 @@ function conectarCabecera() {
     }));
     $('r-anio-anterior').addEventListener('click', () => { panel.anio -= 1; pintarPanelMeses(); });
     $('r-anio-siguiente').addEventListener('click', () => {
-        if (String(panel.anio) < anioActual()) { panel.anio += 1; pintarPanelMeses(); }
+        if (String(panel.anio) < periodoMaximo().substring(0, 4)) { panel.anio += 1; pintarPanelMeses(); }
     });
     $('r-rejilla-meses').addEventListener('click', e => {
         const boton = e.target.closest('[data-mes]');
@@ -535,6 +547,9 @@ function pintarAhorro() {
     const periodo = periodoEnTexto(seleccion);
     const palabra = palabraPeriodo();
 
+    const futuros = seleccion.filter(esPeriodoFuturo).length;
+    if (futuros === seleccion.length) return pintarPrevision(ingresos, inversiones, ahorro, periodo);
+    $('r-ahorro').classList.remove('r-ahorro-previsto');
     let etiqueta;
     if (negativo) {
         if (esteMes) etiqueta = `Este ${palabra} gastaste más de lo que ingresaste`;
@@ -547,7 +562,8 @@ function pintarAhorro() {
     pintarCifra($('r-ahorro-cifra'), ahorro);
     // "de 1.850 € de ingresos · además, invertiste 50 €" (lo de la inversión, solo si la hubo)
     $('r-ahorro-linea').innerHTML = `de <b>${euros(ingresos)}</b> de ingresos` +
-        (inversiones > 0.005 ? ` · además, invertiste <b>${euros(inversiones)}</b>` : '');
+        (inversiones > 0.005 ? ` · además, invertiste <b>${euros(inversiones)}</b>` : '') +
+        (futuros ? ` · incluye lo previsto de ${futuros} ${nomina() ? (futuros === 1 ? 'ciclo' : 'ciclos') : (futuros === 1 ? 'mes' : 'meses')}` : '');
 
     // Aportaciones a objetivos del periodo (solo si se ha ahorrado)
     const aportado = negativo ? [] : aportadoEnMeses(seleccion);
@@ -590,6 +606,19 @@ function pintarAhorro() {
     pildora.textContent = texto;
     pildora.className = clase;
     pildora.classList.toggle('oculto', !texto);
+}
+
+// Periodos futuros: "Previsión: X €" (ingresos previstos − gastos previstos), sin comparación ni objetivos
+function pintarPrevision(ingresos, inversiones, ahorro, periodo) {
+    $('r-ahorro').classList.add('r-ahorro-previsto');
+    $('r-ahorro-etiqueta').textContent = `Previsión para ${periodo}:`;
+    pintarCifra($('r-ahorro-cifra'), ahorro);
+    $('r-ahorro-linea').innerHTML = `de <b>${euros(ingresos)}</b> de ingresos previstos` +
+        (inversiones > 0.005 ? ` · y <b>${euros(inversiones)}</b> de inversión prevista` : '');
+    $('r-aportes-periodo').classList.add('oculto');
+    const pildora = $('r-ahorro-pildora');
+    pildora.textContent = 'Previsto: aún no ha pasado';
+    pildora.className = 'r-pildora r-pildora-neutra';
 }
 
 // --- EVOLUCIÓN DEL AHORRO ---
@@ -882,7 +911,7 @@ function pintarFijos() {
 // se ha gastado más). Debajo, cada grupo con su límite del periodo (con varios meses, el límite por los meses).
 
 function pintarDonde() {
-    const movimientos = obtenerMovimientos();
+    const movimientos = movimientosQueCuentan(obtenerMovimientos());
     const { ingresos } = totales(movimientosDeMeses(seleccion));
     const porGrupo = gastoPorGrupo(movimientos, seleccion);
     const grupos = obtenerGrupos().filter(g => (porGrupo[g.id] || 0) > 0.005);
@@ -953,9 +982,10 @@ function filasGruposDeCuentas(movimientos) {
 // --- PINTAR TODO ---
 
 export function renderizarResumen() {
-    // Si cambia el mes (o el ciclo) mientras la app está abierta, no se puede quedar elegido uno futuro
+    // Si cambia el mes (o el ciclo) mientras la app está abierta, no se puede quedar elegido uno más allá de lo previsto
     const actual = periodoActual();
-    seleccion = seleccion.filter(m => m <= actual && existePeriodo(m));
+    const maximo = periodoMaximo();
+    seleccion = seleccion.filter(m => m <= maximo && existePeriodo(m));
     if (!seleccion.length) seleccion = [actual];
     rangosSeleccion = seleccion.map(rangoPeriodo);
     pintarCabecera();
@@ -970,6 +1000,8 @@ export function renderizarResumen() {
     if (!modalAportaciones.classList.contains('oculto')) pintarHistorial();
     // Lo que no se ve: tocar el patrimonio abre su evolución
     if (cuentas.length && !$('seccion-resumen').classList.contains('oculto')) avisarPista('patrimonio', 1500);
+    // Lo previsto no cuenta en los saldos: se explica la primera vez que se mira un periodo futuro
+    if (seleccion.some(esPeriodoFuturo) && !$('seccion-resumen').classList.contains('oculto')) avisarPista('previsto', 1500);
 }
 
 // --- ELIMINAR CUENTAS Y OBJETIVOS (con deshacer) ---

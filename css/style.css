@@ -4760,3 +4760,21 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .mf-panel-seccion { margin: 18px 4px 6px; color: var(--texto-secundario); font-size: 13px; font-weight: 700; }
 #ap-detalle, #objetivo-cuenta-ayuda { margin-top: 8px; }
 #ap-detalle:empty { display: none; }
+/* Periodos futuros: lo previsto (previsiones.js), en un tono más claro y con la etiqueta "Previsto" */
+.etiqueta-previsto {
+    display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; vertical-align: 2px;
+    background: var(--r-acento-claro); color: var(--r-texto); font-size: 11.5px; font-weight: 800; letter-spacing: 0.01em;
+}
+.pildora-previsto { background: transparent; color: var(--r-texto-2); border: 1px dashed var(--r-texto-3); font-weight: 700; }
+.g-prevista .mov-fila, .mov-previsto .mov-fila { border: 1.5px dashed var(--r-linea); }
+.g-prevista .mov-fila { cursor: default; }
+.g-prevista .g-mov-texto b, .mov-previsto .g-mov-texto b,
+.g-prevista .g-mov-importe, .mov-previsto .g-mov-importe { color: var(--r-texto-2); font-weight: 700; }
+.g-prevista .g-mov-icono, .mov-previsto .g-mov-icono { opacity: 0.55; }
+.r-rejilla-meses button.previsto:not(.activo) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--r-linea); color: var(--r-texto-2); }
+.r-rejilla-meses button.previsto.actual:not(.activo) { box-shadow: inset 0 0 0 2px var(--r-acento-claro); }
+#seccion-gastos .cal-previsto { outline: 1.5px dashed var(--r-texto-3); outline-offset: -3px; }
+.g-barra-col.previsto .g-barra { opacity: 0.25; }
+.g-barra-col.previsto.ultimo .g-barra { opacity: 0.55; }
+.g-sobra-prevista, .r-ahorro-previsto .r-ahorro-cifra { border-style: dashed; }
+.r-ahorro-previsto .r-ahorro-cifra { color: var(--r-texto-2); }

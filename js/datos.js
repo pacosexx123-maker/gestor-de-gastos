@@ -104,8 +104,11 @@ export const valeParaTipo = (c, tipo) => (tipo === 'inversion' ? usosCuenta(c).i
 export function ahorradoObjetivo(o, movimientos = leerDato('movimientos')) {
     if (!o) return 0;
     let total = parseFloat(o.ahorrado) || 0;
+    const d = new Date();
+    const hoy = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    // Un gasto con fecha futura aún no ha salido del objetivo (como en el saldo de la cuenta)
     (Array.isArray(movimientos) ? movimientos : []).forEach(m => {
-        if (m && m.objetivoId === o.id && m.tipo === 'gasto') total -= parseFloat(m.cantidad) || 0;
+        if (m && m.objetivoId === o.id && m.tipo === 'gasto' && (m.fecha || '') <= hoy) total -= parseFloat(m.cantidad) || 0;
     });
     return Math.round(total * 100) / 100;
 }

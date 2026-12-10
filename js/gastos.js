@@ -2,37 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=88';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=89';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=88';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=88';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=88';
-import { iniciarReglas } from './reglas.js?v=88';
-import { chipsDesdeSelect } from './selectores.js?v=88';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=88';
-import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=88';
-import { iconoCategoria } from './iconos-categoria.js?v=88';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=88';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=88';
+} from './utils.js?v=89';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=89';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=89';
+import { iniciarReglas } from './reglas.js?v=89';
+import { chipsDesdeSelect } from './selectores.js?v=89';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=89';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=89';
+import { iconoCategoria } from './iconos-categoria.js?v=89';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=89';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=89';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo, gastoPorGrupoDeCadaPeriodo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadaPorId, obtenerCombinadas, fijarOrdenTarjetas,
     gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=88';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=88';
-import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=88';
-import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=88';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=88';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=88';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=88';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=88';
+} from './grupos.js?v=89';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=89';
+import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=89';
+import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=89';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=89';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=89';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=89';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=89';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=88';
+} from './periodos.js?v=89';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -47,6 +47,8 @@ const COLORES_APARTADO = [
     ['var(--hogar)', 'var(--hogar-suave)'], ['var(--inversion)', 'var(--inversion-suave)'],
     ['var(--activos)', 'var(--activos-suave)'], ['var(--ultima)', 'var(--ultima-suave)']
 ];
+
+import { periodoMaximo, esPeriodoFuturo, esPrevisto, movimientosQueCuentan, previstosDe } from './previsiones.js?v=89';
 
 const $ = id => document.getElementById(id);
 const inputMes = $('selector-mes-activo');
@@ -194,7 +196,8 @@ function textoPeriodo() {
 
 function elegirMesesGastos(meses) {
     const actual = periodoActual();
-    mesesVista = [...new Set(meses)].filter(m => m <= actual && existePeriodo(m)).sort();
+    const maximo = periodoMaximo(); // hasta 12 periodos previstos
+    mesesVista = [...new Set(meses)].filter(m => m <= maximo && existePeriodo(m)).sort();
     if (!mesesVista.length) mesesVista = [actual];
     inputMes.value = mesesVista[mesesVista.length - 1];
     panelMeses.abierto = false;
@@ -204,7 +207,7 @@ function elegirMesesGastos(meses) {
 
 function pintarPeriodo() {
     const { nombre, rango } = textoPeriodo();
-    tituloMes.textContent = nombre;
+    tituloMes.innerHTML = escaparHTML(nombre) + htmlEtiquetaPrevisto(mesesVista);
     const rangoTitulo = $('g-periodo-rango');
     rangoTitulo.textContent = rango;
     rangoTitulo.classList.toggle('oculto', !rango);
@@ -212,7 +215,7 @@ function pintarPeriodo() {
     const uno = mesesVista.length === 1;
     const palabra = palabraPeriodo();
     $('g-mes-anterior').disabled = !uno;
-    $('g-mes-siguiente').disabled = !uno || mesesVista[0] >= periodoActual();
+    $('g-mes-siguiente').disabled = !uno || mesesVista[0] >= periodoMaximo();
     $('g-mes-anterior').setAttribute('aria-label', `${palabra === 'ciclo' ? 'Ciclo' : 'Mes'} anterior`);
     $('g-mes-siguiente').setAttribute('aria-label', `${palabra === 'ciclo' ? 'Ciclo' : 'Mes'} siguiente`);
     $('g-mes-anterior').title = $('g-mes-anterior').getAttribute('aria-label');
@@ -224,8 +227,16 @@ function pintarPeriodo() {
 }
 
 // Rejilla de un año: un botón por mes (o por ciclo, con su rango debajo)
+// "Previsto" junto al nombre del periodo: todos futuros, o "Con previsto" si se mezclan con pasados
+export function htmlEtiquetaPrevisto(claves) {
+    const futuros = claves.filter(esPeriodoFuturo).length;
+    if (!futuros) return '';
+    return ` <span class="etiqueta-previsto">${futuros === claves.length ? 'Previsto' : 'Con previsto'}</span>`;
+}
+
 export function botonesPeriodosDelAnio(anio, marcados, { minusculas = false } = {}) {
     const actual = periodoActual();
+    const maximo = periodoMaximo();
     const nomina = esModoNomina();
     return MESES_CORTOS_MAY.map((nombre, i) => {
         const mes = `${anio}-${String(i + 1).padStart(2, '0')}`;
@@ -233,9 +244,10 @@ export function botonesPeriodosDelAnio(anio, marcados, { minusculas = false } = 
         const existe = !nomina || existePeriodo(mes);
         const rango = nomina && existe ? textoRango(mes, '–') : '';
         const etiqueta = minusculas ? nombre.toLowerCase() : nombre;
-        const descripcion = rango ? ` aria-label="${MESES_NOMBRE[i]} ${anio}, del ${rango.replace('–', ' al ')}"` : '';
-        return `<button type="button" data-mes="${mes}" class="${marcado ? 'activo' : ''}${mes === actual ? ' actual' : ''}${rango ? ' con-rango' : ''}"
-            aria-pressed="${marcado}"${descripcion} ${mes > actual || !existe ? 'disabled' : ''}>${etiqueta}${rango ? `<small>${rango}</small>` : ''}</button>`;
+        const previsto = mes > actual && mes <= maximo;
+        const descripcion = rango || previsto ? ` aria-label="${MESES_NOMBRE[i]} ${anio}${rango ? `, del ${rango.replace('–', ' al ')}` : ''}${previsto ? ', previsto' : ''}"` : '';
+        return `<button type="button" data-mes="${mes}" class="${marcado ? 'activo' : ''}${mes === actual ? ' actual' : ''}${rango ? ' con-rango' : ''}${previsto ? ' previsto' : ''}"
+            aria-pressed="${marcado}"${descripcion} ${mes > maximo || !existe ? 'disabled' : ''}>${etiqueta}${rango ? `<small>${rango}</small>` : ''}</button>`;
     }).join('');
 }
 
@@ -251,7 +263,7 @@ function pintarPanelMeses() {
         b.textContent = `${b.getAttribute('data-g-modo-meses') === 'uno' ? 'Un' : 'Varios'} ${nomina ? (b.getAttribute('data-g-modo-meses') === 'uno' ? 'ciclo' : 'ciclos') : (b.getAttribute('data-g-modo-meses') === 'uno' ? 'mes' : 'meses')}`;
     });
     $('g-anio-texto').textContent = panelMeses.anio;
-    $('g-anio-siguiente').disabled = String(panelMeses.anio) >= actual.substring(0, 4);
+    $('g-anio-siguiente').disabled = String(panelMeses.anio) >= periodoMaximo().substring(0, 4);
     $('g-rejilla-meses').classList.toggle('con-rangos', nomina);
     $('g-rejilla-meses').innerHTML = botonesPeriodosDelAnio(panelMeses.anio, marcados, { minusculas: true });
     const n = panelMeses.borrador.length;
@@ -283,7 +295,7 @@ function conectarPeriodo() {
     }));
     $('g-anio-anterior').addEventListener('click', () => { panelMeses.anio -= 1; pintarPanelMeses(); });
     $('g-anio-siguiente').addEventListener('click', () => {
-        if (String(panelMeses.anio) < periodoActual().substring(0, 4)) { panelMeses.anio += 1; pintarPanelMeses(); }
+        if (String(panelMeses.anio) < periodoMaximo().substring(0, 4)) { panelMeses.anio += 1; pintarPanelMeses(); }
     });
     $('g-rejilla-meses').addEventListener('click', e => {
         const boton = e.target.closest('[data-mes]');
@@ -299,26 +311,29 @@ function conectarPeriodo() {
 }
 
 const enPeriodo = m => mesesVista.includes(periodoDe(m));
+// Lo que cuenta en los cálculos (previsiones.js): lo apuntado hasta hoy y, en los periodos futuros, lo previsto
+let cuentan = movimientos;
+const todoFuturo = () => mesesVista.every(esPeriodoFuturo);
 
 // --- GRUPOS ---
 // La misma base que "En qué se ha ido" de Resumen: lo que sale de lo personal (gastos e inversiones,
 // sin apartados) frente a los ingresos personales del periodo.
 
-const ingresosDelPeriodo = () => sumar(movimientos.filter(m => esPersonal(m) && esIngreso(m) && enPeriodo(m)));
+const ingresosDelPeriodo = () => sumar(cuentan.filter(m => esPersonal(m) && esIngreso(m) && enPeriodo(m)));
 
 // Lo gastado menos lo devuelto de un apartado (como cuenta Resumen). Un apartado acumulado (Hogar, por defecto)
 // es un saldo: todo desde el primer movimiento hasta hoy, sea cual sea el periodo que se mire y tanto en mes
 // natural como en ciclos de nómina. Uno mensual, solo el periodo elegido.
 function gastoApartado(apartado) {
     const hoy = obtenerFechaHoy();
-    const lista = movimientos.filter(m => m.apartado === apartado.id &&
+    const lista = cuentan.filter(m => m.apartado === apartado.id &&
         (apartado.acumulado ? (m.fecha || '') <= hoy : enPeriodo(m)));
     return sumar(lista.filter(m => !esIngreso(m))) - sumar(lista.filter(esIngreso));
 }
 
 function renderizarGrupos() {
     const ingresos = ingresosDelPeriodo();
-    const porGrupo = gastoPorGrupo(movimientos, mesesVista, true); // también los grupos de cuentas independientes
+    const porGrupo = gastoPorGrupo(cuentan, mesesVista, true); // también los grupos de cuentas independientes
     const grupos = obtenerGrupos();
     const salidas = grupos.reduce((s, g) => s + (porGrupo[g.id] || 0), 0); // solo lo general
     const sobra = ingresos - salidas;
@@ -334,7 +349,7 @@ function renderizarGrupos() {
     // Pequeña: un cuadrado de la cuadrícula; ancha: las 2 columnas, con el importe más grande
     const tarjetaGrupo = (g, ancha) => {
         const gastado = porGrupo[g.id] || 0;
-        const limite = limiteDePeriodo(g, mesesVista, movimientos);
+        const limite = limiteDePeriodo(g, mesesVista, cuentan);
         const pasado = !!limite && gastado > limite + 0.005;
         const pie = textoLimite(gastado, limite, pasado);
         return `<div class="g-grupo${ancha ? ' g-ancha' : ''}${pasado ? ' pasado' : ''}" data-tarjeta="${escaparHTML(g.id)}">
@@ -350,7 +365,7 @@ function renderizarGrupos() {
     // Grupo de una cuenta independiente: lo gastado en el periodo y el saldo de la cuenta (que no depende del periodo)
     const tarjetaCuenta = (g, ancha) => {
         const gastado = porGrupo[g.id] || 0;
-        const limite = limiteDePeriodo(g, mesesVista, movimientos);
+        const limite = limiteDePeriodo(g, mesesVista, cuentan);
         const pasado = !!limite && gastado > limite + 0.005;
         const saldo = saldoDeCuenta(g.cuenta);
         const pie = textoLimite(gastado, limite, pasado);
@@ -366,15 +381,17 @@ function renderizarGrupos() {
     };
 
     // Grupos, combinadas y grupos de cuentas mezclados, en el orden y con el tamaño guardados
-    const contexto = { movimientos, meses: mesesVista, porGrupo, salidas };
+    const contexto = { movimientos: cuentan, meses: mesesVista, porGrupo, salidas };
     const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta, ancha }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta, ancha)
         : tipo === 'cuenta' ? tarjetaCuenta(tarjeta, ancha) : htmlCombinadaCuadro(tarjeta, contexto, ancha)).join('');
     const apartados = obtenerApartados();
     $('g-vista-grupos').innerHTML = `
-        <section class="g-tarjeta g-sobra">
-            <p class="g-sobra-de">${ingresos > 0 ? `De tus ${eurosCortos(ingresos)} de ingresos` : 'Sin ingresos en este periodo'}</p>
+        <section class="g-tarjeta g-sobra${todoFuturo() ? ' g-sobra-prevista' : ''}">
+            ${todoFuturo() ? `<p class="g-sobra-de">${ingresos > 0 ? `De ${eurosCortos(ingresos)} de ingresos previstos` : 'Sin ingresos previstos'}</p>
+            <p class="g-sobra-linea"><span>Previsión:</span> <b class="g-sobra-cifra${sobra < -0.005 ? ' negativa' : ''}" data-cifra="g:sobra" data-valor="${sobra}">${sobra < -0.005 ? '−' : ''}${eurosCortos(Math.abs(sobra))}</b></p>`
+            : `<p class="g-sobra-de">${ingresos > 0 ? `De tus ${eurosCortos(ingresos)} de ingresos` : 'Sin ingresos en este periodo'}</p>
             <p class="g-sobra-linea"><b class="g-sobra-cifra${sobra < -0.005 ? ' negativa' : ''}" data-cifra="g:sobra" data-valor="${sobra}">${eurosCortos(Math.abs(sobra))}</b>
-                <span>${sobra < -0.005 ? 'te faltan' : 'te sobran'}</span></p>
+                <span>${sobra < -0.005 ? 'te faltan' : 'te sobran'}</span></p>`}
             <div class="g-reparto" role="img" aria-label="${escaparHTML(descripcion || 'Sin gastos')}">
                 ${conGasto.map(g => `<i data-tramo="g:${escaparHTML(g.id)}" style="flex-grow:${porGrupo[g.id]};background:${g.color}"></i>`).join('')}
                 ${sobra > 0.005 ? `<i class="g-tramo-sobra" data-tramo="g:sobra" style="flex-grow:${sobra}"></i>` : ''}
@@ -568,7 +585,10 @@ function grupoVisible(m) {
 }
 
 // Un movimiento: tocarlo lo edita; deslizándolo a la izquierda aparecen Duplicar, Editar y Eliminar
+const ETIQUETA_PREVISTO = '<span class="pildora pildora-previsto">Previsto</span>';
+
 function filaMovimiento(m, indice) {
+    if (indice < 0) return filaPrevista(m);
     const grupo = grupoVisible(m);
     const categoria = m.categoria || 'Otros';
     const nombreCategoria = m.subcategoria ? `${categoria} › ${m.subcategoria}` : categoria;
@@ -578,7 +598,7 @@ function filaMovimiento(m, indice) {
         : escaparHTML([nombreCategoria !== grupo.nombre ? nombreCategoria : '', grupo.nombre].filter(Boolean).join(' · '));
     const ingreso = esIngreso(m);
     return `
-        <div class="mov" data-indice="${indice}" data-ancho-acciones="216">
+        <div class="mov${esPrevisto(m) ? ' mov-previsto' : ''}" data-indice="${indice}" data-ancho-acciones="216">
             <div class="mov-acciones g-mov-acciones">
                 <button type="button" class="mov-accion mov-accion-duplicar" data-accion="duplicar" data-indice="${indice}" tabindex="-1">${ICONO.duplicar}<span>Duplicar</span></button>
                 <button type="button" class="mov-accion mov-accion-editar" data-accion="editar" data-indice="${indice}" tabindex="-1">${ICONO.editar}<span>Editar</span></button>
@@ -588,11 +608,31 @@ function filaMovimiento(m, indice) {
                 <span class="g-mov-icono" style="--color-grupo:${grupo.color}" aria-hidden="true">${iconoCategoria(categoria)}</span>
                 <span class="mov-texto g-mov-texto">
                     <b>${escaparHTML(m.concepto || nombreCategoria)}</b>
-                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${linea}</span>${etiquetaLista(m)}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
+                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${linea}</span>${esPrevisto(m) ? ETIQUETA_PREVISTO : ''}${etiquetaLista(m)}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
                     ${m.nota ? `<small class="nota-movimiento">${escaparHTML(m.nota)}</small>` : ''}
                 </span>
                 <span class="mov-importe g-mov-importe${ingreso ? ' g-importe-ingreso' : ''}">${ingreso ? '+' : '−'}${formatoEuros(importe(m))}</span>
             </button>
+        </div>`;
+}
+
+// Un previsto generado (un recurrente que caerá o la nómina prevista): no se guarda ni se edita
+function filaPrevista(m) {
+    const grupo = grupoVisible(m);
+    const categoria = m.categoria || 'Otros';
+    const ingreso = esIngreso(m);
+    const linea = [categoria !== grupo.nombre ? categoria : '', grupo.nombre].filter(Boolean).join(' · ');
+    const cuando = m.nominaPrevista ? 'Se espera al empezar el ciclo' : 'Se apuntará solo ese día';
+    return `
+        <div class="g-prevista" role="group" aria-label="${escaparHTML(`${m.concepto || categoria}, previsto: ${ingreso ? '+' : '−'}${formatoEuros(importe(m))}. ${cuando}`)}">
+            <div class="mov-fila g-mov-fila">
+                <span class="g-mov-icono" style="--color-grupo:${grupo.color}" aria-hidden="true">${iconoCategoria(categoria)}</span>
+                <span class="mov-texto g-mov-texto">
+                    <b>${escaparHTML(m.concepto || categoria)}</b>
+                    <small><i class="g-punto" style="background:${grupo.color}" aria-hidden="true"></i><span>${escaparHTML(linea)}</span>${ETIQUETA_PREVISTO}${m.recurrenteId ? `<span class="pildora pildora-recurrente" title="Se repite cada mes">${ICONO.repetir}</span>` : ''}</small>
+                </span>
+                <span class="mov-importe g-mov-importe${ingreso ? ' g-importe-ingreso' : ''}">${ingreso ? '+' : '−'}${formatoEuros(importe(m))}</span>
+            </div>
         </div>`;
 }
 
@@ -788,6 +828,8 @@ function renderizarLista() {
     // Al buscar se mira en todos los meses: lo normal es querer encontrarlo esté donde esté
     const todos = $('filtro-mov-periodo').value === 'todos' || texto !== '';
     const base = movimientos.map((m, indice) => ({ m, indice })).filter(({ m }) => todos || enPeriodo(m));
+    // En los periodos futuros, también lo previsto que se genera (recurrentes y nómina prevista), sin índice
+    if (!todos) base.push(...previstosDe(movimientos, mesesVista).map((m, i) => ({ m, indice: -1 - i })));
     const filtrados = base.filter(({ m }) => pasaFiltros(m))
         .sort((a, b) => (b.m.fecha || '').localeCompare(a.m.fecha || '') || b.indice - a.indice);
     const n = base.length;
@@ -795,7 +837,8 @@ function renderizarLista() {
     // Con un filtro (categoría, grupo, apartado…), cuánto suma lo que se ve. Lo de las cuentas independientes no
     // suma con lo general: solo cuando se mira esa cuenta (su grupo o el filtro de cuenta)
     const deCuenta = (grupoPorId(grupoFiltro) || {}).cuenta || $('filtro-mov-cuenta').value;
-    const sumables = filtrados.filter(({ m }) => !esIndependiente(m) || m.cuentaId === deCuenta).map(({ m }) => m);
+    // Lo apuntado con fecha futura en un periodo que ya ha empezado aún no cuenta
+    const sumables = filtrados.filter(({ m }) => (!esIndependiente(m) || m.cuentaId === deCuenta) && (!esPrevisto(m) || esPeriodoFuturo(periodoDe(m)))).map(({ m }) => m);
     const gastado = sumar(sumables.filter(m => !esIngreso(m)));
     const ingresado = sumar(sumables.filter(esIngreso));
     const suma = [gastado > 0 ? `<b data-cifra="g:lista:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</b>` : '',
@@ -835,7 +878,7 @@ function diasDelPeriodo() {
 
 function renderizarCalendario() {
     const totales = {};
-    movimientos.forEach(m => {
+    cuentan.forEach(m => {
         if (esSalidaPersonal(m) && enPeriodo(m)) totales[m.fecha] = (totales[m.fecha] || 0) + importe(m);
     });
     const total = Object.values(totales).reduce((a, b) => a + b, 0);
@@ -862,9 +905,9 @@ function renderizarCalendario() {
             const gastado = totales[fecha] || 0;
             const futuro = fecha > hoy;
             const tono = gastado > 0 ? Math.max(1, Math.ceil((gastado / maximo) * TONOS_CALENDARIO)) : 0;
-            const clases = ['cal-dia', futuro && !gastado ? 'cal-futuro' : '', fecha === hoy ? 'cal-hoy' : '', fecha === diaElegido ? 'cal-elegido' : '', tono ? `cal-tono-${tono}` : ''].filter(Boolean).join(' ');
+            const clases = ['cal-dia', futuro && !gastado ? 'cal-futuro' : '', futuro && gastado ? 'cal-previsto' : '', fecha === hoy ? 'cal-hoy' : '', fecha === diaElegido ? 'cal-elegido' : '', tono ? `cal-tono-${tono}` : ''].filter(Boolean).join(' ');
             const texto = futuro && !gastado ? '' : gastado > 0 ? importeCorto(gastado) : '—';
-            const descripcion = `${fechaLarga(fecha)}: ${gastado > 0 ? formatoEuros(gastado) : futuro ? 'aún no ha llegado' : 'sin gasto'}`;
+            const descripcion = `${fechaLarga(fecha)}: ${gastado > 0 ? `${formatoEuros(gastado)}${futuro ? ' previsto' : ''}` : futuro ? 'aún no ha llegado' : 'sin gasto'}`;
             casillas.push(`<button type="button" class="${clases}" data-fecha="${fecha}" aria-label="${descripcion}" aria-pressed="${fecha === diaElegido}">
                 <span class="cal-num">${dia}${conMes ? `<small>${MESES_CORTOS_MAY[Number(fecha.substring(5, 7)) - 1].toLowerCase()}</small>` : ''}</span><span class="cal-importe">${texto}</span></button>`);
         }
@@ -878,7 +921,8 @@ function renderizarCalendario() {
 
     let detalle = '';
     if (diaElegido) {
-        const delDia = movimientos.map((m, indice) => ({ m, indice }))
+        const delDia = [...movimientos.map((m, indice) => ({ m, indice })),
+            ...previstosDe(movimientos, mesesVista).map((m, i) => ({ m, indice: -1 - i }))]
             .filter(({ m }) => esSalidaPersonal(m) && m.fecha === diaElegido)
             .sort((a, b) => b.indice - a.indice);
         detalle = `<section class="g-tarjeta g-cal-detalle" aria-live="polite">
@@ -946,7 +990,7 @@ function renderizarDoceMeses() {
     const fin = mesesVista[mesesVista.length - 1];
     const claves = [];
     for (let i = 11; i >= 0; i--) claves.push(periodoDesplazado(fin, -i));
-    const deCadaPeriodo = gastoPorGrupoDeCadaPeriodo(movimientos, claves);
+    const deCadaPeriodo = gastoPorGrupoDeCadaPeriodo(cuentan, claves);
     const meses = claves.map(mes => {
         const porGrupo = deCadaPeriodo[mes];
         return { mes, porGrupo, total: Object.values(porGrupo).reduce((a, b) => a + b, 0) };
@@ -969,7 +1013,7 @@ function renderizarDoceMeses() {
                 <i class="g-linea-media" style="bottom:${(media / maximo) * 100}%" aria-hidden="true"></i>
                 ${meses.map((m, i) => {
                     const ultimo = i === meses.length - 1;
-                    return `<div class="g-barra-col${ultimo ? ' ultimo' : ''}${elegidos.has(m.mes) ? ' elegido' : ''}">
+                    return `<div class="g-barra-col${ultimo ? ' ultimo' : ''}${elegidos.has(m.mes) ? ' elegido' : ''}${esPeriodoFuturo(m.mes) ? ' previsto' : ''}">
                         ${ultimo && m.total > 0 ? `<span class="g-barra-valor">${importeCorto(m.total)}</span>` : ''}
                         <div class="g-barra" style="height:${(m.total / maximo) * 100}%">
                             ${grupos.filter(g => m.porGrupo[g.id] > 0).reverse().map(g => `<i style="flex-grow:${m.porGrupo[g.id]};background:${g.color}"></i>`).join('')}
@@ -993,10 +1037,12 @@ function pintarVista() {
         b.setAttribute('aria-pressed', String(activo));
     });
     VISTAS.forEach(v => $(`g-vista-${v}`).classList.toggle('oculto', v !== vista));
+    cuentan = movimientosQueCuentan(movimientos);
     if (vista === 'grupos') renderizarGrupos();
     if (vista === 'lista') renderizarLista();
     if (vista === 'calendario') renderizarCalendario();
     if (vista === 'meses') renderizarDoceMeses();
+    if (mesesVista.some(esPeriodoFuturo) && !$('seccion-gastos').classList.contains('oculto')) avisarPista('previsto', 1500);
 }
 
 function elegirVista(nueva) {
@@ -1067,7 +1113,7 @@ export function abrirFormularioGasto(opciones = {}) {
 function trasCambiarMovimientos(mesVisible) {
     guardar();
     // Si lo guardado es de un periodo que no se está viendo, se pasa a ese periodo (su ciclo, según su fecha)
-    if (mesVisible && !mesesVista.includes(mesVisible) && mesVisible <= periodoActual()) elegirMesesGastos([mesVisible]); else renderizarGastos();
+    if (mesVisible && !mesesVista.includes(mesVisible) && mesVisible <= periodoMaximo()) elegirMesesGastos([mesVisible]); else renderizarGastos();
     ayudas.alCambiar();
 }
 
@@ -1568,7 +1614,7 @@ export function hojasExcelGastos(rango = null) {
 function cambiarMes(incremento) {
     if (mesesVista.length !== 1) return;
     const nuevo = periodoDesplazado(mesesVista[0], incremento);
-    if (nuevo <= periodoActual()) elegirMesesGastos([nuevo]);
+    if (nuevo <= periodoMaximo()) elegirMesesGastos([nuevo]);
 }
 
 // Al cambiar de mes natural a ciclos de nómina (o al revés, o el día de cobro): se salta al periodo equivalente.
@@ -1579,7 +1625,7 @@ export function equivalentesDePeriodos(claves, antes, rangosAntes) {
     return [...new Set(claves.map((clave, i) => {
         if (existePeriodo(clave)) return clave;
         return rangosAntes[i] ? periodoDeFecha(rangosAntes[i].inicio) : clave;
-    }))].filter(c => c <= actual).sort();
+    }))].filter(c => c <= periodoMaximo()).sort();
 }
 
 export function iniciarGastos(funcionesAyuda) {
