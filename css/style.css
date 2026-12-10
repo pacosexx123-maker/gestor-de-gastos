@@ -4804,9 +4804,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* =========================================================
    TARJETAS DE GASTOS > GRUPOS EN COLOR (iconos-grupo.js): degradado a 140° del color de la tarjeta (--g-desde,
-   --g-hasta, oscurecidos lo justo para el contraste AA del texto blanco) y el icono del grupo de fondo
+   --g-hasta: un 5 % más claro → oscurecido un 25 %, más oscuro solo si el texto blanco no llega a AA) y el icono del
+   grupo de fondo. Todo el texto en blanco al 100 %; al pasarse, la barra en coral
    ========================================================= */
-:root { --g-tinta: #ffffff; --g-tinta-2: rgb(255 255 255 / 0.85); --g-coral: #ffd2c4; --g-pista: rgb(255 255 255 / 0.28); }
+:root { --g-tinta: #ffffff; --g-tinta-2: #ffffff; --g-coral: #ffd2c4; --g-pista: rgb(255 255 255 / 0.28); }
 .g-grupos .g-grupo {
     isolation: isolate; overflow: hidden; color: var(--g-tinta);
     background: linear-gradient(140deg, var(--g-desde, #1d6a8a), var(--g-hasta, #12425a));
@@ -4819,21 +4820,20 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .g-grupos .g-grupo .g-grupo-pista, .g-grupos .g-grupo .comb-pista { background: var(--g-pista); }
 .g-grupos .g-grupo .g-grupo-pista i, .g-grupos .g-grupo .comb-relleno i { background: var(--g-tinta) !important; }
 .g-grupos .g-grupo.pasado .g-grupo-pista i, .g-grupos .g-grupo.pasado .comb-relleno i { background: var(--g-coral) !important; }
-.g-grupos .g-grupo.pasado .g-grupo-pie, .g-grupos .g-grupo.pasado .g-comb-estado, .g-grupos .g-grupo .g-grupo-saldo.negativo { color: var(--g-coral); }
+.g-grupos .g-grupo.pasado .g-grupo-pie, .g-grupos .g-grupo.pasado .g-comb-estado, .g-grupos .g-grupo .g-grupo-saldo.negativo { color: var(--g-tinta); }
 .g-grupos .g-grupo .g-cartera, .g-grupos .g-grupo .comb-icono { background: rgb(255 255 255 / 0.22); color: var(--g-tinta); }
 .g-grupos .g-grupo .comb-puntos i { box-shadow: 0 0 0 1.5px var(--g-tinta); }
 .g-grupos .g-grupo .g-tarjeta-mas { color: var(--g-tinta); }
 .g-grupos .g-grupo .g-tarjeta-mas:active { background: rgb(255 255 255 / 0.2); }
 .g-grupos .g-grupo .g-tarjeta-mas:focus-visible, .g-grupos .g-grupo .g-tarjeta-tocar:focus-visible { outline-color: var(--g-tinta); }
 .g-grupos .g-grupo .g-tarjeta-tocar:focus-visible { outline-offset: -3px; }
-/* Icono de fondo: abajo a la derecha, girado y cortado por el borde; detrás del texto. Hueco debajo del importe
-   (y de la barra) para que no los tape. */
+/* Icono de fondo: abajo a la derecha, a 6 px de los bordes, girado; detrás del texto. El tamaño (75 % de la altura
+   de la tarjeta, de 72 a 130 px, más pequeño si tapara el importe, la barra o el "⋯") lo pone ajustarIconosFondo. */
 .g-icono-fondo {
-    position: absolute; z-index: -1; right: -24px; bottom: -24px; width: 80px; height: 80px;
-    color: rgb(255 255 255 / 0.22); transform: rotate(-12deg); pointer-events: none;
+    position: absolute; z-index: -1; right: 6px; bottom: 6px; width: 72px; height: 72px;
+    color: rgb(255 255 255 / 0.2); transform: rotate(-12deg); pointer-events: none;
 }
 .g-icono-fondo svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.g-grupo.g-ancha .g-icono-fondo { width: 110px; height: 110px; right: -34px; bottom: -34px; }
 .g-grupos .g-grupo::after { content: ''; flex: none; height: 30px; }
 .g-grupos .g-grupo:has(.g-grupo-pista, .comb-pista)::after { height: 0; margin-top: -8px; }
 .g-grupos .g-grupo:not(.g-ancha) .g-grupo-pie { min-height: 30px; }

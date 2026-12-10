@@ -138,13 +138,14 @@ MEDIR = """(() => {
   const res = [];
   document.querySelectorAll('.g-sobra, [data-tarjeta="apartado-hogar"]').forEach(t => {
     const desde = hex(t.style.getPropertyValue('--g-desde').trim()), hasta = hex(t.style.getPropertyValue('--g-hasta').trim());
-    const icono = mezcla(mezcla(desde, hasta, 0.6), [255,255,255], 0.22);
     const nombre = t.dataset.tarjeta || 'principal';
-    res.push([nombre, 'degradado', getComputedStyle(t).backgroundImage.includes('linear-gradient') ? 99 : 0]);
+    res.push([nombre, 'degradado', getComputedStyle(t).backgroundImage.includes('linear-gradient') ? 99 : 0, 1]);
     t.querySelectorAll('.g-sobra-de, .g-sobra-cifra, .g-sobra-linea span, .g-grupo-nombre > span, .g-grupo-importe, .g-grupo-saldo, .g-grupo-pie').forEach(e => {
       if (!e.textContent.trim() || !e.getClientRects().length) return;
       const c = rgb(getComputedStyle(e).color);
-      res.push([nombre, e.className, +Math.min(...[desde, hasta, icono].map(f => ratio(sobre(c, f), f))).toFixed(2)]);
+      // sobre el degradado sin el icono; el texto grande (22 px o más, en negrita) con 3:1, el resto con 4,5:1
+      const grande = parseFloat(getComputedStyle(e).fontSize) >= 22 && +getComputedStyle(e).fontWeight >= 700;
+      res.push([nombre, e.className, +Math.min(...[desde, hasta].map(f => ratio(sobre(c, f), f))).toFixed(2), grande ? 3 : 4.5]);
     });
   });
   return res; })()"""
@@ -155,10 +156,10 @@ for paleta in ['salvia', 'indigo', 'terracota', 'oceano', 'lavanda', 'grafito']:
             js("(() => { const a = JSON.parse(localStorage.getItem('apartados')); a[0].limite = 100; localStorage.setItem('apartados', JSON.stringify(a)); })()")
             recargar(); wait(500)
             filas = js(MEDIR)
-            malas = [f for f in filas if f[2] < 4.5]
+            malas = [f for f in filas if f[2] < f[3]]
             n = len(OK)
             OK.append(not malas and len(filas) >= 8)
-            log(f"  {'PASA' if OK[-1] else 'FALLA'} [{paleta}/{tema}{'/te faltan' if negativo else ''}] {len(filas)} textos, mínimo {min(f[2] for f in filas) if filas else '-'} {malas[:3]}")
+            log(f"  {'PASA' if OK[-1] else 'FALLA'} [{paleta}/{tema}{'/te faltan' if negativo else ''}] {len(filas)} textos, mínimo (textos pequeños) {min(f[2] for f in filas if f[3] == 4.5) if filas else '-'} {malas[:3]}")
 
 errores_js = [e for e in errores if 'favicon' not in e]
 check('sin errores de JavaScript', not errores_js, errores_js[:3])

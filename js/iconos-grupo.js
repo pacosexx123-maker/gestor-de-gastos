@@ -57,25 +57,23 @@ export function contraste(a, b) {
     return (l1 + 0.05) / (l2 + 0.05);
 }
 
-// El peor contraste de los textos de la tarjeta (blanco, blanco al 85 % y coral) sobre un fondo
-const peorContraste = fondo => Math.min(contraste(BLANCO, fondo), contraste(mezclar(fondo, BLANCO, 0.85), fondo), contraste(CORAL, fondo));
+// Contraste del texto blanco sobre un fondo (todos los textos de la tarjeta son blancos al 100 %; el coral solo en la
+// cifra grande de la tarjeta principal, que es texto grande y le basta 3:1)
+const MINIMO = 4.55; // 4,5:1 (nombre y textos pequeños) con un poco de margen por el redondeo
+const llega = fondo => contraste(BLANCO, fondo) >= MINIMO && contraste(CORAL, fondo) >= 3.05;
 
 const cache = new Map();
-// { desde, hasta }: el degradado a 140° (el color oscurecido un 4 % y un 38 %). Si con un color claro algún texto no
-// llega a 4,5:1 (sobre lo más claro del degradado y donde el icono de fondo, blanco al 22 %, lo aclara), se oscurece
-// todo lo justo hasta que llega.
+// { desde, hasta }: el degradado a 140°, del color un 5 % más claro (o tal cual) al color oscurecido un 25 %. Se mide
+// sobre lo más claro del degradado (donde empieza, arriba a la izquierda, donde está el nombre) y sin el icono de
+// fondo. Solo si así no llega a 4,5:1 se oscurece el color, lo justo.
 export function degradadoTarjeta(color) {
     const hex = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toLowerCase() : '#1d6a8a';
     if (cache.has(hex)) return cache.get(hex);
-    const base = aRgb(hex);
-    let extra = 0, desde, hasta;
-    for (; extra <= 0.9; extra += 0.01) {
-        desde = oscurecer(base, Math.min(0.96, 0.04 + extra));
-        hasta = oscurecer(base, Math.min(0.96, 0.38 + extra));
-        const bajoIcono = mezclar(mezclar(desde, hasta, 0.6), BLANCO, 0.22);
-        if (peorContraste(desde) >= 4.6 && peorContraste(bajoIcono) >= 4.6) break;
-    }
-    const resultado = { desde: aHex(desde), hasta: aHex(hasta) };
+    let base = aRgb(hex);
+    for (let k = 0.01; !llega(base) && k <= 0.96; k += 0.01) base = oscurecer(aRgb(hex), k); // solo si no llega
+    const claro = mezclar(base, BLANCO, 0.05);
+    const desde = llega(claro) ? claro : base;
+    const resultado = { desde: aHex(desde), hasta: aHex(oscurecer(base, 0.25)) };
     cache.set(hex, resultado);
     return resultado;
 }
@@ -96,4 +94,53 @@ export function colorDeVariable(variable) {
 export function estiloTarjeta(color) {
     const { desde, hasta } = degradadoTarjeta(color);
     return `--g-desde:${desde};--g-hasta:${hasta}`;
+}
+
+// --- TAMAÑO DEL ICONO DE FONDO ---
+// Abajo a la derecha, a 6 px de los bordes (CSS), con un 75 % de la altura de la tarjeta (de 72 a 130 px; en las
+// anchas, también por la altura). Si así tapara el importe, la barra o el "⋯", baja (como mucho un 20 % fuera del
+// borde) y, si no basta, se hace más pequeño (el texto no se mueve). Se recalcula cuando cambia el tamaño de una tarjeta (al verse, al girar el móvil, al cargar la letra…).
+const MARGEN_ICONO = 6;
+const corta = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+function ajustarIcono(t) {
+    const icono = t.querySelector(':scope > .g-icono-fondo'), trazo = icono && icono.querySelector('path');
+    const alto = t.clientHeight;
+    if (!trazo || !alto) return;
+    const s0 = Math.round(Math.min(130, Math.max(72, alto * 0.75)));
+    icono.style.width = icono.style.height = s0 + 'px';
+    icono.style.bottom = '';
+    const tr = t.getBoundingClientRect(), r = trazo.getBoundingClientRect();
+    // Lo que pinta el icono crece desde su esquina de abajo a la derecha (fija): para un tamaño s, se escala desde ahí
+    const ax = tr.right - MARGEN_ICONO, ay = tr.bottom - MARGEN_ICONO;
+    const con = s => ({ left: ax - (ax - r.left) * s / s0, right: ax - (ax - r.right) * s / s0,
+        top: ay - (ay - r.top) * s / s0, bottom: ay - (ay - r.bottom) * s / s0 });
+    const piezas = [];
+    const imp = t.querySelector('.g-grupo-importe');
+    if (imp) { const rango = document.createRange(); rango.selectNodeContents(imp); piezas.push(rango.getBoundingClientRect()); }
+    t.querySelectorAll('.g-grupo-pista, .comb-pista, .g-tarjeta-mas').forEach(e => piezas.push(e.getBoundingClientRect()));
+    const holgura = 2;
+    const visibles = piezas.filter(p => p.width && p.height).map(p => ({ left: p.left - holgura, right: p.right + holgura, top: p.top - holgura, bottom: p.bottom + holgura }));
+    // Si choca, primero baja (hasta que un 20 % quede fuera del borde de abajo) y, si aún choca, se hace más pequeño
+    const dentro = c => Math.max(0, Math.min(c.right, tr.right) - Math.max(c.left, tr.left)) *
+        Math.max(0, Math.min(c.bottom, tr.bottom) - Math.max(c.top, tr.top)) / ((c.right - c.left) * (c.bottom - c.top));
+    const bajar = (c, d) => ({ left: c.left, right: c.right, top: c.top + d, bottom: c.bottom + d });
+    for (let s = s0; s >= 24; s--) {
+        for (let d = 0; d <= s * 0.4; d++) {
+            const c = bajar(con(s), d);
+            if (d && dentro(c) < 0.8) break;
+            if (visibles.some(p => corta(c, p))) continue;
+            icono.style.width = icono.style.height = s + 'px';
+            icono.style.bottom = (MARGEN_ICONO - d) + 'px';
+            return;
+        }
+    }
+    icono.style.width = icono.style.height = '24px';
+}
+let observador = null;
+export function ajustarIconosFondo(contenedor) {
+    if (observador) observador.disconnect();
+    const tarjetas = [...contenedor.querySelectorAll('.g-grupo')].filter(t => t.querySelector(':scope > .g-icono-fondo'));
+    if (typeof ResizeObserver === 'undefined') { tarjetas.forEach(ajustarIcono); return; }
+    observador = new ResizeObserver(entradas => entradas.forEach(e => ajustarIcono(e.target)));
+    tarjetas.forEach(t => observador.observe(t));
 }

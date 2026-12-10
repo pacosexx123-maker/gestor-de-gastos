@@ -1,7 +1,9 @@
 # Gastos > Grupos: tarjetas de color (degradado e icono de fondo, iconos-grupo.js).
 #  1. Contraste AA de los textos de las tarjetas en las 6 paletas, en claro y en oscuro, también con un grupo de color
-#     muy claro (sobre lo más claro del degradado, lo más oscuro y donde el icono de fondo lo aclara).
-#  2. El icono de fondo no tapa el importe, la barra ni el botón "⋯" (pequeñas, anchas, con y sin límite).
+#     muy claro (sobre lo más claro y lo más oscuro del degradado, sin el icono): 4,5:1 el nombre y los textos
+#     pequeños, 3:1 el importe (texto grande). Degradado: el color un 5 % más claro (o tal cual) → oscurecido un 25 %.
+#  2. El icono de fondo (75 % de la altura, de 72 a 130 px, abajo a la derecha) se ve al menos en un 75 % y no tapa el
+#     importe, la barra ni el botón "⋯" (pequeñas, anchas, altas, con y sin límite, vacías).
 #  3. Elegir un icono en Editar grupo (toques reales) y que se guarde; un grupo nuevo empieza con "otros".
 # Uso: MOTOR=webkit python movil_pw.py 390 844 esc_tarjetas_color.py   (y MOTOR=chromium; también 360 640)
 import json, datetime
@@ -54,13 +56,13 @@ MEDIR = """(() => {
   document.querySelectorAll('#g-vista-grupos .g-grupos .g-grupo').forEach(t => {
     const cs = getComputedStyle(t);
     const desde = hex(t.style.getPropertyValue('--g-desde').trim()), hasta = hex(t.style.getPropertyValue('--g-hasta').trim());
-    const icono = mezcla(mezcla(desde, hasta, 0.6), [255,255,255], 0.22);
-    res.push([t.dataset.tarjeta, 'degradado', cs.backgroundImage.includes('linear-gradient') ? 99 : 0]);
+    res.push([t.dataset.tarjeta, 'degradado', cs.backgroundImage.includes('linear-gradient') ? 99 : 0, 1]);
     t.querySelectorAll('.g-grupo-nombre > span:last-child, .g-grupo-importe, .g-grupo-pie, .g-grupo-saldo, .g-comb-formula, .g-comb-desglose, .g-comb-estado').forEach(e => {
       if (!e.textContent.trim() || !e.getClientRects().length) return;
       const c = rgb(getComputedStyle(e).color);
-      const peor = Math.min(...[desde, hasta, icono].map(f => ratio(sobre(c, f), f)));
-      res.push([t.dataset.tarjeta, e.className, +peor.toFixed(2)]);
+      const peor = Math.min(...[desde, hasta].map(f => ratio(sobre(c, f), f)));
+      const grande = parseFloat(getComputedStyle(e).fontSize) >= 22 && +getComputedStyle(e).fontWeight >= 700;
+      res.push([t.dataset.tarjeta, e.className, +peor.toFixed(2), grande ? 3 : 4.5]);
     });
   });
   return res; })()"""
@@ -76,8 +78,12 @@ TAPA = """(() => {
     if (!p) { res.push([t.dataset.tarjeta, 'sin icono', false]); return; }
     const r = p.getBoundingClientRect();
     const ic = { left: Math.max(r.left, tr.left), top: Math.max(r.top, tr.top), right: Math.min(r.right, tr.right), bottom: Math.min(r.bottom, tr.bottom) };
-    const visible = ic.right > ic.left + 10 && ic.bottom > ic.top + 10;
-    res.push([t.dataset.tarjeta, 'se ve el icono (' + Math.round(ic.right - ic.left) + 'x' + Math.round(ic.bottom - ic.top) + ')', visible]);
+    const dentro = Math.max(0, ic.right - ic.left) * Math.max(0, ic.bottom - ic.top) / (r.width * r.height);
+    const lado = t.querySelector('.g-icono-fondo').offsetWidth, alto = t.clientHeight;
+    res.push([t.dataset.tarjeta, 'se ve el icono en un ' + Math.round(dentro * 100) + ' % (' + lado + ' px, tarjeta de ' + alto + ' px)', dentro >= 0.75]);
+    res.push([t.dataset.tarjeta, 'tamaño ' + lado + ' <= 75 % de ' + alto + ' (máx. 130)', lado <= Math.min(130, Math.max(72, Math.round(alto * 0.75)))]);
+    const ancho = t.querySelector('.g-icono-fondo').getBoundingClientRect();
+    res.push([t.dataset.tarjeta, 'abajo a la derecha', Math.abs(getComputedStyle(t.querySelector('.g-icono-fondo')).right.replace('px','') - 6) < 0.5 && +getComputedStyle(t.querySelector('.g-icono-fondo')).bottom.replace('px','') <= 6.5]);
     const imp = t.querySelector('.g-grupo-importe'); const rango = document.createRange(); rango.selectNodeContents(imp);
     const piezas = [['importe', rango.getBoundingClientRect()], ['botón', t.querySelector('.g-tarjeta-mas').getBoundingClientRect()]];
     const barra = t.querySelector('.g-grupo-pista, .comb-pista'); if (barra) piezas.push(['barra', barra.getBoundingClientRect()]);
@@ -97,10 +103,11 @@ for paleta in paletas:
         preparar(paleta, tema)
         n0 = len(OK); minimo = 99
         filas = js(MEDIR)
-        for tarjeta, que, r in filas:
-            check(f'[{paleta}/{tema}] {tarjeta} {que}', r >= 4.5, r); minimo = min(minimo, r)
+        for tarjeta, que, r, umbral in filas:
+            check(f'[{paleta}/{tema}] {tarjeta} {que}', r >= umbral, f'{r} (mín. {umbral})')
+            if umbral == 4.5: minimo = min(minimo, r)
         check(f'[{paleta}/{tema}] hay tarjetas medidas', len(filas) > 20, len(filas))
-        log(f"  {'PASA' if all(OK[n0:]) else 'FALLA'} [{paleta}/{tema}] {len(filas)} textos, contraste mínimo {minimo}")
+        log(f"  {'PASA' if all(OK[n0:]) else 'FALLA'} [{paleta}/{tema}] {len(filas)} textos, contraste mínimo de los textos pequeños {minimo}")
         if tema == 'oscuro':
             fondo = js("getComputedStyle(document.body).backgroundColor")
             log(f'    fondo de la página en oscuro: {fondo}')
@@ -112,7 +119,9 @@ for tarjeta, que, bien in js(TAPA):
     check(f'{tarjeta}: {que}', bien)
 check('el grupo muy claro lleva su icono (mascota)', js("document.querySelector('[data-tarjeta=\"claro\"] .g-icono-fondo path').getAttribute('d').startsWith('M12 13c')"))
 check('Fijos: casa por defecto', js("document.querySelector('[data-tarjeta=\"fijos\"] .g-icono-fondo path').getAttribute('d')") == 'M3 11l9-7 9 7v9H3zM9 20v-6h6v6')
-check('icono 80 px en pequeñas y 110 px en anchas', js("[document.querySelector('[data-tarjeta=\"dia\"] .g-icono-fondo').offsetWidth, document.querySelector('[data-tarjeta=\"fijos\"] .g-icono-fondo').offsetWidth]") == [80, 110])
+tam = js("[...document.querySelectorAll('#g-vista-grupos .g-grupo')].map(t => [t.dataset.tarjeta, t.clientHeight, t.querySelector('.g-icono-fondo').offsetWidth])")
+log('  tamaños (tarjeta, alto, icono):', tam)
+check('los iconos que no chocan con nada tienen el 75 % de la altura (72-130 px)', any(l == min(130, max(72, round(h * 0.75))) for _, h, l in tam), tam)
 log(f"  {'PASA' if all(OK[n0:]) else 'FALLA'} icono sin tapar nada ({len(OK) - n0} comprobaciones)")
 
 log('== 3. Elegir icono en Editar grupo y que se guarde')

@@ -14,11 +14,11 @@
 // periodo elegido. Cada mes se guarda una foto del total ('patrimonioMensual': { 'AAAA-MM': total }, la última
 // vista de ese mes, que queda como la del último día); los meses sin foto se reconstruyen con los movimientos.
 
-import { leerDato, guardarDato, ahorradoObjetivo } from './datos.js?v=93';
-import { formatoNumero, modoDiscreto, IMPORTE_OCULTO, escaparHTML, obtenerFechaHoy, calcularPosiciones, claveActivo } from './utils.js?v=93';
-import { obtenerInversiones, obtenerHistoricoValor } from './inversiones.js?v=93';
-import { obtenerCarteras, carteraDeActivo } from './carteras.js?v=93';
-import { valorActual, fechaValoracion } from './valoraciones.js?v=93';
+import { leerDato, guardarDato, ahorradoObjetivo } from './datos.js?v=94';
+import { formatoNumero, modoDiscreto, IMPORTE_OCULTO, escaparHTML, obtenerFechaHoy, calcularPosiciones, claveActivo } from './utils.js?v=94';
+import { obtenerInversiones, obtenerHistoricoValor } from './inversiones.js?v=94';
+import { obtenerCarteras, carteraDeActivo } from './carteras.js?v=94';
+import { valorActual, fechaValoracion } from './valoraciones.js?v=94';
 
 export const COLORES_CUENTA = [
     { color: '#1f4e99', nombre: 'Azul' }, { color: '#2f7d5b', nombre: 'Verde' }, { color: '#5b3fa3', nombre: 'Morado' },
