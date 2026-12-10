@@ -5063,3 +5063,36 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .inv-meses li.actual .inv-mes-punto { border-color: var(--r-acento); border-style: dashed; }
 .inv-meses small { font-size: 10.5px; font-weight: 700; color: var(--r-texto-2); }
 .inv-ultima { margin: 12px 0 0; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--r-texto-2); font-variant-numeric: tabular-nums; }
+
+/* Nombre del activo en el formulario de la operación: flecha que abre la lista de mis activos (inversiones.js) */
+.campo-activo { position: relative; }
+.campo-activo input { padding-right: 48px; }
+.campo-activo-flecha {
+    position: absolute; top: 50%; right: 1px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--texto-secundario); cursor: pointer;
+}
+.campo-activo-flecha:hover { background: none; }
+.campo-activo-flecha svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.campo-activo-flecha[aria-expanded="true"] svg { transform: rotate(180deg); }
+.campo-activo-flecha:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.lista-activos-form {
+    margin-top: 6px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--borde-fuerte); border-radius: 20px; background: var(--superficie); box-shadow: var(--sombra-sm);
+}
+.lista-activos-grupo { padding: 8px 10px 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: var(--texto-secundario); }
+.lista-activos-opcion {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 14px;
+    background: none; color: var(--texto-principal); font: inherit; text-align: left; cursor: pointer;
+}
+.lista-activos-opcion:hover, .lista-activos-opcion:focus-visible { background: var(--superficie-2); }
+.lista-activos-opcion .inv-fila-color { width: 26px; height: 26px; border-radius: 8px; }
+.lista-activos-texto { display: flex; flex-direction: column; min-width: 0; }
+.lista-activos-texto b { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.lista-activos-texto b.sin-nombre { font-style: italic; color: var(--texto-secundario); }
+.lista-activos-crear { color: var(--acento); }
+.lista-activos-crear b { color: var(--texto-principal); }
+.lista-activos-mas {
+    flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px;
+    background: var(--superficie-2); color: var(--texto-principal); font-size: 18px; font-weight: 800;
+}
+.activo-destino { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--texto-secundario); }

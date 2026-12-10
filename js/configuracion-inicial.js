@@ -5,13 +5,13 @@
 // Usa lo mismo que el resto de la app: la ventana de "Añadir cuenta" del Resumen, los ajustes del periodo, el
 // límite de los grupos y la paleta y el tema de Ajustes > Apariencia.
 
-import { todasLasCuentas, saldoDeCuenta } from './cuentas-independientes.js?v=96';
-import { abrirCuentaNueva } from './resumen.js?v=96';
-import { cambiarAjustesPeriodo, modoCiclo, diaCobro } from './periodos.js?v=96';
-import { obtenerGrupos, categoriasDeGrupo, fijarLimiteGrupo, ID_INVERSION } from './grupos.js?v=96';
-import { PALETAS, paletaActual, cambiarPaleta, temaGuardado, cambiarTema } from './ajustes.js?v=96';
-import { escaparHTML, formatoEuros, leerImporte } from './utils.js?v=96';
-import { leerDato } from './datos.js?v=96';
+import { todasLasCuentas, saldoDeCuenta } from './cuentas-independientes.js?v=97';
+import { abrirCuentaNueva } from './resumen.js?v=97';
+import { cambiarAjustesPeriodo, modoCiclo, diaCobro } from './periodos.js?v=97';
+import { obtenerGrupos, categoriasDeGrupo, fijarLimiteGrupo, ID_INVERSION } from './grupos.js?v=97';
+import { PALETAS, paletaActual, cambiarPaleta, temaGuardado, cambiarTema } from './ajustes.js?v=97';
+import { escaparHTML, formatoEuros, leerImporte } from './utils.js?v=97';
+import { leerDato } from './datos.js?v=97';
 
 const $ = id => document.getElementById(id);
 const pantalla = $('pantalla-configuracion');

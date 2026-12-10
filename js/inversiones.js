@@ -3,25 +3,25 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES, avisarPista
-} from './utils.js?v=96';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=96';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera, obtenerCarteras, ponerActivoEnCartera, cambiarClaveEnCarteras } from './carteras.js?v=96';
-import { pintarTarjetaPrincipal, pintarReparto, pintarEvolucion, pintarAportaciones, pintarColores, textoCambio, atributoColor } from './inversiones-vista.js?v=96';
+} from './utils.js?v=97';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=97';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera, obtenerCarteras, ponerActivoEnCartera, cambiarClaveEnCarteras } from './carteras.js?v=97';
+import { pintarTarjetaPrincipal, pintarReparto, pintarEvolucion, pintarAportaciones, pintarColores, textoCambio, atributoColor } from './inversiones-vista.js?v=97';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual, cambiarClaveValoracion,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=96';
-import { leerDato, guardarDato } from './datos.js?v=96';
-import { crearRecurrente, obtenerRecurrentes, actualizarRecurrente } from './recurrentes.js?v=96';
-import { COLORES_GRUPO } from './grupos.js?v=96';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=96';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=96';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=96';
+} from './valoraciones.js?v=97';
+import { leerDato, guardarDato } from './datos.js?v=97';
+import { crearRecurrente, obtenerRecurrentes, actualizarRecurrente } from './recurrentes.js?v=97';
+import { COLORES_GRUPO } from './grupos.js?v=97';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=97';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=97';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=97';
 import {
     movimientoVinculado, prepararVinculo, quitarVinculo, sincronizarDesdeOperacion, cuentas as cuentasVinculo, cuentaPorId as cuentaVinculoPorId, cuentaPrincipal, totalOperacion
-} from './vinculos-inversion.js?v=96';
-import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=96';
-import { cuentaDeOperacion } from './patrimonio.js?v=96';
+} from './vinculos-inversion.js?v=97';
+import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=97';
+import { cuentaDeOperacion } from './patrimonio.js?v=97';
 
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
 const SERIES_DISPONIBLES = 8;
@@ -39,7 +39,6 @@ const pintarFecha = atajosFecha(inputFecha, document.getElementById('atajos-fech
 const displayTotalFormulario = document.getElementById('inv-total-formulario');
 const listaInversionesTabla = document.getElementById('lista-inversiones');
 const listaActivos = document.getElementById('lista-activos');
-const datalistNombres = document.getElementById('lista-nombres-activos');
 const datalistIsin = document.getElementById('lista-isin-activos');
 const inputComision = document.getElementById('inv-comision');
 const inputImporteFinal = document.getElementById('inv-importe-final');
@@ -215,6 +214,8 @@ function recalcularImportes(origen) {
 
 export function abrirFormularioInversion(opciones = {}) {
     formularioInversion.reset();
+    cerrarListaNombre();
+    mostrarDestino('');
     const indice = opciones.indice !== undefined ? opciones.indice : null;
     indiceEditando = indice;
     ultimoEditado = 'comision';
@@ -289,7 +290,7 @@ export function renderizarInversiones() {
     renderizarDistribucion(resumen, totalInvertido, grupos);
 
     // Sugerencias de nombres e ISIN en el formulario
-    datalistNombres.innerHTML = resumen.map(a => `<option value="${escaparHTML(a.nombre)}"></option>`).join('');
+    prepararActivosFormulario(resumen, grupos);
     datalistIsin.innerHTML = resumen.filter(a => a.isin).map(a => `<option value="${escaparHTML(a.isin)}">${escaparHTML(a.nombre)}</option>`).join('');
 
     renderizarOperaciones();
@@ -463,6 +464,124 @@ function irAActivo(clave) {
     void fila.offsetWidth;
     fila.classList.add('destacada');
     setTimeout(() => fila.classList.remove('destacada'), 1800);
+}
+
+// --- DESPLEGABLE DE MIS ACTIVOS EN EL NOMBRE (formulario de la operación) ---
+// La flecha del campo abre la lista de los activos que se tienen, por cartera, con su color, nombre e ISIN. Al
+// escribir se filtra; al elegir uno se rellenan nombre, ISIN, tipo y cuenta (y la operación se suma a ese activo,
+// también en su cartera). Es una lista de la app, dentro de la ventana (no la del navegador), y se ajusta a lo que
+// queda visible encima del teclado.
+
+const listaNombre = document.getElementById('inv-nombre-lista');
+const botonListaNombre = document.getElementById('btn-lista-activos');
+const destinoActivo = document.getElementById('inv-activo-destino');
+let activosFormulario = []; // [{ clave, nombre, isin, cartera, color }] de los activos abiertos
+
+function prepararActivosFormulario(resumen, grupos) {
+    const colores = {};
+    grupos.forEach(g => {
+        if (!g.esCartera) colores[g.clave] = g.color;
+        else g.hijos.forEach(h => { colores[h.clave] = h.colorPropio || g.color; });
+    });
+    activosFormulario = resumen.map(a => {
+        const cartera = carteraDeActivo(a.clave);
+        const sinNombre = !a.nombre || a.nombre === a.isin;
+        return { clave: a.clave, nombre: sinNombre ? '' : a.nombre, isin: a.isin || '', cartera: cartera ? cartera.nombre : '', color: colores[a.clave] };
+    }).sort((a, b) => (!a.cartera - !b.cartera) || a.cartera.localeCompare(b.cartera) || (a.nombre || a.isin).localeCompare(b.nombre || b.isin)); // «Sin cartera» al final
+}
+
+const listaAbierta = () => !listaNombre.classList.contains('oculto');
+
+function cerrarListaNombre() {
+    listaNombre.classList.add('oculto');
+    inputNombre.setAttribute('aria-expanded', 'false');
+    botonListaNombre.setAttribute('aria-expanded', 'false');
+}
+
+function abrirListaNombre(filtrar) {
+    const texto = filtrar ? inputNombre.value.trim() : '';
+    const buscado = texto.toLowerCase();
+    const visibles = activosFormulario.filter(a => !buscado || a.nombre.toLowerCase().includes(buscado) || a.isin.toLowerCase().includes(buscado));
+    const exacto = activosFormulario.some(a => a.nombre.toLowerCase() === buscado || a.isin.toLowerCase() === buscado);
+    if (!visibles.length && (!texto || exacto)) { cerrarListaNombre(); return; }
+    const hayCarteras = activosFormulario.some(a => a.cartera);
+    let grupo = null, html = '';
+    visibles.forEach(a => {
+        if (hayCarteras && a.cartera !== grupo) {
+            grupo = a.cartera;
+            html += `<div class="lista-activos-grupo" role="presentation">${escaparHTML(a.cartera || 'Sin cartera')}</div>`;
+        }
+        html += `<button type="button" class="lista-activos-opcion" role="option" aria-selected="false" data-clave="${escaparHTML(a.clave)}">
+            <span class="inv-fila-color" ${atributoColor(a.color)} aria-hidden="true"></span>
+            <span class="lista-activos-texto"><b class="${a.nombre ? '' : 'sin-nombre'}">${escaparHTML(a.nombre || 'Sin nombre')}</b>${a.isin ? `<small class="texto-isin">${escaparHTML(a.isin)}</small>` : ''}</span>
+        </button>`;
+    });
+    if (texto && !exacto) html += `<button type="button" class="lista-activos-opcion lista-activos-crear" role="option" aria-selected="false" data-crear="1">
+            <span class="lista-activos-mas" aria-hidden="true">+</span><span class="lista-activos-texto"><b>Crear «${escaparHTML(texto)}» como activo nuevo</b></span>
+        </button>`;
+    listaNombre.innerHTML = html;
+    pintarColores(listaNombre);
+    listaNombre.classList.remove('oculto');
+    inputNombre.setAttribute('aria-expanded', 'true');
+    botonListaNombre.setAttribute('aria-expanded', 'true');
+    ajustarListaNombre();
+}
+
+// Que la lista quepa en lo que se ve (con el teclado abierto, encima de él)
+function ajustarListaNombre() {
+    if (!listaAbierta()) return;
+    const vv = window.visualViewport;
+    const alto = vv ? vv.height + vv.offsetTop : window.innerHeight;
+    const campo = inputNombre.getBoundingClientRect();
+    if (campo.bottom + 160 > alto) inputNombre.scrollIntoView({ block: 'start' });
+    const debajo = alto - inputNombre.getBoundingClientRect().bottom - 16;
+    listaNombre.style.maxHeight = `${Math.max(150, Math.min(320, debajo))}px`;
+}
+
+function mostrarDestino(texto) {
+    destinoActivo.textContent = texto || '';
+    destinoActivo.classList.toggle('oculto', !texto);
+}
+
+function elegirActivoDeLista(clave) {
+    const ops = inversiones.filter(op => claveActivo(op) === clave);
+    const ultima = ordenarPorFecha(ops).reverse()[0];
+    if (!ultima) return;
+    const activo = activosFormulario.find(a => a.clave === clave) || {};
+    inputNombre.value = ultima.nombre || ultima.isin || '';
+    inputIsin.value = ultima.isin || '';
+    selectTipo.value = ultima.tipo || 'Fondo';
+    pintarTipoInversion();
+    const cuenta = cuentaDeActivo(clave);
+    if (cuenta) { elegirCuenta(selectCuenta, cuenta); cuentaTocada = true; }
+    cerrarListaNombre();
+    mostrarDestino(`Se suma a este activo${activo.cartera ? ` · cartera ${activo.cartera}` : ''}`);
+}
+
+function crearActivoDeLista() {
+    // Es otro activo: el ISIN que se hubiera rellenado de uno existente no vale
+    if (buscarActivo({ isin: inputIsin.value })) inputIsin.value = '';
+    cerrarListaNombre();
+    mostrarDestino('Activo nuevo');
+}
+
+function iniciarListaNombre() {
+    botonListaNombre.addEventListener('click', () => { if (listaAbierta()) cerrarListaNombre(); else abrirListaNombre(false); });
+    inputNombre.addEventListener('input', () => {
+        mostrarDestino('');
+        if (inputNombre.value.trim()) abrirListaNombre(true); else cerrarListaNombre();
+    });
+    inputNombre.addEventListener('keydown', e => { if (e.key === 'Escape' && listaAbierta()) { e.stopPropagation(); cerrarListaNombre(); } });
+    listaNombre.addEventListener('click', e => {
+        const op = e.target.closest('.lista-activos-opcion');
+        if (!op) return;
+        if (op.hasAttribute('data-crear')) crearActivoDeLista(); else elegirActivoDeLista(op.getAttribute('data-clave'));
+    });
+    // Tocar fuera del campo y de la lista la cierra
+    document.addEventListener('pointerdown', e => {
+        if (listaAbierta() && !e.target.closest('.campo-activo, #inv-nombre-lista')) cerrarListaNombre();
+    });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustarListaNombre);
 }
 
 // --- FICHA DE UN ACTIVO ---
@@ -1406,5 +1525,6 @@ export function iniciarInversiones(funcionesAyuda) {
     modalInversion.addEventListener('click', (e) => { if (e.target === modalInversion) cerrarFormularioInversion(); });
 
     iniciarFichaActivo();
+    iniciarListaNombre();
     renderizarInversiones();
 }

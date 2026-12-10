@@ -224,7 +224,9 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-aportaciones-tarjeta',
                 titulo: 'Aportaciones', texto: 'Un círculo por mes del último año, relleno si aportaste, y cuántos meses llevas seguidos.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#btn-abrir-formulario',
-                titulo: 'Compras e importaciones', texto: 'Con + apuntas una compra (con su cuenta) o importas las órdenes del bróker, eligiendo a qué cuenta van. Las importadas se pueden vincular al dinero pendiente.' }
+                titulo: 'Compras e importaciones', texto: 'Con + apuntas una compra (con su cuenta) o importas las órdenes del bróker, eligiendo a qué cuenta van. Las importadas se pueden vincular al dinero pendiente.' },
+            { antes: h => { h.seccion('inversiones'); h.ventana('modal-inversion', '#btn-abrir-formulario'); }, el: '.campo-activo',
+                titulo: 'Tus fondos', texto: 'La flecha del nombre abre tus activos, por cartera. Elige uno y la compra se suma a él con su ISIN y su cuenta; escribe otro nombre para crear uno nuevo.' }
         ]
     },
     {

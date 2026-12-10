@@ -7,9 +7,9 @@
 // Los colores de la tarjeta y los bloques salen de degradadoTarjeta (las mismas reglas de contraste que las
 // tarjetas de Gastos), contando además con el círculo decorativo: el texto blanco llega a 4,5:1 también encima de él.
 
-import { formatoEuros, formatoNumero, escaparHTML, modoDiscreto, IMPORTE_OCULTO, sumarMeses, diasDelMes } from './utils.js?v=96';
-import { degradadoTarjeta, colorDeVariable, contraste } from './iconos-grupo.js?v=96';
-import { rentabilidad, formatoRentabilidad, claseRentabilidad } from './valoraciones.js?v=96';
+import { formatoEuros, formatoNumero, escaparHTML, modoDiscreto, IMPORTE_OCULTO, sumarMeses, diasDelMes } from './utils.js?v=97';
+import { degradadoTarjeta, colorDeVariable, contraste } from './iconos-grupo.js?v=97';
+import { rentabilidad, formatoRentabilidad, claseRentabilidad } from './valoraciones.js?v=97';
 
 const $ = id => document.getElementById(id);
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

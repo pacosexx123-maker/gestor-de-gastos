@@ -5,13 +5,13 @@
 // (Hogar) tiene Editar (nombre, icono y límite), Límite y Tamaño; no se elimina desde aquí.
 // Tocar la tarjeta lleva a la Lista.
 
-import { leerImporte } from './utils.js?v=96';
-import { esModoNomina } from './periodos.js?v=96';
+import { leerImporte } from './utils.js?v=97';
+import { esModoNomina } from './periodos.js?v=97';
 import {
     grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos,
     tamanoTarjeta, fijarTamanoTarjeta, tarjetaApartado, fijarLimiteApartado
-} from './grupos.js?v=96';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=96';
+} from './grupos.js?v=97';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=97';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);

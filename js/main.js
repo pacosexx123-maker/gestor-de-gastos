@@ -1,49 +1,49 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=96';
-import { CLAVES_APP, clavesParaCopia, versionDatos } from './datos.js?v=96';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=96';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=96';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=96';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=97';
+import { CLAVES_APP, clavesParaCopia, versionDatos } from './datos.js?v=97';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=97';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=97';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=97';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=96';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=96';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=96';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=96';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=96';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=96';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=96';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=96';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=96';
+} from './inversiones.js?v=97';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=97';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=97';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=97';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=97';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=97';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=97';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=97';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=97';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=96';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=96';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=96';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=96';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta, quitarTarjetaCuenta } from './resumen.js?v=96';
-import { iniciarBloqueo } from './bloqueo.js?v=96';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=96';
-import { iniciarBienvenida } from './bienvenida.js?v=96';
-import { iniciarConfiguracionInicial, abrirConfiguracionInicial, appConDatos } from './configuracion-inicial.js?v=96';
-import { iniciarGuia } from './guia.js?v=96';
-import { iniciarCalendario } from './calendario.js?v=96';
-import { iniciarTecladoMovil } from './teclado-movil.js?v=96';
-import { iniciarIphone } from './iphone.js?v=96';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=96';
-import { iniciarCombinadas } from './combinadas.js?v=96';
-import { iniciarTarjetasGastos } from './tarjetas-gastos.js?v=96';
-import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=96';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=96';
-import { obtenerCategorias } from './configuracion.js?v=96';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=96';
-import { recargarAjustesPeriodo } from './periodos.js?v=96';
-import { iniciarVinculos } from './vinculos-inversion.js?v=96';
+} from './gastos.js?v=97';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=97';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=97';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=97';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta, quitarTarjetaCuenta } from './resumen.js?v=97';
+import { iniciarBloqueo } from './bloqueo.js?v=97';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=97';
+import { iniciarBienvenida } from './bienvenida.js?v=97';
+import { iniciarConfiguracionInicial, abrirConfiguracionInicial, appConDatos } from './configuracion-inicial.js?v=97';
+import { iniciarGuia } from './guia.js?v=97';
+import { iniciarCalendario } from './calendario.js?v=97';
+import { iniciarTecladoMovil } from './teclado-movil.js?v=97';
+import { iniciarIphone } from './iphone.js?v=97';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=97';
+import { iniciarCombinadas } from './combinadas.js?v=97';
+import { iniciarTarjetasGastos } from './tarjetas-gastos.js?v=97';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=97';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=97';
+import { obtenerCategorias } from './configuracion.js?v=97';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=97';
+import { recargarAjustesPeriodo } from './periodos.js?v=97';
+import { iniciarVinculos } from './vinculos-inversion.js?v=97';
 
 // --- AVISOS (con opción de deshacer) ---
 

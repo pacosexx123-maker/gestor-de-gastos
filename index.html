@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=96"></script>
+    <script src="js/guia-ejemplo.js?v=97"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=96">
-    <link rel="manifest" href="manifest.json?v=96">
+    <link rel="stylesheet" href="css/style.css?v=97">
+    <link rel="manifest" href="manifest.json?v=97">
 </head>
 <body>
 
@@ -1491,8 +1491,14 @@
                 </div>
                 <div class="grupo-input">
                     <label for="inv-nombre">Fondo / acción</label>
-                    <input type="text" id="inv-nombre" list="lista-nombres-activos" placeholder="Ej. Vanguard Global Stock Index" autocomplete="off" required>
-                    <datalist id="lista-nombres-activos"></datalist>
+                    <div class="campo-activo">
+                        <input type="text" id="inv-nombre" placeholder="Ej. Vanguard Global Stock Index" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="inv-nombre-lista">
+                        <button type="button" id="btn-lista-activos" class="campo-activo-flecha" aria-label="Elegir uno de mis activos" aria-expanded="false" aria-controls="inv-nombre-lista">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                    </div>
+                    <div id="inv-nombre-lista" class="lista-activos-form oculto" role="listbox" aria-label="Mis activos"></div>
+                    <small id="inv-activo-destino" class="activo-destino oculto"></small>
                 </div>
                 <div class="grupo-input">
                     <label>Tipo</label>
@@ -2293,6 +2299,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=96"></script>
+    <script type="module" src="js/main.js?v=97"></script>
 </body>
 </html>
