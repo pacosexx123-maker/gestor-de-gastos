@@ -4754,3 +4754,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .cuenta-tipo { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--superficie); color: var(--texto-principal); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .cuenta-tipo.activo { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); }
 .cartera-cuenta-bloque { margin-bottom: 14px; }
+
+/* Objetivos dentro de una cuenta (resumen.js) y pagar un gasto con un objetivo (formulario-movimiento.js) */
+.r-objetivo-cuenta { display: block; margin-top: 2px; color: var(--r-texto-2); font-size: 12px; font-weight: 600; }
+.mf-panel-seccion { margin: 18px 4px 6px; color: var(--texto-secundario); font-size: 13px; font-weight: 700; }
+#ap-detalle, #objetivo-cuenta-ayuda { margin-top: 8px; }
+#ap-detalle:empty { display: none; }

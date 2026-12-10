@@ -13,11 +13,11 @@
 // periodo elegido. Cada mes se guarda una foto del total ('patrimonioMensual': { 'AAAA-MM': total }, la última
 // vista de ese mes, que queda como la del último día); los meses sin foto se reconstruyen con los movimientos.
 
-import { leerDato, guardarDato } from './datos.js?v=87';
-import { formatoNumero, modoDiscreto, IMPORTE_OCULTO, escaparHTML, obtenerFechaHoy, calcularPosiciones } from './utils.js?v=87';
-import { obtenerInversiones, obtenerHistoricoValor } from './inversiones.js?v=87';
-import { obtenerCarteras, carteraDeActivo } from './carteras.js?v=87';
-import { valorActual, fechaValoracion } from './valoraciones.js?v=87';
+import { leerDato, guardarDato, ahorradoObjetivo } from './datos.js?v=88';
+import { formatoNumero, modoDiscreto, IMPORTE_OCULTO, escaparHTML, obtenerFechaHoy, calcularPosiciones } from './utils.js?v=88';
+import { obtenerInversiones, obtenerHistoricoValor } from './inversiones.js?v=88';
+import { obtenerCarteras, carteraDeActivo } from './carteras.js?v=88';
+import { valorActual, fechaValoracion } from './valoraciones.js?v=88';
 
 export const COLORES_CUENTA = [
     { color: '#1f4e99', nombre: 'Azul' }, { color: '#2f7d5b', nombre: 'Verde' }, { color: '#5b3fa3', nombre: 'Morado' },
@@ -38,7 +38,7 @@ const ICONOS_TIPO = {
 export const iconoTipo = tipo => ICONOS_TIPO[tipo] || ICONOS_TIPO.corriente;
 export const nombreTipo = tipo => (TIPOS_CUENTA.find(t => t.id === tipo) || TIPOS_CUENTA[0]).nombre;
 
-// cuentas(), saldoActual(cuenta), saldoEnFecha(cuenta, 'AAAA-MM-DD'), objetivos(),
+// cuentas(), movimientos(), saldoActual(cuenta), saldoEnFecha(cuenta, 'AAAA-MM-DD'), objetivos(),
 // ahorradoEnFecha(objetivo, 'AAAA-MM-DD') (vienen de resumen.js, que es quien los calcula)
 let fuentes = null;
 export function registrarPatrimonio(funciones) {
@@ -173,7 +173,7 @@ export function datosCuenta(c, inversiones = inversionesPorCuenta()) {
     const inv = inversiones.get(c.id) || null;
     const invertido = inv ? inv.valor : 0;
     const objetivos = objetivosDe(c.id);
-    const enObjetivos = objetivos.reduce((s, o) => s + Math.max(0, numero(o.ahorrado)), 0);
+    const enObjetivos = objetivos.reduce((s, o) => s + Math.max(0, ahorradoObjetivo(o, fuentes.movimientos())), 0);
     return {
         cuenta: c, tipo: tipoCuenta(c), color: colorCuenta(c), incluida: enPatrimonio(c),
         efectivo, invertido, total: redondear(efectivo + invertido), filasInversion: inv ? inv.filas : [],
@@ -186,10 +186,10 @@ export function datosPatrimonio() {
     const cuentas = fuentes.cuentas().map(c => datosCuenta(c, inversiones));
     const filas = cuentas.filter(d => d.incluida);
     const sueltas = inversiones.get('') || null; // inversiones sin ninguna cuenta de inversión
-    const sinCuenta = objetivosSinCuenta().filter(o => numero(o.ahorrado) > 0.005);
+    const sinCuenta = objetivosSinCuenta().filter(o => ahorradoObjetivo(o, fuentes.movimientos()) > 0.005);
     const extra = [];
     if (sueltas && sueltas.valor > 0.005) extra.push({ id: 'inversiones', nombre: 'Inversiones', total: redondear(sueltas.valor), sub: sueltas.filas });
-    if (sinCuenta.length) extra.push({ id: 'objetivos', nombre: 'Objetivos', total: redondear(sinCuenta.reduce((s, o) => s + numero(o.ahorrado), 0)), sub: sinCuenta.map(o => ({ nombre: o.nombre, valor: numero(o.ahorrado), objetivo: true })) });
+    if (sinCuenta.length) extra.push({ id: 'objetivos', nombre: 'Objetivos', total: redondear(sinCuenta.reduce((s, o) => s + ahorradoObjetivo(o, fuentes.movimientos()), 0)), sub: sinCuenta.map(o => ({ nombre: o.nombre, valor: ahorradoObjetivo(o, fuentes.movimientos()), objetivo: true })) });
     const total = redondear(filas.reduce((s, d) => s + d.total, 0) + extra.reduce((s, x) => s + x.total, 0));
     return { total, filas, extra, excluidas: cuentas.filter(d => !d.incluida), fechaPrecio: fechaUltimoPrecio(), cuentas, hayInversiones: inversiones.size > 0 };
 }
@@ -244,7 +244,7 @@ function totalDeMes(mes, fotos = leerFotos()) {
 function primerMes() {
     let primero = mesDe(obtenerFechaHoy());
     const mirar = f => { if (f && /^\d{4}-\d{2}/.test(f) && f.substring(0, 7) < primero) primero = f.substring(0, 7); };
-    (leerDato('movimientos') || []).forEach(m => mirar(m && m.fecha));
+    fuentes.movimientos().forEach(m => mirar(m && m.fecha));
     obtenerInversiones().forEach(i => mirar(i && i.fecha));
     fuentes.cuentas().forEach(c => mirar(c.fechaSaldoInicial));
     Object.keys(leerFotos()).forEach(mirar);
@@ -349,7 +349,7 @@ export function htmlPatrimonio() {
             sub.push(subfila('Efectivo', d.efectivo));
         } else if (d.objetivos.length) {
             sub.push(subfila('Disponible', d.disponible));
-            d.objetivos.forEach(o => sub.push(subfila(o.nombre, numero(o.ahorrado), true)));
+            d.objetivos.forEach(o => sub.push(subfila(o.nombre, ahorradoObjetivo(o, fuentes.movimientos()), true)));
         }
         return `<li class="pat-fila"><span class="pat-punto" style="background: ${d.color}"></span><span class="pat-nombre">${escaparHTML(d.cuenta.nombre)}</span><span class="pat-importe">${euros(d.total)}</span><span class="pat-pct">${porcentaje(Math.max(0, d.total), suma)}</span></li>${sub.length ? `<ul class="pat-subs">${sub.join('')}</ul>` : ''}`;
     });

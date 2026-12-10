@@ -15,14 +15,14 @@
 // Lo visto (tutoriales y pistas) se guarda en 'tutorialesVistos' y 'pistasVistas'; 'mostrarPistas' = '0' las
 // apaga. Son preferencias: viajan en la copia de seguridad (CLAVES_APP en datos.js).
 
-import { CLAVES_APP, leerDato } from './datos.js?v=87';
-import { periodoActual, rangoPeriodo } from './periodos.js?v=87';
-import { obtenerMovimientos } from './gastos.js?v=87';
-import { obtenerDatosGrupos } from './grupos.js?v=87';
-import { obtenerInversiones } from './inversiones.js?v=87';
-import { obtenerDatosDivididos } from './divididos.js?v=87';
-import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=87';
-import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=87';
+import { CLAVES_APP, leerDato } from './datos.js?v=88';
+import { periodoActual, rangoPeriodo } from './periodos.js?v=88';
+import { obtenerMovimientos } from './gastos.js?v=88';
+import { obtenerDatosGrupos } from './grupos.js?v=88';
+import { obtenerInversiones } from './inversiones.js?v=88';
+import { obtenerDatosDivididos } from './divididos.js?v=88';
+import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=88';
+import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=88';
 
 const $ = id => document.getElementById(id);
 const SECCIONES = ['resumen', 'gastos', 'inversiones', 'archivos', 'ajustes'];
@@ -377,6 +377,7 @@ const PISTAS = {
     combinada: { texto: 'Tu combinada ya está en Gastos: desde su menú (⋯) puedes ponerla ancha. También sale en el Resumen.', tutorial: 'combinadas' },
     tarjetas: { texto: 'Mantén pulsada una tarjeta y arrástrala para moverla. Si no la mueves, sale su menú: límite, tamaño…', tutorial: 'grupos' },
     dividir: { texto: 'Lo que te deben sale en el Resumen, en «Te deben». Apunta cada pago cuando te lo devuelvan.', tutorial: 'dividir' },
+    objetivo: { texto: 'Tu objetivo está dentro de su cuenta. Para pagar algo con él, elige el objetivo al poner la cuenta del gasto.', tutorial: 'objetivos' },
     patrimonio: { texto: 'Toca el patrimonio para ver cómo ha cambiado mes a mes.', tutorial: 'patrimonio' },
     pendiente: { texto: 'Toca el aviso para decir en qué has invertido ese dinero. Lo importado del bróker también se puede vincular.', tutorial: 'inversiones' }
 };

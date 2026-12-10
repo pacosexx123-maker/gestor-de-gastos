@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=87"></script>
+    <script src="js/guia-ejemplo.js?v=88"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=87">
-    <link rel="manifest" href="manifest.json?v=87">
+    <link rel="stylesheet" href="css/style.css?v=88">
+    <link rel="manifest" href="manifest.json?v=88">
 </head>
 <body>
 
@@ -1848,6 +1848,11 @@
                     <label for="objetivo-nombre">Nombre</label>
                     <input type="text" id="objetivo-nombre" placeholder="Ej. Fondo de emergencia" required>
                 </div>
+                <div class="cuenta-aspecto" id="objetivo-cuenta-bloque">
+                    <span class="grupo-etiqueta" id="etiqueta-objetivo-cuenta">Cuenta donde se guarda</span>
+                    <div id="objetivo-cuenta" class="cuenta-tipos" role="group" aria-labelledby="etiqueta-objetivo-cuenta"></div>
+                    <p id="objetivo-cuenta-ayuda" class="texto-ayuda texto-ayuda-form">Es una hucha dentro de la cuenta: su dinero sigue en el saldo de la cuenta, apartado.</p>
+                </div>
                 <div class="dos-columnas">
                     <div class="grupo-input">
                         <label for="objetivo-meta">Meta (€)</label>
@@ -1862,7 +1867,8 @@
                     <label for="objetivo-fecha">Fecha límite <em class="opcional">(opcional)</em></label>
                     <input type="date" id="objetivo-fecha">
                 </div>
-                <p class="texto-ayuda">Actualiza "Ya ahorrado" cuando apartes dinero; si pones fecha límite, verás cuánto necesitas ahorrar al mes.</p>
+                <p class="texto-ayuda">"Ya ahorrado" es lo que ya tienes apartado en esa cuenta. Luego, aporta o retira desde el objetivo.</p>
+                <p id="objetivo-aviso" class="mf-aviso-saldo oculto" aria-live="polite"></p>
                 <button type="submit" class="btn-guardar">Guardar objetivo</button>
             </form>
         </div>
@@ -1889,6 +1895,7 @@
                 <div class="grupo-input">
                     <label for="ap-cuenta" id="ap-etiqueta-cuenta">Desde</label>
                     <select id="ap-cuenta"></select>
+                    <p id="ap-detalle" class="texto-ayuda texto-ayuda-form"></p>
                 </div>
                 <div class="grupo-input">
                     <label for="ap-fecha">Fecha</label>
@@ -1903,6 +1910,7 @@
                     <div class="r-barra"><span id="ap-previa-barra"></span></div>
                 </div>
                 <p id="ap-error" class="texto-error oculto"></p>
+                <p id="ap-aviso" class="mf-aviso-saldo oculto" aria-live="polite"></p>
                 <button type="submit" id="ap-guardar" class="btn-guardar r-btn-principal">Aportar</button>
                 <div class="r-hoja-enlaces">
                     <button type="button" id="ap-cambiar-tipo" class="r-enlace">Retirar dinero de este objetivo</button>
@@ -2220,6 +2228,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=87"></script>
+    <script type="module" src="js/main.js?v=88"></script>
 </body>
 </html>

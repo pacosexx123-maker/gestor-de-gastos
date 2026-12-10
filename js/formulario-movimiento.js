@@ -7,26 +7,28 @@
 // Una inversión es una salida del mes (resta de su cuenta como un gasto) que queda pendiente en Inversiones:
 //   { tipo: 'inversion', id, cantidad, concepto, categoria: 'Inversión', cuentaId?, fecha, nota?, recurrenteId? }
 // Un gasto dividido (divididos.js) se guarda con TU parte en cantidad y divididoId, el registro con el total y el reparto.
+// Un gasto pagado con un objetivo lleva objetivoId y la cuenta del objetivo: sale de esa cuenta y de lo que hay en el
+// objetivo (ahorradoObjetivo en datos.js); cuenta como gasto como cualquier otro.
 // cuentaId (opcional) es la cuenta de Resumen de la que sale o a la que llega el dinero: desde la fecha del
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { abrirCalendario } from './calendario.js?v=87';
-import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=87';
-import { cerrarTecladoMovil } from './teclado-movil.js?v=87';
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=87';
-import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=87';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=87';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=87';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=87';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=87';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=87';
-import { iconoCategoria } from './iconos-categoria.js?v=87';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=87';
+import { abrirCalendario } from './calendario.js?v=88';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=88';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=88';
+import { leerDato, nuevoId, valeParaTipo, ahorradoObjetivo } from './datos.js?v=88';
+import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=88';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=88';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=88';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=88';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=88';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=88';
+import { iconoCategoria } from './iconos-categoria.js?v=88';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=88';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=87';
+} from './divididos.js?v=88';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -56,10 +58,10 @@ let paraTocado = false;
 
 function estadoVacio() {
     // division: null o { personas, nombres } (gasto dividido); pagos: los ya marcados del gasto que se edita
-    return { tipo: 'gasto', importe: '', concepto: '', categoria: '', subcategoria: '', apartado: '', cuentaId: cuentaPorDefecto(), fecha: obtenerFechaHoy(), nota: '', repetir: false, notaAbierta: false, division: null, pagos: [] };
+    return { tipo: 'gasto', importe: '', concepto: '', categoria: '', subcategoria: '', apartado: '', cuentaId: cuentaPorDefecto(), objetivoId: '', fecha: obtenerFechaHoy(), nota: '', repetir: false, notaAbierta: false, division: null, pagos: [] };
 }
 
-const instantaneaDe = e => JSON.stringify([e.tipo, e.importe, e.concepto, e.categoria, e.subcategoria, e.apartado, e.cuentaId, e.fecha, e.nota, e.repetir, e.division]);
+const instantaneaDe = e => JSON.stringify([e.tipo, e.importe, e.concepto, e.categoria, e.subcategoria, e.apartado, e.cuentaId, e.objetivoId, e.fecha, e.nota, e.repetir, e.division]);
 // El gasto se divide solo si es de tipo Gasto
 const divisionActiva = () => (estado.tipo === 'gasto' && estado.division ? estado.division : null);
 const reparto = () => repartir(importeNumero(), divisionActiva().personas);
@@ -74,6 +76,15 @@ function cuentas() {
 // Cuentas que salen para cada tipo: Gasto, Ingreso y dividir usan las de "Gastos e ingresos";
 // Inversión, las de "Inversiones" (cada cuenta elige en Resumen dónde aparece)
 const cuentasDeTipo = tipo => cuentas().filter(c => valeParaTipo(c, tipo));
+
+// Objetivos con los que se puede pagar un gasto (los que están en una cuenta)
+function objetivos() {
+    const lista = leerDato('objetivos');
+    const ids = new Set(cuentas().map(c => c.id));
+    return (Array.isArray(lista) ? lista : []).filter(o => o && o.id && ids.has(o.cuentaId));
+}
+// El objetivo elegido, si el gasto se paga con él
+const objetivoElegido = () => (estado.tipo === 'gasto' && estado.objetivoId ? objetivos().find(o => o.id === estado.objetivoId) || null : null);
 
 // La última cuenta usada para cada tipo (en este dispositivo)
 const CLAVE_ULTIMA_CUENTA = 'ultimaCuentaPorTipo';
@@ -263,6 +274,16 @@ function pintarAvisoSaldo() {
         const queda = Math.round((saldo - valor) * 100) / 100;
         if (queda < 0) texto = `${cuenta.nombre} se quedará en ${euros(queda).replace('-', '−')}`;
     }
+    // Pagado con un objetivo: aviso si se gasta más de lo que hay en él
+    const objetivo = objetivoElegido();
+    if (objetivo && valor > 0) {
+        const movimientos = ayudas.obtenerMovimientos ? ayudas.obtenerMovimientos() : undefined;
+        let hay = ahorradoObjetivo(objetivo, movimientos);
+        const anterior = indiceEditando !== null && movimientos ? movimientos[indiceEditando] : null;
+        if (anterior && anterior.objetivoId === objetivo.id && anterior.tipo === 'gasto') hay += parseFloat(anterior.cantidad) || 0;
+        const queda = Math.round((hay - valor) * 100) / 100;
+        if (queda < 0) texto = [texto, `En el objetivo ${objetivo.nombre} solo hay ${euros(hay)}`].filter(Boolean).join(' · ');
+    }
     aviso.textContent = texto;
     aviso.classList.toggle('oculto', !texto);
 }
@@ -374,7 +395,8 @@ function pintarOpciones() {
         boton.classList.toggle('marcada', marcada);
         boton.disabled = deshabilitada;
     };
-    opcion('mf-op-cuenta', cuenta ? cuenta.nombre : 'Sin cuenta', estado.cuentaId !== cuentaPorDefecto(estado.tipo));
+    const objetivo = objetivoElegido();
+    opcion('mf-op-cuenta', objetivo ? `Objetivo ${objetivo.nombre}` : cuenta ? cuenta.nombre : 'Sin cuenta', !!objetivo || estado.cuentaId !== cuentaPorDefecto(estado.tipo));
     pintarAvisoSaldo();
     pintarAvisoIndependiente(cuenta);
     opcion('mf-op-fecha', textoFecha(estado.fecha), estado.fecha !== obtenerFechaHoy());
@@ -508,6 +530,8 @@ function movimientoDelFormulario() {
     if (estado.subcategoria && estado.subcategoria.trim()) movimiento.subcategoria = estado.subcategoria;
     if (estado.apartado && apartadoPorId(estado.apartado)) movimiento.apartado = estado.apartado;
     if (estado.cuentaId && cuentas().some(c => c.id === estado.cuentaId)) movimiento.cuentaId = estado.cuentaId;
+    const objetivo = objetivoElegido();
+    if (objetivo) { movimiento.objetivoId = objetivo.id; movimiento.cuentaId = objetivo.cuentaId; }
     if (estado.nota.trim()) movimiento.nota = estado.nota.trim();
     return movimiento;
 }
@@ -635,11 +659,29 @@ function pintarPanelCuenta() {
     const para = estado.tipo === 'inversion' ? 'inversiones' : 'gastos e ingresos';
     if (!lista.length || !lista.some(c => c.id === estado.cuentaId)) filas.push({ id: '', nombre: 'Sin cuenta', detalle: lista.length ? '' : `No tienes cuentas para ${para}` });
     $('mf-lista-cuentas').innerHTML = filas.map(f => {
-        const activa = f.id === estado.cuentaId;
+        const activa = f.id === estado.cuentaId && !objetivoElegido();
         return `<button type="button" class="mf-panel-fila${activa ? ' activa' : ''}" data-cuenta="${escaparHTML(f.id)}" aria-pressed="${activa}">
             <span class="mf-panel-texto"><b>${escaparHTML(f.nombre)}</b>${f.detalle ? `<small>${escaparHTML(f.detalle)}</small>` : ''}</span>
             <span class="mf-panel-check" aria-hidden="true">${ICONO.check}</span></button>`;
-    }).join('') + (lista.length ? '' : '<button type="button" class="r-enlace mf-crear-cuenta" data-crear-cuenta>Crear una cuenta</button>');
+    }).join('') + (lista.length ? '' : '<button type="button" class="r-enlace mf-crear-cuenta" data-crear-cuenta>Crear una cuenta</button>') + filasObjetivos();
+}
+
+// Debajo de las cuentas, en un gasto: pagar con un objetivo (sale de su cuenta y de lo que hay en él)
+function filasObjetivos() {
+    const lista = estado.tipo === 'gasto' ? objetivos() : [];
+    if (!lista.length) return '';
+    const movimientos = ayudas.obtenerMovimientos ? ayudas.obtenerMovimientos() : undefined;
+    const nombreDe = id => (cuentas().find(c => c.id === id) || {}).nombre || '';
+    return `<p class="mf-panel-seccion" id="mf-pagar-objetivo">Pagar con un objetivo</p>` + lista.map(o => {
+        const activa = o.id === estado.objetivoId;
+        let hay = ahorradoObjetivo(o, movimientos);
+        // Al editar un gasto ya pagado con él, lo de ese gasto vuelve a contar como disponible en el objetivo
+        const anterior = indiceEditando !== null && movimientos ? movimientos[indiceEditando] : null;
+        if (anterior && anterior.objetivoId === o.id && anterior.tipo === 'gasto') hay += parseFloat(anterior.cantidad) || 0;
+        return `<button type="button" class="mf-panel-fila${activa ? ' activa' : ''}" data-objetivo-pago="${escaparHTML(o.id)}" aria-pressed="${activa}">
+            <span class="mf-panel-texto"><b>◎ ${escaparHTML(o.nombre)}</b><small>${formatoNumero(hay, 2)} € · en ${escaparHTML(nombreDe(o.cuentaId))}</small></span>
+            <span class="mf-panel-check" aria-hidden="true">${ICONO.check}</span></button>`;
+    }).join('');
 }
 
 function abrirPanelFecha() {
@@ -700,6 +742,7 @@ export function abrirFormularioMovimiento(opciones = {}) {
         estado.subcategoria = origen.subcategoria || '';
         estado.apartado = origen.apartado && apartadoPorId(origen.apartado) ? origen.apartado : '';
         estado.cuentaId = origen.cuentaId || (indiceEditando !== null ? '' : cuentaPorDefecto(estado.tipo));
+        estado.objetivoId = esIngreso(origen) || esInversion(origen) ? '' : origen.objetivoId || '';
         estado.nota = origen.nota || '';
         estado.notaAbierta = !!estado.nota;
         // Dividido: se escribe el total pagado y se recupera el reparto (al duplicar, sin los pagos)
@@ -894,9 +937,18 @@ export function iniciarFormularioMovimiento(funcionesAyuda) {
             document.dispatchEvent(new CustomEvent('app:crear-cuenta', { detail: { tipo: estado.tipo } }));
             return;
         }
+        const pago = e.target.closest('[data-objetivo-pago]');
+        if (pago) {
+            const objetivo = objetivos().find(o => o.id === pago.getAttribute('data-objetivo-pago'));
+            if (objetivo) { estado.objetivoId = objetivo.id; estado.cuentaId = objetivo.cuentaId; }
+            pintarOpciones();
+            ayudas.cerrarModal($('modal-mf-cuenta'));
+            return;
+        }
         const fila = e.target.closest('[data-cuenta]');
         if (!fila) return;
         estado.cuentaId = fila.getAttribute('data-cuenta');
+        estado.objetivoId = '';
         pintarOpciones();
         ayudas.cerrarModal($('modal-mf-cuenta'));
     });

@@ -8,38 +8,44 @@
 //   uso: 'independiente' (opcional, ver cuentas-independientes.js), color, tipo, enPatrimonio (opcionales, ver patrimonio.js) }]
 //   El saldo actual se calcula (ver SALDOS DE LAS CUENTAS): saldo inicial + ingresos − gastos − aportaciones
 //   + retiradas de esa cuenta con fecha desde fechaSaldoInicial.
-// - objetivos: [{ id, nombre, meta, ahorrado, fechaLimite }]
-// - aportaciones: [{ id, objetivoId, cuentaId, importe, fecha, tipo: 'aportacion' | 'retirada', recurrenteId? }]
-//   Una aportación pasa dinero de una cuenta a un objetivo (una retirada, al revés). Es un traspaso
-//   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
+// - objetivos: [{ id, nombre, meta, ahorrado, fechaLimite, cuentaId }]
+//   Cada objetivo es una "hucha" dentro de una cuenta (cuentaId): el saldo de la cuenta es lo disponible más lo
+//   que hay en sus objetivos. Lo que hay en un objetivo es ahorrado menos los gastos pagados con él
+//   (movimientos de Gastos con objetivoId, ver ahorradoObjetivo en datos.js).
+// - aportaciones: [{ id, objetivoId, cuentaId, cuentaObjetivo, importe, fecha, tipo: 'aportacion' | 'retirada', recurrenteId? }]
+//   Una aportación pasa dinero de una cuenta (cuentaId) al objetivo, que está en cuentaObjetivo (una retirada, al
+//   revés). Desde la misma cuenta solo baja lo disponible (el saldo no cambia); desde otra es un traspaso. Nunca
+//   cuenta como gasto ni como ingreso.
+//   Los objetivos de antes (sin cuentaId) se ponen en la cuenta de sus aportaciones o, si hay duda, en la principal,
+//   sin cambiar el total de lo que tienes (migrarObjetivos).
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=87';
+import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=88';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia, avisarPista
-} from './utils.js?v=87';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=87';
+} from './utils.js?v=88';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=88';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=87';
+} from './periodos.js?v=88';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=87';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=87';
-import { invalidarPeriodos } from './periodos.js?v=87';
-import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=87';
-import { htmlCombinadaResumen } from './combinadas.js?v=87';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=87';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=87';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=87';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=87';
+} from './grupos.js?v=88';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=88';
+import { invalidarPeriodos } from './periodos.js?v=88';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=88';
+import { htmlCombinadaResumen } from './combinadas.js?v=88';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=88';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=88';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=88';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=88';
 import {
     registrarPatrimonio, htmlPatrimonio, htmlTarjetasCuentas, htmlEvolucionPatrimonio, elegirMesEvolucion, datosCuenta,
     COLORES_CUENTA, TIPOS_CUENTA, tipoCuenta, colorCuenta, enPatrimonio, iconoTipo, nombreTipo
-} from './patrimonio.js?v=87';
+} from './patrimonio.js?v=88';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -92,6 +98,7 @@ export function reemplazarDatosResumen(datos) {
     aportaciones = Array.isArray(datos.aportaciones) ? datos.aportaciones.filter(a => a && typeof a === 'object') : [];
     const movimientosCopia = Array.isArray(datos.movimientos) ? datos.movimientos : [];
     migrarCuentas(movimientosCopia);
+    avisarMigracion(migrarObjetivos());
     guardarDato('cuentas', cuentas);
     guardarDato('objetivos', objetivos);
     guardarDato('aportaciones', aportaciones);
@@ -195,6 +202,22 @@ function movimientosEntre(desde, hasta) {
 const signoAportacion = a => (a.tipo === 'retirada' ? -1 : 1) * numero(a.importe);
 const objetivoPorId = id => objetivos.find(o => o.id === id);
 const cuentaPorId = id => cuentas.find(c => c.id === id);
+// Lo que hay en un objetivo (lo aportado menos lo gastado con él)
+const ahorradoDe = o => ahorradoObjetivo(o, obtenerMovimientos());
+const enObjetivosDe = id => redondear(objetivos.filter(o => o && o.cuentaId === id).reduce((s, o) => s + Math.max(0, ahorradoDe(o)), 0));
+
+// Aviso (no bloquea) si en los objetivos de una cuenta habría más dinero que en la cuenta.
+// cambios: [[cuentaId, { saldo: lo que cambia el saldo, objetivos: lo que cambia lo apartado }]]
+function textoExceso(cambios) {
+    for (const [id, d] of cambios) {
+        const c = cuentaPorId(id);
+        if (!c) continue;
+        const saldo = redondear(saldoActual(c) + (d.saldo || 0));
+        const apartado = redondear(enObjetivosDe(id) + (d.objetivos || 0));
+        if (apartado > 0.005 && apartado > saldo + 0.005) return `En los objetivos de ${c.nombre} habría ${euros(apartado)} y en la cuenta solo ${euros(saldo)}.`;
+    }
+    return '';
+}
 
 // Pasa lo de la aportación al objetivo (signo 1) o lo quita (signo -1). En la cuenta no hace falta:
 // su saldo se calcula con las aportaciones (saldoActual)
@@ -220,8 +243,11 @@ function movidoEnCuenta(id, desde, movimientos, listaAportaciones) {
     movimientos.forEach(m => {
         if (m && id && m.cuentaId === id && (m.fecha || '') >= desde) total += (m.tipo === 'ingreso' ? 1 : -1) * numero(m.cantidad);
     });
+    // Aportaciones: salen de su cuenta y entran en la del objetivo (en la misma, no cambia nada)
     listaAportaciones.forEach(a => {
-        if (a && id && a.cuentaId === id && (a.fecha || '') >= desde) total -= signoAportacion(a);
+        if (!a || !id || (a.fecha || '') < desde) return;
+        if (a.cuentaId === id) total -= signoAportacion(a);
+        if (a.cuentaObjetivo === id) total += signoAportacion(a);
     });
     // Gastos divididos: la cuenta baja el total pagado y sube con cada pago que te hacen (no son ingresos)
     total += ajusteSaldoDivididos(id, desde, movimientos);
@@ -269,6 +295,61 @@ function actualizarCopiaSaldos() {
 
 if (migrarCuentas()) guardarDato('cuentas', cuentas);
 
+// La cuenta principal: la primera corriente; si no, la primera que no sea independiente ni de inversión
+function cuentaPrincipal() {
+    return cuentas.find(c => tipoCuenta(c) === 'corriente')
+        || cuentas.find(c => !['independiente', 'inversion'].includes(tipoCuenta(c))) || cuentas[0] || null;
+}
+
+// Objetivos de antes de las huchas (sin cuentaId): van a la cuenta desde la que se aportó (si es una sola) o, si hay
+// duda, a la principal. Sus aportaciones apuntan a esa cuenta. El total de lo que tienes no cambia: cada cuenta
+// sube lo que hay en sus objetivos menos lo que esas aportaciones ya le suman con la regla nueva.
+// Devuelve false si no había nada que cambiar; si no, { cuenta, nombres } con los que se pusieron en la principal
+// por duda (nombres vacío si no hubo ninguno).
+function migrarObjetivos() {
+    const pendientes = objetivos.filter(o => o && typeof o === 'object' && typeof o.cuentaId !== 'string');
+    if (!pendientes.length) return false;
+    const principal = cuentaPrincipal();
+    const dudosos = [];
+    pendientes.forEach(o => {
+        const desde = [...new Set(aportaciones.filter(a => a && a.objetivoId === o.id && a.tipo !== 'retirada' && cuentaPorId(a.cuentaId)).map(a => a.cuentaId))];
+        if (desde.length === 1) o.cuentaId = desde[0];
+        else {
+            o.cuentaId = principal ? principal.id : '';
+            if (principal) dudosos.push(o.nombre);
+        }
+    });
+    const ids = new Set(pendientes.map(o => o.id));
+    aportaciones.forEach(a => {
+        if (a && ids.has(a.objetivoId) && typeof a.cuentaObjetivo !== 'string') a.cuentaObjetivo = objetivoPorId(a.objetivoId).cuentaId;
+    });
+    cuentas.forEach(c => {
+        const suyos = pendientes.filter(o => o.cuentaId === c.id);
+        if (!suyos.length) return;
+        let ajuste = suyos.reduce((s, o) => s + numero(o.ahorrado), 0);
+        if (tieneSaldoInicial(c)) {
+            aportaciones.forEach(a => {
+                if (a && ids.has(a.objetivoId) && a.cuentaObjetivo === c.id && (a.fecha || '') >= c.fechaSaldoInicial) ajuste -= signoAportacion(a);
+            });
+            c.saldoInicial = redondear(c.saldoInicial + ajuste);
+        } else c.saldo = redondear(numero(c.saldo) + ajuste);
+    });
+    return { cuenta: principal ? principal.nombre : '', nombres: dudosos };
+}
+
+// El aviso de los que fueron a la principal se da al abrir la app (cuando ya se pueden mostrar avisos)
+function avisarMigracion(informe) {
+    if (!informe || !informe.nombres.length) return;
+    try { sessionStorage.setItem('informeObjetivos', JSON.stringify(informe)); } catch (error) { /* sin acceso */ }
+}
+{
+    const informe = migrarObjetivos();
+    if (informe) {
+        avisarMigracion(informe);
+        guardarDato('cuentas', cuentas); guardarDato('objetivos', objetivos); guardarDato('aportaciones', aportaciones);
+    }
+}
+
 // Saldo a final de un día pasado: el de ahora menos lo que se ha movido después de ese día
 function saldoEnFecha(cuenta, fecha) {
     if (!tieneSaldoInicial(cuenta)) return numero(cuenta.saldo);
@@ -279,17 +360,18 @@ function saldoEnFecha(cuenta, fecha) {
 function ahorradoEnFecha(objetivo, fecha) {
     let total = numero(objetivo.ahorrado);
     aportaciones.forEach(a => { if (a && a.objetivoId === objetivo.id && (a.fecha || '') > fecha) total -= signoAportacion(a); });
+    obtenerMovimientos().forEach(m => { if (m && m.objetivoId === objetivo.id && m.tipo === 'gasto' && (m.fecha || '') <= fecha) total -= numero(m.cantidad); });
     return redondear(total);
 }
 
-registrarPatrimonio({ cuentas: () => cuentas, saldoActual: c => saldoActual(c), saldoEnFecha, objetivos: () => objetivos, ahorradoEnFecha });
+registrarPatrimonio({ cuentas: () => cuentas, movimientos: () => obtenerMovimientos(), saldoActual: c => saldoActual(c), saldoEnFecha, objetivos: () => objetivos, ahorradoEnFecha });
 
 // Las que apuntan los recurrentes cada mes (recurrentes.js)
 export function anadirAportaciones(lista) {
     lista.forEach(datos => {
         if (!objetivoPorId(datos.objetivoId)) return; // el objetivo ya no existe
         const a = {
-            id: nuevoId(), objetivoId: datos.objetivoId, cuentaId: datos.cuentaId || '', importe: numero(datos.importe),
+            id: nuevoId(), objetivoId: datos.objetivoId, cuentaId: datos.cuentaId || '', cuentaObjetivo: objetivoPorId(datos.objetivoId).cuentaId || '', importe: numero(datos.importe),
             fecha: datos.fecha, tipo: datos.tipo === 'retirada' ? 'retirada' : 'aportacion', recurrenteId: datos.recurrenteId
         };
         aplicarAportacion(a, 1);
@@ -722,7 +804,7 @@ function anillo(porcentajeHecho) {
 
 function textoProgreso(o) {
     const meta = numero(o.meta);
-    const ahorrado = numero(o.ahorrado);
+    const ahorrado = ahorradoDe(o);
     const hecho = meta > 0 ? (ahorrado / meta) * 100 : 0;
     return { meta, ahorrado, hecho, texto: `${euros(ahorrado)} de ${euros(meta)} · ${porcentaje(hecho)}` };
 }
@@ -735,12 +817,14 @@ function pintarObjetivos() {
     }
     contenedor.innerHTML = objetivos.map(o => {
         const { hecho, texto } = textoProgreso(o);
+        const cuenta = cuentaPorId(o.cuentaId);
         return `
             <div class="r-tarjeta r-objetivo" data-objetivo="${escaparHTML(o.id)}" role="button" tabindex="0" aria-label="Ver aportaciones a ${escaparHTML(o.nombre)}">
                 ${anillo(hecho)}
                 <div class="r-objetivo-texto">
                     <b>${escaparHTML(o.nombre)}</b>
                     <small>${texto}</small>
+                    ${cuenta ? `<small class="r-objetivo-cuenta">en ${escaparHTML(cuenta.nombre)}</small>` : ''}
                 </div>
                 <button type="button" class="r-btn r-btn-oscuro r-btn-aportar" data-aportar="${escaparHTML(o.id)}">+ Aportar</button>
             </div>`;
@@ -1128,12 +1212,40 @@ function tocarMovimientoCuenta(e) {
     else ayudas.abrirFormularioGasto({ indice: x.indice });
 }
 
+// Cuenta donde se guarda el objetivo: botones con las cuentas (por defecto, la principal)
+let cuentaObjetivoElegida = '';
+
+function pintarCuentaObjetivo() {
+    $('objetivo-cuenta-bloque').classList.toggle('oculto', !cuentas.length);
+    $('objetivo-cuenta').innerHTML = cuentas.map(c => {
+        const activa = c.id === cuentaObjetivoElegida;
+        return `<button type="button" class="cuenta-tipo${activa ? ' activo' : ''}" data-cuenta-objetivo="${escaparHTML(c.id)}" aria-pressed="${activa}">${escaparHTML(c.nombre)}</button>`;
+    }).join('');
+    pintarAvisoObjetivo();
+}
+
+// Aviso si lo apartado en la cuenta elegida pasaría de su saldo
+function pintarAvisoObjetivo() {
+    const existente = objetivoPorId(editandoObjetivo);
+    const escrito = leerImporte($('objetivo-ahorrado').value || 0) || 0;
+    let cambio = escrito;
+    if (existente && existente.cuentaId === cuentaObjetivoElegida) cambio -= Math.max(0, ahorradoDe(existente));
+    // Si cambia de cuenta, su dinero pasa con él (traspaso): la cuenta nueva sube lo mismo que lo apartado
+    const mueve = existente && existente.cuentaId && existente.cuentaId !== cuentaObjetivoElegida && cuentaPorId(existente.cuentaId);
+    const texto = cuentaObjetivoElegida ? textoExceso([[cuentaObjetivoElegida, { objetivos: cambio, saldo: mueve ? Math.max(0, ahorradoDe(existente)) : 0 }]]) : '';
+    $('objetivo-aviso').textContent = texto;
+    $('objetivo-aviso').classList.toggle('oculto', !texto);
+}
+
 function abrirObjetivo(id = null) {
     editandoObjetivo = id;
     const objetivo = objetivoPorId(id);
     $('objetivo-nombre').value = objetivo ? objetivo.nombre : '';
     $('objetivo-meta').value = objetivo ? objetivo.meta : '';
-    $('objetivo-ahorrado').value = objetivo ? objetivo.ahorrado : '';
+    $('objetivo-ahorrado').value = objetivo ? ahorradoDe(objetivo) : '';
+    const principal = cuentaPrincipal();
+    cuentaObjetivoElegida = objetivo ? (cuentaPorId(objetivo.cuentaId) ? objetivo.cuentaId : '') : principal ? principal.id : '';
+    pintarCuentaObjetivo();
     $('objetivo-fecha').value = objetivo && objetivo.fechaLimite ? objetivo.fechaLimite : '';
     $('titulo-modal-objetivo').textContent = objetivo ? 'Editar objetivo' : 'Nuevo objetivo';
     ayudas.abrirModal(modalObjetivo);
@@ -1145,13 +1257,28 @@ function guardarObjetivo(evento) {
     const meta = leerImporte($('objetivo-meta').value);
     const ahorrado = leerImporte($('objetivo-ahorrado').value || 0) || 0;
     if (!nombre || !(meta > 0)) return;
-    const datos = { nombre, meta, ahorrado, fechaLimite: $('objetivo-fecha').value || '' };
     const existente = objetivoPorId(editandoObjetivo);
+    // "Ya ahorrado" es lo que hay ahora: lo gastado con el objetivo se suma para guardar lo aportado
+    const gastado = existente ? redondear(numero(existente.ahorrado) - ahorradoDe(existente)) : 0;
+    const datos = { nombre, meta, ahorrado: redondear(ahorrado + gastado), fechaLimite: $('objetivo-fecha').value || '', cuentaId: cuentaObjetivoElegida };
+    // Cambiar de cuenta mueve su dinero: un traspaso de la cuenta de antes a la nueva (si las dos existen)
+    let traspaso = null;
+    if (existente && existente.cuentaId !== datos.cuentaId && cuentaPorId(existente.cuentaId) && cuentaPorId(datos.cuentaId)) {
+        const dinero = Math.max(0, ahorradoDe(existente));
+        if (dinero > 0.005) {
+            const desde = cuentaPorId(existente.cuentaId), a = cuentaPorId(datos.cuentaId);
+            if (!confirm(`¿Mover «${nombre}» a ${a.nombre}?\n\nSus ${euros(dinero)} pasarán de ${desde.nombre} a ${a.nombre} con un traspaso.`)) return;
+            traspaso = anadirTraspaso({ desde: desde.id, a: a.id, importe: dinero, fecha: obtenerFechaHoy(), nota: `Objetivo ${nombre}` });
+        }
+    }
     if (existente) Object.assign(existente, datos); else objetivos.push({ id: nuevoId(), ...datos });
     guardarTodo();
     ayudas.cerrarModal(modalObjetivo);
     renderizarResumen();
-    ayudas.mostrarToast('Objetivo guardado');
+    const cuenta = cuentaPorId(datos.cuentaId);
+    const avisoExceso = textoExceso([[datos.cuentaId, {}]]);
+    ayudas.mostrarToast(avisoExceso || (traspaso ? `Objetivo movido a ${cuenta.nombre}` : 'Objetivo guardado'));
+    if (!existente && cuenta) avisarPista('objetivo', 1500);
 }
 
 // --- PANEL DE APORTAR / RETIRAR / EDITAR ---
@@ -1159,7 +1286,8 @@ function guardarObjetivo(evento) {
 let formAp = null; // { objetivoId, tipo, editandoId }
 
 function opcionesCuentas(seleccionada) {
-    const opciones = cuentas.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)} · ${euros(saldoActual(c))}</option>`);
+    const objetivo = formAp ? objetivoPorId(formAp.objetivoId) : null;
+    const opciones = cuentas.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)}${objetivo && c.id === objetivo.cuentaId ? ' (la del objetivo)' : ''} · ${euros(saldoActual(c))}</option>`);
     opciones.push(`<option value="">${cuentas.length ? 'Ninguna (no cambia ningún saldo)' : 'Sin cuentas (añádelas en Resumen)'}</option>`);
     $('ap-cuenta').innerHTML = opciones.join('');
     $('ap-cuenta').value = cuentaPorId(seleccionada) ? seleccionada : cuentas.length && seleccionada === undefined ? cuentas[0].id : '';
@@ -1171,7 +1299,7 @@ function abrirAportar(objetivoId, opciones = {}) {
     const editando = opciones.editandoId ? aportaciones.find(a => a.id === opciones.editandoId) : null;
     formAp = { objetivoId, tipo: editando ? editando.tipo || 'aportacion' : opciones.tipo || 'aportacion', editandoId: editando ? editando.id : null };
     ponerImporte($('ap-cantidad'), editando ? String(redondear(numero(editando.importe))).replace('.', ',') : '');
-    opcionesCuentas(editando ? editando.cuentaId : undefined);
+    opcionesCuentas(editando ? editando.cuentaId : cuentaPorId(objetivo.cuentaId) ? objetivo.cuentaId : undefined);
     $('ap-fecha').value = editando ? editando.fecha : obtenerFechaHoy();
     $('ap-repetir').checked = false;
     pintarAportar();
@@ -1199,8 +1327,9 @@ function pintarAportar() {
     $('ap-eliminar').textContent = retirada ? 'Eliminar retirada' : 'Eliminar aportación';
 
     // Lo que habrá en el objetivo después (al editar, sin contar la aportación que se está cambiando)
-    let base = numero(objetivo.ahorrado);
+    let base = ahorradoDe(objetivo);
     if (editando && editando.objetivoId === objetivo.id) base -= signoAportacion(editando);
+    pintarDetalleAportar(objetivo, editando, retirada, cantidad);
     const despues = redondear(base + (retirada ? -cantidad : cantidad));
     const meta = numero(objetivo.meta);
     $('ap-previa-texto').innerHTML = `${retirada ? 'Después de retirar' : 'Después de aportar'}: <b>${euros(Math.max(0, despues))}</b> de ${euros(meta)}`;
@@ -1219,9 +1348,12 @@ function guardarAportacion(evento) {
     if (!formAp || $('ap-guardar').disabled) return;
     const objetivo = objetivoPorId(formAp.objetivoId);
     if (!objetivo) return;
+    const anteriorAp = formAp.editandoId ? aportaciones.find(a => a.id === formAp.editandoId) : null;
     const datos = {
-        objetivoId: objetivo.id, cuentaId: $('ap-cuenta').value, importe: cantidadAp(),
-        fecha: $('ap-fecha').value, tipo: formAp.tipo === 'retirada' ? 'retirada' : 'aportacion'
+        objetivoId: objetivo.id, cuentaId: $('ap-cuenta').value,
+        // La cuenta del objetivo al apuntarla (si luego se cambia el objetivo de cuenta, su dinero pasa con un traspaso)
+        cuentaObjetivo: anteriorAp && typeof anteriorAp.cuentaObjetivo === 'string' ? anteriorAp.cuentaObjetivo : objetivo.cuentaId || '',
+        importe: cantidadAp(), fecha: $('ap-fecha').value, tipo: formAp.tipo === 'retirada' ? 'retirada' : 'aportacion'
     };
 
     if (formAp.editandoId) {
@@ -1259,6 +1391,29 @@ function guardarAportacion(evento) {
             renderizarResumen();
         }
     });
+}
+
+// Qué pasa con el dinero (según la cuenta elegida y la del objetivo) y aviso si lo apartado pasaría del saldo
+function pintarDetalleAportar(objetivo, editando, retirada, cantidad) {
+    const destinoId = editando && typeof editando.cuentaObjetivo === 'string' ? editando.cuentaObjetivo : objetivo.cuentaId;
+    const destino = cuentaPorId(destinoId);
+    const otra = cuentaPorId($('ap-cuenta').value);
+    let texto = '';
+    if (destino && otra && otra.id === destino.id) texto = retirada ? `Vuelve a lo disponible de ${destino.nombre}. Su saldo no cambia.` : `Se aparta en ${destino.nombre}: baja lo disponible y su saldo no cambia.`;
+    else if (destino && otra) texto = retirada ? `Traspaso de ${destino.nombre} a ${otra.nombre}.` : `Traspaso de ${otra.nombre} a ${destino.nombre}, donde está el objetivo.`;
+    else if (destino) texto = retirada ? `Sale de ${destino.nombre}.` : `Entra en ${destino.nombre} como dinero nuevo.`;
+    else if (otra) texto = retirada ? `Llega a ${otra.nombre}.` : `Sale de ${otra.nombre}.`;
+    $('ap-detalle').textContent = texto;
+    // Solo al apuntar una nueva (al editar ya cuenta la de antes)
+    let aviso = '';
+    if (!editando && cantidad > 0 && !retirada) {
+        const cambios = [];
+        if (destino) cambios.push([destino.id, { objetivos: cantidad, saldo: otra && otra.id === destino.id ? 0 : cantidad }]);
+        if (otra && (!destino || otra.id !== destino.id)) cambios.push([otra.id, { saldo: -cantidad }]);
+        aviso = textoExceso(cambios);
+    }
+    $('ap-aviso').textContent = aviso;
+    $('ap-aviso').classList.toggle('oculto', !aviso);
 }
 
 // alcance: 'solo' (esta) o 'siguientes' (esta y las que vienen de la misma repetición después de ella)
@@ -1455,6 +1610,19 @@ export function iniciarResumen(funcionesAyuda) {
         pintarMovimientosCuenta(cuenta);
     });
     $('btn-nuevo-objetivo').addEventListener('click', () => abrirObjetivo());
+    $('objetivo-cuenta').addEventListener('click', e => {
+        const b = e.target.closest('[data-cuenta-objetivo]');
+        if (b) { cuentaObjetivoElegida = b.getAttribute('data-cuenta-objetivo'); pintarCuentaObjetivo(); }
+    });
+    $('objetivo-ahorrado').addEventListener('input', pintarAvisoObjetivo);
+    // Objetivos de antes puestos en la cuenta principal por duda: se avisa una vez, al abrir
+    try {
+        const informe = JSON.parse(sessionStorage.getItem('informeObjetivos') || 'null');
+        sessionStorage.removeItem('informeObjetivos');
+        if (informe && informe.nombres && informe.nombres.length) {
+            setTimeout(() => ayudas.mostrarToast(`${informe.nombres.length === 1 ? 'Tu objetivo' : 'Tus objetivos'} ${enumerar(informe.nombres.map(n => `«${n}»`))} ${informe.nombres.length === 1 ? 'está' : 'están'} ahora en ${informe.cuenta}. Puedes cambiarlo en cada objetivo.`), 1200);
+        }
+    } catch (error) { /* sin acceso */ }
     $('formulario-cuenta').addEventListener('submit', guardarCuenta);
     $('formulario-objetivo').addEventListener('submit', guardarObjetivo);
     $('btn-cerrar-cuenta').addEventListener('click', () => ayudas.cerrarModal(modalCuenta));

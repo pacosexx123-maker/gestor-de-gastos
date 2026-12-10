@@ -3,13 +3,13 @@
 // y no deja dinero pendiente en Inversiones. Solo cambia los saldos (resumen.js los suma desde la fecha del saldo inicial).
 // Datos (localStorage "traspasos"): [{ id, desde, a, importe, fecha, nota? }]
 
-import { abrirCalendario } from './calendario.js?v=87';
-import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=87';
-import { cerrarTecladoMovil } from './teclado-movil.js?v=87';
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=87';
-import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=87';
-import { eurosCortos } from './grupos.js?v=87';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=87';
+import { abrirCalendario } from './calendario.js?v=88';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=88';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=88';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=88';
+import { escaparHTML, obtenerFechaHoy, formatoNumero } from './utils.js?v=88';
+import { eurosCortos } from './grupos.js?v=88';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=88';
 
 const $ = id => document.getElementById(id);
 const redondear = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -45,6 +45,21 @@ export function obtenerTraspasos() {
 export function reemplazarTraspasos(valor) {
     traspasos = limpiar(valor);
     guardar();
+}
+
+// Un traspaso hecho por la app (p. ej. al cambiar un objetivo de cuenta, resumen.js). Devuelve el guardado o null.
+export function anadirTraspaso(datos) {
+    const t = limpiarTraspaso(datos);
+    if (!t) return null;
+    traspasos.push(t);
+    guardar();
+    return t;
+}
+
+export function quitarTraspaso(id) {
+    const antes = traspasos.length;
+    traspasos = traspasos.filter(t => t.id !== id);
+    if (traspasos.length !== antes) guardar();
 }
 
 // Lo que mueven los traspasos en el saldo de una cuenta desde una fecha

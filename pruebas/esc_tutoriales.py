@@ -111,5 +111,6 @@ check('combinadas: vuelve sin datos de ejemplo', not visible('#guia') and d == a
 recorrer('patrimonio', ['.pat-total', '.pat-filas', '.pat-variacion'], True)
 recorrer('cuentas', ['section', '#cuenta-previa', None, '#btn-traspasar-cuentas', '#btn-nueva-cuenta', None], True)
 check('cuentas: sin ventanas abiertas al terminar', not js("!!document.querySelector('.modal-overlay:not(.oculto)')"))
+recorrer('objetivos', [None, '#lista-objetivos [data-aportar]', '#objetivo-cuenta-bloque', '#btn-nuevo-objetivo'], True)
 check('sin errores de consola', not errores, errores)
 log(f"RESULTADO esc_tutoriales: {sum(OK)}/{len(OK)}")

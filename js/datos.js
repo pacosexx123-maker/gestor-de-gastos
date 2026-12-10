@@ -99,6 +99,17 @@ export function usosCuenta(c) {
 }
 export const valeParaTipo = (c, tipo) => (tipo === 'inversion' ? usosCuenta(c).inversiones : usosCuenta(c).gastos);
 
+// Lo que hay en un objetivo: lo aportado (ahorrado, que llevan las aportaciones) menos los gastos pagados con él
+// (movimientos de tipo Gasto con su objetivoId). Los gastos salen de la cuenta del objetivo como cualquier otro.
+export function ahorradoObjetivo(o, movimientos = leerDato('movimientos')) {
+    if (!o) return 0;
+    let total = parseFloat(o.ahorrado) || 0;
+    (Array.isArray(movimientos) ? movimientos : []).forEach(m => {
+        if (m && m.objetivoId === o.id && m.tipo === 'gasto') total -= parseFloat(m.cantidad) || 0;
+    });
+    return Math.round(total * 100) / 100;
+}
+
 export function nuevoId() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }

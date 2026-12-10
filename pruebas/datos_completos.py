@@ -23,6 +23,8 @@ js("""(() => {
   g.orden.splice(1, 0, 'cuenta-c3');
   localStorage.setItem('grupos', JSON.stringify(g));
   const m = JSON.parse(localStorage.getItem('gastos'));
+  // Un gasto pagado con el objetivo o1 (sale de su cuenta y de lo que hay en él; el objetivo pasa a Banco al abrir)
+  m.push({ fecha: '2026-12-02', tipo: 'gasto', cantidad: 35, categoria: 'Ocio', concepto: 'Guía de Japón', cuentaId: 'c1', objetivoId: 'o1' });
   m.push({ fecha: '2026-12-01', tipo: 'ingreso', cantidad: 220, categoria: 'Otros', concepto: 'Recarga empresa', cuentaId: 'c3' },
          { fecha: '2026-12-03', tipo: 'gasto', cantidad: 45, categoria: 'Comida', concepto: 'Menú', cuentaId: 'c3' });
   localStorage.setItem('gastos', JSON.stringify(m));

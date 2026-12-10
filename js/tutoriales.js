@@ -178,9 +178,11 @@ export const TUTORIALES = [
         necesita: d => d.objetivos >= 1 && d.cuentas >= 1,
         pasos: [
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: () => { const l = $('lista-objetivos'); return l && l.firstElementChild; },
-                titulo: 'Un objetivo', texto: 'Una meta con su importe, como un viaje. La barra muestra lo que llevas ahorrado.' },
+                titulo: 'Un objetivo', texto: 'Una meta con su importe, como un viaje. Debajo, la cuenta donde se guarda su dinero.' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#lista-objetivos [data-aportar]',
-                titulo: 'Aportar', texto: 'Aparta dinero de una cuenta para el objetivo. Desde el objetivo también puedes retirarlo.' },
+                titulo: 'Aportar', texto: 'Desde su misma cuenta solo apartas dinero (el saldo no cambia); desde otra, es un traspaso. También puedes retirarlo.' },
+            { antes: h => { h.seccion('resumen'); h.ventana('modal-objetivo', '#btn-nuevo-objetivo'); }, el: '#objetivo-cuenta-bloque',
+                titulo: 'Dónde se guarda', texto: 'Es una hucha dentro de la cuenta. Para pagar algo con él, elige el objetivo en la cuenta del gasto.' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#btn-nuevo-objetivo',
                 titulo: 'Crea los tuyos', texto: 'Ponle un nombre y cuánto quieres juntar. Las aportaciones pueden repetirse cada mes.' }
         ]
@@ -268,8 +270,8 @@ export function datosDeEjemplo(hoy = new Date()) {
             { id: 'e1', nombre: 'Cuenta del banco', saldoInicial: 1850, fechaSaldoInicial: anterior(1), incluidoAlFijar: 0, saldo: 1850, fecha: anterior(1), paraGastos: true, paraInversiones: true },
             { id: 'e2', nombre: 'Efectivo', saldoInicial: 120, fechaSaldoInicial: anterior(1), incluidoAlFijar: 0, saldo: 120, fecha: anterior(1), paraGastos: true, paraInversiones: false }
         ],
-        objetivos: [{ id: 'eO1', nombre: 'Viaje', meta: 1500, ahorrado: 300 }],
-        aportaciones: [{ id: 'eA1', objetivoId: 'eO1', cuentaId: 'e1', importe: 300, fecha: anterior(15), tipo: 'aportacion' }],
+        objetivos: [{ id: 'eO1', nombre: 'Viaje', meta: 1500, ahorrado: 300, cuentaId: 'e1' }],
+        aportaciones: [{ id: 'eA1', objetivoId: 'eO1', cuentaId: 'e1', cuentaObjetivo: 'e1', importe: 300, fecha: anterior(15), tipo: 'aportacion' }],
         divididos: { lista: [{ id: 'eD1', movimientoId: 'eM1', fecha: dia(0), concepto: 'Cena con amigos', categoria: 'Restaurantes', cuentaId: 'e1', total: 90, personas: 3, nombres: ['Ana', 'Luis'], pagos: [null, null] }] },
         inversiones: [{ nombre: 'Fondo indexado', isin: 'ES0000000001', tipo: 'Fondo', cantidad: 4, precio: 30, comision: 0, fecha: dia(3), desdePendiente: [{ id: 'eI1', importe: 120 }] }],
         valoraciones: { ES0000000001: { valor: 31.5, tipo: 'precio', fecha: dia(0) } },
