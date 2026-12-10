@@ -3,13 +3,13 @@
 // o quitar, en un panel pequeño), Tamaño (Pequeño / Ancho) y Eliminar (este no está en los grupos de cuentas
 // independientes, que se gestionan desde la cuenta, ni en Inversión). Tocar la tarjeta lleva a la Lista.
 
-import { leerImporte } from './utils.js?v=86';
-import { esModoNomina } from './periodos.js?v=86';
+import { leerImporte } from './utils.js?v=87';
+import { esModoNomina } from './periodos.js?v=87';
 import {
     grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos,
     tamanoTarjeta, fijarTamanoTarjeta
-} from './grupos.js?v=86';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=86';
+} from './grupos.js?v=87';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=87';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);

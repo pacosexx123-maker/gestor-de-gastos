@@ -27,6 +27,7 @@ const ICONOS = {
     objetivos: '<svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
     inversiones: '<svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
     dividir: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    patrimonio: '<svg viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>',
     privacidad: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
 };
 
@@ -79,7 +80,7 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: seccionDe('#r-donde'),
                 titulo: 'En qué se ha ido', texto: 'Tus grupos con lo gastado y su límite. Toca uno para ver sus gastos.' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: seccionDe('#lista-cuentas'),
-                titulo: 'Cuentas', texto: 'El saldo de cada cuenta, al día. Toca una para ver sus movimientos o corregir el saldo.' },
+                titulo: 'Cuentas', texto: 'Una tarjeta por cuenta con su saldo al día. Desliza para ver todas y toca una para editarla.' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: seccionDe('#lista-objetivos'),
                 titulo: 'Objetivos', texto: 'Lo que llevas ahorrado para cada meta. Aporta o retira dinero desde aquí.' }
         ]
@@ -146,12 +147,29 @@ export const TUTORIALES = [
         pasos: [
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: seccionDe('#lista-cuentas'),
                 titulo: 'Tus cuentas', texto: 'Cada gasto o ingreso cambia el saldo de su cuenta. Toca una para ver sus movimientos.' },
+            { antes: h => { h.seccion('resumen'); h.ventana('modal-cuenta', '#lista-cuentas [data-cuenta]'); }, el: '#cuenta-previa',
+                titulo: 'Su aspecto', texto: 'Elige su color y su tipo (corriente, ahorro, efectivo, inversión…). Arriba ves cómo queda.' },
+            { antes: h => { h.seccion('resumen'); h.ventana('modal-cuenta', '#lista-cuentas [data-cuenta]'); }, el: seccionDe('#cuenta-en-patrimonio'),
+                titulo: 'En el patrimonio', texto: 'Apágalo para que una cuenta no sume en tu patrimonio (las de saldo independiente vienen apagadas).' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#btn-traspasar-cuentas',
                 titulo: 'Traspasos', texto: 'Mueve dinero de una cuenta a otra. No cuenta como gasto ni como ingreso.' },
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#btn-nueva-cuenta', accion: true,
                 titulo: 'Añadir una cuenta', texto: 'Pon su nombre y el saldo que tiene hoy, y elige dónde aparece al apuntar.' },
             { antes: h => { h.seccion('resumen'); h.ventana('modal-cuenta', '#btn-nueva-cuenta'); }, el: seccionDe('#cuenta-uso'),
                 titulo: 'Saldo independiente', texto: 'Para una tarjeta restaurante o de empresa: tiene su propio grupo y no cuenta en tu ahorro ni en tus límites.' }
+        ]
+    },
+    {
+        id: 'patrimonio', icono: ICONOS.patrimonio, color: 'bg-ingreso',
+        titulo: 'Tu patrimonio', linea: 'Todo lo que tienes, cuenta a cuenta, y cómo cambia cada mes',
+        necesita: d => d.cuentas >= 1,
+        pasos: [
+            { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#r-patrimonio .pat-total',
+                titulo: 'Tu patrimonio', texto: 'La suma de tus cuentas, con las inversiones al último precio. No depende del periodo elegido.' },
+            { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#r-patrimonio .pat-filas',
+                titulo: 'Cuenta a cuenta', texto: 'Cada cuenta con su color y su parte del total. Debajo, sus carteras, su efectivo y sus objetivos.' },
+            { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#r-patrimonio .pat-variacion',
+                titulo: 'Este mes', texto: 'Cuánto ha cambiado desde final del mes pasado. Toca el patrimonio para verlo mes a mes.' }
         ]
     },
     {

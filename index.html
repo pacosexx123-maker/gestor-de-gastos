@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=86"></script>
+    <script src="js/guia-ejemplo.js?v=87"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=86">
-    <link rel="manifest" href="manifest.json?v=86">
+    <link rel="stylesheet" href="css/style.css?v=87">
+    <link rel="manifest" href="manifest.json?v=87">
 </head>
 <body>
 
@@ -152,16 +152,18 @@
             <div id="r-evo-grafico"></div>
         </section>
 
+        <!-- Patrimonio: todo lo que tienes (no depende del periodo elegido) -->
+        <section id="r-patrimonio" class="r-tarjeta r-bloque r-patrimonio" role="button" tabindex="0" aria-label="Patrimonio: ver su evolución mes a mes"></section>
+
         <!-- Cuentas -->
         <section class="r-bloque-suelto">
             <div class="r-titulo-fila">
                 <h2 class="r-titulo">Cuentas</h2>
                 <span class="r-titulo-acciones">
                     <button type="button" id="btn-traspasar-cuentas" class="r-enlace">⇄ Traspasar</button>
-                    <button type="button" id="btn-nueva-cuenta" class="r-enlace">Añadir</button>
                 </span>
             </div>
-            <div id="lista-cuentas" class="r-tarjeta r-lista"></div>
+            <div id="lista-cuentas" class="r-cuentas-fila"></div>
         </section>
 
         <!-- Objetivos -->
@@ -1708,6 +1710,10 @@
                     <label for="cartera-nombre">Nombre de la cartera</label>
                     <input type="text" id="cartera-nombre" placeholder="Ej. Cartera Metal" autocomplete="off">
                 </div>
+                <div class="cartera-cuenta-bloque">
+                    <span class="etiqueta-lista" id="etiqueta-cartera-cuenta">Cuenta de inversión</span>
+                    <div id="cartera-cuenta" class="cuenta-tipos" role="group" aria-labelledby="etiqueta-cartera-cuenta"></div>
+                </div>
                 <label class="etiqueta-lista">Activos que forman la cartera</label>
                 <div id="cartera-activos" class="cartera-activos"></div>
                 <div class="botones-modal">
@@ -1756,6 +1762,28 @@
                 <button id="btn-cerrar-cuenta" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <form id="formulario-cuenta">
+                <div id="cuenta-previa" class="cta cta-previa" aria-hidden="true">
+                    <span class="cta-cabecera">
+                        <span class="cta-icono" id="cuenta-previa-icono"></span>
+                        <span class="cta-nombre"><b id="cuenta-previa-nombre">Nueva cuenta</b><span class="cta-tipo" id="cuenta-previa-tipo">Corriente</span></span>
+                    </span>
+                    <b class="cta-saldo" id="cuenta-previa-total">0 €</b>
+                    <small class="cta-linea" id="cuenta-previa-pie"></small>
+                </div>
+                <div class="cuenta-aspecto">
+                    <span class="grupo-etiqueta" id="etiqueta-cuenta-color">Color</span>
+                    <div id="cuenta-colores" class="cuenta-colores" role="group" aria-labelledby="etiqueta-cuenta-color"></div>
+                </div>
+                <div class="cuenta-aspecto">
+                    <span class="grupo-etiqueta" id="etiqueta-cuenta-tipo">Tipo</span>
+                    <div id="cuenta-tipos" class="cuenta-tipos" role="group" aria-labelledby="etiqueta-cuenta-tipo"></div>
+                </div>
+                <div class="grupo-limite-tarjeta cuenta-aspecto">
+                    <div class="grupo-limite-cabecera">
+                        <span class="ajuste-texto"><b id="etiqueta-cuenta-patrimonio">Incluir en patrimonio</b><small>Su saldo suma en el total de lo que tienes</small></span>
+                        <label class="interruptor"><input type="checkbox" id="cuenta-en-patrimonio" aria-labelledby="etiqueta-cuenta-patrimonio"><span></span></label>
+                    </div>
+                </div>
                 <div class="grupo-input">
                     <label for="cuenta-nombre">Nombre</label>
                     <input type="text" id="cuenta-nombre" placeholder="Ej. Cuenta nómina, Efectivo, Cuenta remunerada" required>
@@ -1794,6 +1822,17 @@
                 <span class="grupo-etiqueta">Últimos movimientos de la cuenta</span>
                 <div id="cuenta-movimientos" class="cuenta-movimientos"></div>
             </div>
+        </div>
+    </div>
+
+    <!-- Detalle del patrimonio: evolución mes a mes -->
+    <div id="modal-patrimonio" class="modal-overlay oculto">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <b>Patrimonio mes a mes</b>
+                <button id="btn-cerrar-patrimonio" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div id="patrimonio-detalle"></div>
         </div>
     </div>
 
@@ -2181,6 +2220,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=86"></script>
+    <script type="module" src="js/main.js?v=87"></script>
 </body>
 </html>

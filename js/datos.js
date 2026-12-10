@@ -14,7 +14,8 @@ const CLAVES = {
     reglas: 'reglasCategorias',
     grupos: 'grupos',
     divididos: 'divididos',
-    traspasos: 'traspasos'
+    traspasos: 'traspasos',
+    patrimonioMensual: 'patrimonioMensual'
 };
 
 const POR_DEFECTO = {
@@ -37,7 +38,9 @@ const POR_DEFECTO = {
     // Gastos divididos: lo que te deben de los gastos que pagaste por varios (divididos.js)
     divididos: {},
     // Traspasos entre cuentas: [{ id, desde, a, importe, fecha, nota? }] (traspasos.js). No son gasto ni ingreso.
-    traspasos: []
+    traspasos: [],
+    // Foto del patrimonio de cada mes: { 'AAAA-MM': total } (patrimonio.js)
+    patrimonioMensual: {}
 };
 
 // Versión de lo guardado: sube con cada escritura en localStorage (de cualquier parte de la app). Las pantallas
@@ -112,6 +115,7 @@ export const CLAVES_APP = {
     gastos: 'dato', categorias: 'dato', apartados: 'dato', presupuestos: 'dato', recurrentes: 'dato', cuentas: 'dato',
     objetivos: 'dato', aportaciones: 'dato', historicoValor: 'dato', reglasCategorias: 'dato', grupos: 'dato',
     divididos: 'dato', traspasos: 'dato', inversiones: 'dato', carteras: 'dato', valoraciones: 'dato',
+    patrimonioMensual: 'dato', // foto del patrimonio a final de cada mes (patrimonio.js)
     migracionApartados: 'dato', // migración ya hecha sobre estos datos: si faltara, se repetiría
     // Ajustes y preferencias
     tema: 'preferencia', paleta: 'preferencia', colorApp: 'preferencia', cicloCuentas: 'preferencia', diaCobro: 'preferencia',

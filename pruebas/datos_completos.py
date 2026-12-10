@@ -13,6 +13,9 @@ js("""(() => {
   const c = JSON.parse(localStorage.getItem('cuentas'));
   c.push({ id: 'c2', nombre: 'MyInvestor', saldoInicial: 500, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 500, fecha: '2026-07-01', paraGastos: false, paraInversiones: true });
   c[0].paraInversiones = false;
+  // Aspecto de las cuentas y patrimonio (patrimonio.js): color, tipo y "Incluir en patrimonio"
+  c[0].color = '#b6522d'; c[0].tipo = 'ahorro'; c[0].enPatrimonio = true;
+  c[1].color = '#5b3fa3'; c[1].tipo = 'inversion'; c[1].enPatrimonio = false;
   // Cuenta con saldo independiente (tarjeta restaurante) con su grupo, límite, una recarga y un gasto
   c.push({ id: 'c3', nombre: 'Tarjeta restaurante', saldoInicial: 0, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 0, fecha: '2026-07-01', paraGastos: true, paraInversiones: false, uso: 'independiente' });
   localStorage.setItem('cuentas', JSON.stringify(c));
@@ -29,7 +32,8 @@ js("""(() => {
      { id: 'r2', ambito: 'objetivo', datos: { objetivoId: 'o1', cuentaId: 'c1', importe: 100, tipo: 'aportacion', nombre: 'Viaje Japón' }, dia: 1, ultimoMes: '2026-11', activo: false }]));
   localStorage.setItem('reglasCategorias', JSON.stringify([{ patron: 'mercadona', tipo: 'gasto', categoria: 'Comida', apartado: '' }]));
   localStorage.setItem('presupuestos', JSON.stringify({ '2026-10': { Comida: 300 } }));
-  localStorage.setItem('carteras', JSON.stringify([{ id: 'k1', nombre: 'Indexados', activos: ['ES0000000001'] }]));
+  localStorage.setItem('carteras', JSON.stringify([{ id: 'k1', nombre: 'Indexados', activos: ['ES0000000001'], cuentaId: 'c2' }]));
+  localStorage.setItem('patrimonioMensual', JSON.stringify({ '2026-10': 4120.5, '2026-11': 4380 }));
   localStorage.setItem('valoraciones', JSON.stringify({ ES0000000001: { valor: 61.5, tipo: 'precio', fecha: '2026-12-01' }, ES0000000002: { valor: 4, tipo: 'rentabilidad', fecha: '2026-12-02' } }));
   localStorage.setItem('historicoValor', JSON.stringify([{ fecha: '2026-11-30', invertido: 180, valor: 190 }, { fecha: '2026-12-01', invertido: 180, valor: 203 }]));
   const d = JSON.parse(localStorage.getItem('divididos')); d.opcion = 'Pagar a medias'; d.cuentaCobro = 'c2'; localStorage.setItem('divididos', JSON.stringify(d));

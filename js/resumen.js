@@ -5,7 +5,7 @@
 // - ingresos y gastos: los movimientos de Gastos (lo personal; los apartados, como Hogar, y las cuentas con saldo
 //   independiente van aparte)
 // - cuentas: [{ id, nombre, saldoInicial, fechaSaldoInicial, incluidoAlFijar, saldo, fecha, paraGastos, paraInversiones,
-//   uso: 'independiente' (opcional, ver cuentas-independientes.js) }]
+//   uso: 'independiente' (opcional, ver cuentas-independientes.js), color, tipo, enPatrimonio (opcionales, ver patrimonio.js) }]
 //   El saldo actual se calcula (ver SALDOS DE LAS CUENTAS): saldo inicial + ingresos − gastos − aportaciones
 //   + retiradas de esa cuenta con fecha desde fechaSaldoInicial.
 // - objetivos: [{ id, nombre, meta, ahorrado, fechaLimite }]
@@ -14,28 +14,32 @@
 //   interno: cambia el saldo de la cuenta y lo ahorrado en el objetivo, pero nunca cuenta como gasto.
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=86';
+import { leerDato, guardarDato, nuevoId, usosCuenta } from './datos.js?v=87';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
-    escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia
-} from './utils.js?v=86';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=86';
+    escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia, avisarPista
+} from './utils.js?v=87';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos } from './gastos.js?v=87';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=86';
+} from './periodos.js?v=87';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=86';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=86';
-import { invalidarPeriodos } from './periodos.js?v=86';
-import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=86';
-import { htmlCombinadaResumen } from './combinadas.js?v=86';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=86';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=86';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=86';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=86';
+} from './grupos.js?v=87';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=87';
+import { invalidarPeriodos } from './periodos.js?v=87';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=87';
+import { htmlCombinadaResumen } from './combinadas.js?v=87';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=87';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=87';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=87';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso } from './traspasos.js?v=87';
+import {
+    registrarPatrimonio, htmlPatrimonio, htmlTarjetasCuentas, htmlEvolucionPatrimonio, elegirMesEvolucion, datosCuenta,
+    COLORES_CUENTA, TIPOS_CUENTA, tipoCuenta, colorCuenta, enPatrimonio, iconoTipo, nombreTipo
+} from './patrimonio.js?v=87';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -53,6 +57,7 @@ const modalObjetivo = $('modal-objetivo');
 const modalAportar = $('modal-aportar');
 const modalAportaciones = $('modal-aportaciones');
 const modalAlcance = $('modal-alcance');
+const modalPatrimonio = $('modal-patrimonio');
 
 let cuentas = leerDato('cuentas');
 // Las cuentas independientes se consultan sobre esta lista (la que se edita), con su saldo
@@ -263,6 +268,21 @@ function actualizarCopiaSaldos() {
 }
 
 if (migrarCuentas()) guardarDato('cuentas', cuentas);
+
+// Saldo a final de un día pasado: el de ahora menos lo que se ha movido después de ese día
+function saldoEnFecha(cuenta, fecha) {
+    if (!tieneSaldoInicial(cuenta)) return numero(cuenta.saldo);
+    return redondear(saldoActual(cuenta) - movidoEnCuenta(cuenta.id, sumarDias(fecha, 1), obtenerMovimientos(), aportaciones));
+}
+
+// Lo que había en un objetivo a final de un día pasado
+function ahorradoEnFecha(objetivo, fecha) {
+    let total = numero(objetivo.ahorrado);
+    aportaciones.forEach(a => { if (a && a.objetivoId === objetivo.id && (a.fecha || '') > fecha) total -= signoAportacion(a); });
+    return redondear(total);
+}
+
+registrarPatrimonio({ cuentas: () => cuentas, saldoActual: c => saldoActual(c), saldoEnFecha, objetivos: () => objetivos, ahorradoEnFecha });
 
 // Las que apuntan los recurrentes cada mes (recurrentes.js)
 export function anadirAportaciones(lista) {
@@ -673,32 +693,19 @@ function conectarEvolucion() {
 
 // --- CUENTAS ---
 
-let cuentasPintadas = [];
 
-function textoUsos(c) {
-    const u = usosCuenta(c);
-    return u.gastos && u.inversiones ? 'Gastos, ingresos e inversiones' : u.inversiones ? 'Solo inversiones' : 'Gastos e ingresos';
+// Tarjetas de colores en una fila que se desliza (patrimonio.js); tocar una abre Editar cuenta
+function pintarCuentas() {
+    $('lista-cuentas').innerHTML = htmlTarjetasCuentas();
 }
 
-function pintarCuentas() {
-    const contenedor = $('lista-cuentas');
-    cuentasPintadas = [...cuentas];
-    if (!cuentas.length) {
-        contenedor.innerHTML = estadoVacio('Añade tus cuentas (banco, efectivo, cuenta remunerada…) para tenerlas a mano y aportar a tus objetivos desde ellas.', 'Añadir cuenta', 'cuenta');
-        return;
-    }
-    contenedor.innerHTML = cuentasPintadas.map((c, i) => `
-        <div class="mov" data-indice="${i}">
-            <div class="mov-acciones"><button type="button" class="mov-accion mov-accion-eliminar" data-accion="eliminar" data-indice="${i}" tabindex="-1">${ICONO.eliminar}<span>Eliminar</span></button></div>
-            <button type="button" class="mov-fila r-fila">
-                <span class="r-fila-nombre"><b>${escaparHTML(c.nombre)}</b><small>${textoUsos(c)}</small></span>
-                <b class="r-fila-importe" data-cifra="r:cuenta:${escaparHTML(c.id)}" data-valor="${saldoActual(c)}">${euros(saldoActual(c))}</b>
-            </button>
-        </div>`).join('');
-    conectarFilasDeslizables(contenedor, {
-        alTocar: i => abrirCuenta(cuentasPintadas[i].id),
-        alAccion: (accion, i) => eliminarElemento('cuenta', cuentasPintadas[i].id)
-    });
+function pintarPatrimonio() {
+    $('r-patrimonio').innerHTML = htmlPatrimonio();
+}
+
+function abrirPatrimonio() {
+    $('patrimonio-detalle').innerHTML = htmlEvolucionPatrimonio();
+    ayudas.abrirModal(modalPatrimonio);
 }
 
 // --- OBJETIVOS ---
@@ -871,11 +878,14 @@ export function renderizarResumen() {
     pintarAhorro();
     pintarTeDeben();
     pintarEvolucion();
+    pintarPatrimonio();
     pintarCuentas();
     pintarObjetivos();
     pintarFijos();
     pintarDonde();
     if (!modalAportaciones.classList.contains('oculto')) pintarHistorial();
+    // Lo que no se ve: tocar el patrimonio abre su evolución
+    if (cuentas.length && !$('seccion-resumen').classList.contains('oculto')) avisarPista('patrimonio', 1500);
 }
 
 // --- ELIMINAR CUENTAS Y OBJETIVOS (con deshacer) ---
@@ -908,17 +918,85 @@ export function abrirCuentaNueva() {
     abrirCuenta();
 }
 
+// Aspecto de la cuenta en la ventana: color, tipo e "Incluir en patrimonio" (con su vista previa arriba)
+const aspecto = { color: COLORES_CUENTA[0].color, tipo: 'corriente', patrimonioTocado: false, invertido: 0, nueva: false };
+
+function pintarAspectoCuenta() {
+    $('cuenta-colores').querySelectorAll('[data-color]').forEach(b => {
+        const activo = b.getAttribute('data-color') === aspecto.color;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    $('cuenta-tipos').querySelectorAll('[data-tipo]').forEach(b => {
+        const activo = b.getAttribute('data-tipo') === aspecto.tipo;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    pintarPreviaCuenta();
+}
+
+function pintarPreviaCuenta() {
+    const previa = $('cuenta-previa');
+    previa.style.setProperty('--cta-color', aspecto.color);
+    $('cuenta-previa-icono').innerHTML = iconoTipo(aspecto.tipo);
+    $('cuenta-previa-nombre').textContent = $('cuenta-nombre').value.trim() || 'Nueva cuenta';
+    $('cuenta-previa-tipo').textContent = nombreTipo(aspecto.tipo);
+    const saldo = leerImporte($('cuenta-saldo').value || 0);
+    $('cuenta-previa-total').textContent = euros((isFinite(saldo) ? saldo : 0) + aspecto.invertido);
+    $('cuenta-previa-pie').textContent = $('cuenta-en-patrimonio').checked ? '' : 'No cuenta en el patrimonio';
+}
+
+function elegirTipoCuenta(tipo) {
+    const antes = aspecto.tipo;
+    aspecto.tipo = tipo;
+    // Independiente es lo mismo que "Saldo independiente" (con su grupo)
+    if (tipo === 'independiente') pintarUsoDinero('independiente');
+    else if (antes === 'independiente') pintarUsoDinero('general');
+    if (!aspecto.patrimonioTocado) $('cuenta-en-patrimonio').checked = tipo !== 'independiente';
+    // En una cuenta nueva, dónde aparece al añadir va con su tipo
+    if (aspecto.nueva) {
+        $('cuenta-para-gastos').checked = tipo !== 'inversion';
+        $('cuenta-para-inversiones').checked = tipo === 'inversion';
+    }
+    pintarAspectoCuenta();
+}
+
+function prepararAspectoCuenta() {
+    $('cuenta-colores').innerHTML = COLORES_CUENTA.map(c => `<button type="button" class="cuenta-color" data-color="${c.color}" style="--muestra: ${c.color}" aria-label="${c.nombre}" title="${c.nombre}" aria-pressed="false"></button>`).join('');
+    $('cuenta-tipos').innerHTML = TIPOS_CUENTA.map(t => `<button type="button" class="cuenta-tipo" data-tipo="${t.id}" aria-pressed="false">${t.nombre}</button>`).join('');
+    $('cuenta-colores').addEventListener('click', e => {
+        const b = e.target.closest('[data-color]');
+        if (b) { aspecto.color = b.getAttribute('data-color'); pintarAspectoCuenta(); }
+    });
+    $('cuenta-tipos').addEventListener('click', e => {
+        const b = e.target.closest('[data-tipo]');
+        if (b) elegirTipoCuenta(b.getAttribute('data-tipo'));
+    });
+    $('cuenta-en-patrimonio').addEventListener('change', () => { aspecto.patrimonioTocado = true; pintarPreviaCuenta(); });
+    $('cuenta-nombre').addEventListener('input', pintarPreviaCuenta);
+    $('cuenta-saldo').addEventListener('input', pintarPreviaCuenta);
+}
+
 function abrirCuenta(id = null, tipo = null) {
     editandoCuenta = id;
     const cuenta = cuentaPorId(id);
     $('cuenta-nombre').value = cuenta ? cuenta.nombre : '';
     $('cuenta-saldo').value = cuenta ? saldoActual(cuenta) : '';
+    // Las nuevas toman el primer color que no use ninguna otra
+    const libre = COLORES_CUENTA.find(c => !cuentas.some(x => colorCuenta(x) === c.color)) || COLORES_CUENTA[cuentas.length % COLORES_CUENTA.length];
+    aspecto.nueva = !cuenta;
+    aspecto.color = cuenta ? colorCuenta(cuenta) : libre.color;
+    aspecto.tipo = cuenta ? tipoCuenta(cuenta) : tipo === 'inversion' ? 'inversion' : 'corriente';
+    aspecto.patrimonioTocado = false;
+    aspecto.invertido = cuenta ? datosCuenta(cuenta).invertido : 0;
+    $('cuenta-en-patrimonio').checked = cuenta ? enPatrimonio(cuenta) : true;
     $('titulo-modal-cuenta').textContent = cuenta ? 'Editar cuenta' : 'Nueva cuenta';
     $('btn-eliminar-cuenta').classList.toggle('oculto', !cuenta);
     const usos = tipo ? { gastos: tipo !== 'inversion', inversiones: tipo === 'inversion' } : usosCuenta(cuenta || {});
     $('cuenta-para-gastos').checked = usos.gastos;
     $('cuenta-para-inversiones').checked = usos.inversiones;
     pintarUsoDinero(esCuentaIndependiente(cuenta) ? 'independiente' : 'general');
+    pintarAspectoCuenta();
     pintarMovimientosCuenta(cuenta);
     ayudas.abrirModal(modalCuenta);
 }
@@ -942,7 +1020,12 @@ function guardarCuenta(evento) {
         if (!confirm(aviso)) return;
     }
     let nuevaCreada = null;
-    const conUso = c => { if (independiente) c.uso = 'independiente'; else delete c.uso; };
+    const conUso = c => {
+        if (independiente) c.uso = 'independiente'; else delete c.uso;
+        c.color = aspecto.color;
+        c.tipo = independiente ? 'independiente' : aspecto.tipo === 'independiente' ? 'corriente' : aspecto.tipo;
+        c.enPatrimonio = $('cuenta-en-patrimonio').checked;
+    };
     if (existente) {
         existente.nombre = nombre;
         existente.paraGastos = paraGastos;
@@ -1333,15 +1416,36 @@ export function iniciarResumen(funcionesAyuda) {
     });
 
     // Cuentas y objetivos
-    $('btn-nueva-cuenta').addEventListener('click', () => abrirCuenta());
     $('btn-traspasar-cuentas').addEventListener('click', () => abrirTraspaso());
     document.addEventListener('app:crear-cuenta', e => abrirCuenta(null, e.detail && e.detail.tipo));
     $('cuenta-para-gastos').addEventListener('change', cambiarUsoCuenta);
     $('cuenta-para-inversiones').addEventListener('change', cambiarUsoCuenta);
     $('cuenta-uso').addEventListener('click', e => {
         const b = e.target.closest('[data-valor]');
-        if (b) pintarUsoDinero(b.getAttribute('data-valor'));
+        if (!b) return;
+        const valor = b.getAttribute('data-valor');
+        pintarUsoDinero(valor);
+        // El tipo va a la par: Independiente con "Saldo independiente"
+        if (valor === 'independiente' && aspecto.tipo !== 'independiente') elegirTipoCuenta('independiente');
+        else if (valor === 'general' && aspecto.tipo === 'independiente') elegirTipoCuenta('corriente');
     });
+    prepararAspectoCuenta();
+    // Fila de cuentas: tocar una tarjeta abre Editar cuenta; la última, Añadir cuenta
+    $('lista-cuentas').addEventListener('click', e => {
+        const tarjeta = e.target.closest('[data-cuenta]');
+        if (tarjeta) return abrirCuenta(tarjeta.getAttribute('data-cuenta'));
+        if (e.target.closest('#btn-nueva-cuenta')) abrirCuenta();
+    });
+    // Patrimonio: tocarlo abre su evolución mes a mes
+    $('r-patrimonio').addEventListener('click', abrirPatrimonio);
+    $('r-patrimonio').addEventListener('keydown', e => {
+        if (e.target === $('r-patrimonio') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirPatrimonio(); }
+    });
+    $('patrimonio-detalle').addEventListener('click', e => {
+        const b = e.target.closest('[data-pat-mes]');
+        if (b) elegirMesEvolucion(Number(b.getAttribute('data-pat-mes')));
+    });
+    $('btn-cerrar-patrimonio').addEventListener('click', () => ayudas.cerrarModal(modalPatrimonio));
     $('cuenta-movimientos').addEventListener('click', tocarMovimientoCuenta);
     // Vuelve tras editar uno de sus movimientos o traspasos: saldo y lista al día, en el mismo sitio
     modalCuenta.addEventListener('ventana:vuelve', () => {
@@ -1426,7 +1530,7 @@ export function iniciarResumen(funcionesAyuda) {
     $('btn-cerrar-alcance').addEventListener('click', () => elegirAlcance(null));
 
     // Tocar fuera de la ventana la cierra
-    [modalCuenta, modalObjetivo, modalAportar, modalAportaciones, modalAlcance].forEach(modal => modal.addEventListener('click', e => {
+    [modalCuenta, modalObjetivo, modalAportar, modalAportaciones, modalAlcance, modalPatrimonio].forEach(modal => modal.addEventListener('click', e => {
         if (e.target !== modal) return;
         const cerrar = modal.querySelector('.btn-cerrar');
         if (cerrar) cerrar.click(); else ayudas.cerrarModal(modal);

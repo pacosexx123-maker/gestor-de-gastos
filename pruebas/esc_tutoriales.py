@@ -107,5 +107,9 @@ check('combinadas: con datos de ejemplo', visible('#guia') and js(ESTADO)['ejemp
 tap('#guia-saltar'); wait(3200)
 d = json.loads(almacen()); a = json.loads(antes); d.pop('seccionActiva', None); a.pop('seccionActiva', None)
 check('combinadas: vuelve sin datos de ejemplo', not visible('#guia') and d == a and visible('[data-apartado="ayuda"].ajustes-apartado'), [k for k in set(d) | set(a) if d.get(k) != a.get(k)])
+# 6. Patrimonio y cuentas (sin cuentas: con datos de ejemplo); los de cuentas abren Editar cuenta
+recorrer('patrimonio', ['.pat-total', '.pat-filas', '.pat-variacion'], True)
+recorrer('cuentas', ['section', '#cuenta-previa', None, '#btn-traspasar-cuentas', '#btn-nueva-cuenta', None], True)
+check('cuentas: sin ventanas abiertas al terminar', not js("!!document.querySelector('.modal-overlay:not(.oculto)')"))
 check('sin errores de consola', not errores, errores)
 log(f"RESULTADO esc_tutoriales: {sum(OK)}/{len(OK)}")

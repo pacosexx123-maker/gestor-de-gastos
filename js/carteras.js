@@ -2,9 +2,12 @@
 // para verlos como uno solo en "Distribución por activo".
 // Cada cartera guarda las claves de sus activos (ISIN o nombre), así las nuevas
 // aportaciones de esos fondos, también las importadas, entran solas en la cartera.
+// cuentaId: la cuenta de tipo Inversión donde está (para el patrimonio). Si no tiene o ya no vale, la primera
+// cuenta de inversión (patrimonio.js).
 
-import { guardarTexto } from './datos.js?v=86';
-import { formatoEuros } from './utils.js?v=86';
+import { guardarTexto, leerDato } from './datos.js?v=87';
+import { formatoEuros } from './utils.js?v=87';
+import { tipoCuenta } from './patrimonio.js?v=87';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -19,6 +22,7 @@ const tituloModal = document.getElementById('titulo-modal-carteras');
 
 let carteras = cargarCarteras();
 let editando = null; // id de la cartera en edición, o 'nueva'
+let cuentaElegida = ''; // cuenta de inversión elegida en la edición
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerResumenActivos, alCambiar, escaparHTML
 
 function cargarCarteras() {
@@ -64,11 +68,13 @@ function mostrarLista() {
     listaCarteras.innerHTML = carteras.map(cartera => {
         const activos = resumen.filter(a => (cartera.activos || []).includes(a.clave));
         const total = activos.reduce((suma, a) => suma + a.total, 0);
+        const inversion = cuentasDeInversion();
+        const cuenta = inversion.find(c => c.id === cartera.cuentaId) || inversion[0];
         return `
             <div class="cartera-fila">
                 <div class="cartera-info">
                     <b>${ayudas.escaparHTML(cartera.nombre)}</b>
-                    <small>${activos.length} ${activos.length === 1 ? 'activo' : 'activos'} · ${formatoEuros(total)}</small>
+                    <small>${activos.length} ${activos.length === 1 ? 'activo' : 'activos'} · ${formatoEuros(total)}${cuenta ? ` · en ${ayudas.escaparHTML(cuenta.nombre)}` : ''}</small>
                 </div>
                 <div class="acciones-fila">
                     <button class="btn-editar btn-editar-cartera" data-id="${cartera.id}" title="Editar cartera">${ICONO_EDITAR}</button>
@@ -99,6 +105,7 @@ function mostrarEdicion(id) {
     vistaLista.classList.add('oculto');
     vistaEdicion.classList.remove('oculto');
     inputNombreCartera.value = cartera ? cartera.nombre : '';
+    pintarCuentaCartera(cartera);
 
     const resumen = ayudas.obtenerResumenActivos();
     if (resumen.length === 0) {
@@ -120,6 +127,30 @@ function mostrarEdicion(id) {
     }).join('');
 }
 
+// Cuenta de inversión de la cartera: si solo hay una, va en esa
+const cuentasDeInversion = () => (leerDato('cuentas') || []).filter(c => c && c.id && tipoCuenta(c) === 'inversion');
+
+function pintarCuentaCartera(cartera) {
+    const lista = cuentasDeInversion();
+    const contenedor = document.getElementById('cartera-cuenta');
+    cuentaElegida = (cartera && lista.find(c => c.id === cartera.cuentaId) || lista[0] || {}).id || '';
+    if (!lista.length) {
+        contenedor.innerHTML = '<p class="texto-ayuda">Pon una cuenta de tipo Inversión (Resumen › Cuentas) para saber dónde está esta cartera.</p>';
+        return;
+    }
+    const pintar = () => contenedor.querySelectorAll('[data-cuenta-cartera]').forEach(b => {
+        const activo = b.getAttribute('data-cuenta-cartera') === cuentaElegida;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', String(activo));
+    });
+    contenedor.innerHTML = lista.map(c => `<button type="button" class="cuenta-tipo" data-cuenta-cartera="${ayudas.escaparHTML(c.id)}" aria-pressed="false">${ayudas.escaparHTML(c.nombre)}</button>`).join('');
+    contenedor.onclick = e => {
+        const b = e.target.closest('[data-cuenta-cartera]');
+        if (b) { cuentaElegida = b.getAttribute('data-cuenta-cartera'); pintar(); }
+    };
+    pintar();
+}
+
 function guardarEdicion() {
     const nombre = inputNombreCartera.value.trim();
     if (!nombre) return inputNombreCartera.focus();
@@ -131,6 +162,7 @@ function guardarEdicion() {
         carteras.push(cartera);
     }
     cartera.nombre = nombre;
+    if (cuentaElegida) cartera.cuentaId = cuentaElegida;
     // Un activo solo puede estar en una cartera: si se marca aquí, sale de la otra
     carteras.forEach(c => {
         if (c !== cartera) c.activos = (c.activos || []).filter(clave => !seleccionados.includes(clave));

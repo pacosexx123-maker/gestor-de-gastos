@@ -218,6 +218,9 @@ def cerrar_avisos():
     for _ in range(3):  # p. ej. el recordatorio de hacer una copia, que sale solo al abrir
         if js("!!document.querySelector('.modal-overlay:not(.oculto) .btn-cerrar')"): tap('.modal-overlay:not(.oculto) .btn-cerrar'); wait(500)
 js("localStorage.removeItem('avisoInstalarVisto')"); recargar(); wait(1500)
+for _ in range(15):  # con la máquina cargada puede tardar algo más
+    if js('window.__persist'): break
+    wait(200)
 check('pide almacenamiento persistente al abrir', js('window.__persist') >= 1, js('window.__persist'))
 check('con una ventana abierta no sale encima', not visible('#aviso-instalar') or not js("!!document.querySelector('.modal-overlay:not(.oculto)')"))
 cerrar_avisos(); wait(5500)
