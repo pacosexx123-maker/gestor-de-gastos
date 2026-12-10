@@ -107,9 +107,9 @@ check('Caprichos ancha', js("!!document.querySelector('[data-tarjeta=\"caprichos
 check('guardado en la lista de datos (grupos.anchas)', 'caprichos' in grupos_ls().get('anchas', []), grupos_ls().get('anchas'))
 check('la combinada migrada ya no está como destacada', all(not c.get('destacar') for c in grupos_ls()['combinadas']))
 
-log('== 7. Grupo de la cuenta independiente: sin Eliminar')
+log('== 7. Grupo de la cuenta independiente: con Eliminar (quita la tarjeta, no la cuenta; esc_cuentas_inversion.py)')
 tap('[data-tarjeta="cuenta-c3"] .g-tarjeta-mas'); wait(500)
-check('menú sin Eliminar', visible('#modal-acciones-tarjeta') and not visible('#btn-accion-eliminar'))
+check('menú con Eliminar', visible('#modal-acciones-tarjeta') and visible('#btn-accion-eliminar'))
 cerrar_ventanas()
 
 log('== 8. Mantener pulsada sin mover: el menú')

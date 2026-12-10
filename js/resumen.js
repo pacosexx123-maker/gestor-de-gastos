@@ -20,33 +20,33 @@
 //   sin cambiar el total de lo que tienes (migrarObjetivos).
 // - movimientos fijos: los recurrentes (recurrentes.js)
 
-import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=90';
+import { leerDato, guardarDato, nuevoId, usosCuenta, ahorradoObjetivo } from './datos.js?v=91';
 import {
     obtenerMesActual, sumarMeses, diasDelMes, obtenerFechaHoy, formatoNumero, formatoEuros,
     escaparHTML, leerImporte, modoDiscreto, IMPORTE_OCULTO, etiquetaDia, avisarPista
-} from './utils.js?v=90';
-import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=90';
+} from './utils.js?v=91';
+import { obtenerMovimientos, botonesPeriodosDelAnio, equivalentesDePeriodos, htmlEtiquetaPrevisto } from './gastos.js?v=91';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo,
     textoRangoDe, esModoNomina, palabraPeriodo, alCambiarPeriodos
-} from './periodos.js?v=90';
+} from './periodos.js?v=91';
 import {
     obtenerGrupos, gastoPorGrupo, limiteDePeriodo, obtenerCombinadas, gruposDeCuentas, grupoDeCuenta, sincronizarGruposDeCuentas,
     copiaGrupoDeCuenta, ICONO_CARTERA
-} from './grupos.js?v=90';
-import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=90';
-import { invalidarPeriodos } from './periodos.js?v=90';
-import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=90';
-import { htmlCombinadaResumen } from './combinadas.js?v=90';
-import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=90';
-import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=90';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=90';
-import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=90';
+} from './grupos.js?v=91';
+import { registrarCuentas, esCuentaIndependiente, esPersonal } from './cuentas-independientes.js?v=91';
+import { invalidarPeriodos } from './periodos.js?v=91';
+import { campoImporte, ponerImporte, numeroImporte } from './campo-importe.js?v=91';
+import { htmlCombinadaResumen } from './combinadas.js?v=91';
+import { ajusteSaldoDivididos, pintarTeDeben } from './divididos.js?v=91';
+import { crearRecurrente, obtenerRecurrentes, eliminarRecurrente, actualizarRecurrente } from './recurrentes.js?v=91';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=91';
+import { movidoPorTraspasos, traspasosDeCuenta, nombreCuenta, abrirTraspaso, anadirTraspaso } from './traspasos.js?v=91';
 import {
     registrarPatrimonio, htmlPatrimonio, htmlTarjetasCuentas, htmlEvolucionPatrimonio, elegirMesEvolucion, datosCuenta,
     COLORES_CUENTA, TIPOS_CUENTA, tipoCuenta, colorCuenta, enPatrimonio, iconoTipo, nombreTipo
-} from './patrimonio.js?v=90';
-import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=90';
+} from './patrimonio.js?v=91';
+import { periodoMaximo, esPeriodoFuturo, movimientosQueCuentan } from './previsiones.js?v=91';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -1111,6 +1111,7 @@ function abrirCuenta(id = null, tipo = null) {
     const usos = tipo ? { gastos: tipo !== 'inversion', inversiones: tipo === 'inversion' } : usosCuenta(cuenta || {});
     $('cuenta-para-gastos').checked = usos.gastos;
     $('cuenta-para-inversiones').checked = usos.inversiones;
+    $('cuenta-tarjeta-gastos').checked = !cuenta || cuenta.tarjetaGastos !== false;
     pintarUsoDinero(esCuentaIndependiente(cuenta) ? 'independiente' : 'general');
     pintarAspectoCuenta();
     pintarMovimientosCuenta(cuenta);
@@ -1141,7 +1142,10 @@ function guardarCuenta(evento) {
         c.color = aspecto.color;
         c.tipo = independiente ? 'independiente' : aspecto.tipo === 'independiente' ? 'corriente' : aspecto.tipo;
         c.enPatrimonio = $('cuenta-en-patrimonio').checked;
+        // Solo las de saldo independiente tienen tarjeta propia en Gastos
+        if (independiente && !$('cuenta-tarjeta-gastos').checked) c.tarjetaGastos = false; else delete c.tarjetaGastos;
     };
+    const teniaTarjeta = !!(existente && grupoDeCuenta(existente.id));
     if (existente) {
         existente.nombre = nombre;
         existente.paraGastos = paraGastos;
@@ -1159,8 +1163,10 @@ function guardarCuenta(evento) {
     cambiosDeCuentas();
     ayudas.cerrarModal(modalCuenta);
     renderizarResumen();
-    const grupoNuevo = independiente && !eraIndependiente;
-    ayudas.mostrarToast(grupoNuevo ? `Cuenta guardada · grupo "${nombre}" creado` : eraIndependiente && !independiente ? 'Cuenta guardada · grupo eliminado' : 'Cuenta guardada');
+    const grupoNuevo = independiente && !eraIndependiente && $('cuenta-tarjeta-gastos').checked;
+    const recuperada = independiente && eraIndependiente && !teniaTarjeta && !!grupoDeCuenta(existente.id);
+    ayudas.mostrarToast(grupoNuevo ? `Cuenta guardada · grupo "${nombre}" creado` : recuperada ? 'Cuenta guardada · tarjeta de nuevo en Gastos'
+        : eraIndependiente && !independiente ? 'Cuenta guardada · grupo eliminado' : 'Cuenta guardada');
     if (nuevaCreada) document.dispatchEvent(new CustomEvent('app:cuenta-creada', { detail: { id: nuevaCreada } }));
 }
 
@@ -1172,6 +1178,28 @@ function pintarUsoDinero(valor) {
         b.setAttribute('aria-pressed', String(activo));
     });
     $('cuenta-uso-ayuda').classList.toggle('oculto', valor !== 'independiente');
+    $('cuenta-tarjeta-bloque').classList.toggle('oculto', valor !== 'independiente');
+}
+
+// Quitar la tarjeta de una cuenta independiente en Gastos (se vuelve a poner desde Editar cuenta). No toca la cuenta ni sus
+// movimientos; al deshacer vuelve igual (color, límite y sitio).
+export function quitarTarjetaCuenta(id) {
+    const cuenta = cuentaPorId(id);
+    if (!cuenta) return;
+    const volverGrupo = copiaGrupoDeCuenta(id);
+    cuenta.tarjetaGastos = false;
+    guardarTodo();
+    cambiosDeCuentas();
+    renderizarResumen();
+    ayudas.mostrarToast('Tarjeta eliminada · vuelve a ponerla desde Editar cuenta', {
+        deshacer: () => {
+            delete cuenta.tarjetaGastos;
+            volverGrupo();
+            guardarTodo();
+            cambiosDeCuentas();
+            renderizarResumen();
+        }
+    });
 }
 
 const usoDinero = () => (document.querySelector('#cuenta-uso [data-valor="independiente"]').classList.contains('activo') ? 'independiente' : 'general');

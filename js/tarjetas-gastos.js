@@ -1,15 +1,16 @@
 // Editar las tarjetas de Gastos > Grupos desde ahí mismo: grupos, tarjetas combinadas y grupos de cuentas
 // independientes. El botón "⋯" (o mantener pulsada sin arrastrar) abre un menú con Editar, Límite (poner, cambiar
-// o quitar, en un panel pequeño), Tamaño (Pequeño / Ancho) y Eliminar (este no está en los grupos de cuentas
-// independientes, que se gestionan desde la cuenta, ni en Inversión). Tocar la tarjeta lleva a la Lista.
+// o quitar, en un panel pequeño), Tamaño (Pequeño / Ancho) y Eliminar (no en Inversión). Eliminar la tarjeta de una
+// cuenta independiente no borra la cuenta ni sus movimientos, y se recupera desde Editar cuenta.
+// Tocar la tarjeta lleva a la Lista.
 
-import { leerImporte } from './utils.js?v=90';
-import { esModoNomina } from './periodos.js?v=90';
+import { leerImporte } from './utils.js?v=91';
+import { esModoNomina } from './periodos.js?v=91';
 import {
     grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos,
     tamanoTarjeta, fijarTamanoTarjeta
-} from './grupos.js?v=90';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=90';
+} from './grupos.js?v=91';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=91';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);
@@ -34,7 +35,7 @@ export function abrirMenuTarjeta(id, opciones = {}) {
     $('acciones-tarjeta-titulo').textContent = t.tarjeta.nombre;
     $('acciones-tarjeta-formula').textContent = t.tipo === 'combinada' ? formulaCombinada(t.tarjeta)
         : t.tipo === 'cuenta' ? 'Grupo de una cuenta con saldo independiente' : 'Grupo de gasto';
-    const eliminar = t.tipo === 'combinada' || (t.tipo === 'grupo' && puedeEliminarGrupo(id));
+    const eliminar = t.tipo === 'combinada' || t.tipo === 'cuenta' || (t.tipo === 'grupo' && puedeEliminarGrupo(id));
     $('btn-accion-eliminar').classList.toggle('oculto', !eliminar);
     const limite = t.tarjeta.limite > 0 ? t.tarjeta.limite : null;
     $('acciones-tarjeta-limite').textContent = limite ? `${eurosCortos(limite, true)} ${esModoNomina() ? 'por ciclo' : 'al mes'} · cambiar o quitar` : 'Sin límite · poner uno';
@@ -70,6 +71,9 @@ function eliminar({ id }) {
     const t = tarjetaPorId(id);
     if (!t) return;
     if (t.tipo === 'combinada') pedirEliminarCombinada(id);
+    else if (t.tipo === 'cuenta') {
+        if (confirm(`¿Quitar la tarjeta "${t.tarjeta.nombre}" de Gastos?\n\nLa cuenta y sus movimientos no se borran. Puedes volver a ponerla desde Editar cuenta.`)) ayudas.quitarTarjetaCuenta(t.tarjeta.cuenta);
+    }
     // Un grupo pregunta a qué grupo pasan sus categorías (en su panel)
     else if (t.tipo === 'grupo' && puedeEliminarGrupo(id)) abrirGrupo(id, { borrar: true });
 }
