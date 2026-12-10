@@ -218,7 +218,7 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-reparto-tarjeta',
                 titulo: 'Reparto', texto: 'Cada bloque es lo que pesa un activo en tu cartera. Tócalo para ir a su fila; los de menos del 10 % van juntos en «Otros».' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: () => { const l = $('lista-activos'); return l && l.firstElementChild; },
-                titulo: 'Cada activo', texto: 'Su cuenta, lo aportado, lo que vale y cuánto sube o baja. Toca lo que vale para ponerlo al día; el lápiz cambia el nombre.' },
+                titulo: 'Cada activo', texto: 'Su cuenta, lo aportado, lo que vale y cuánto sube o baja. Toca lo que vale para ponerlo al día y el resto de la fila para abrir su ficha: nombre, ISIN, color, tipo, cuenta, cartera y sus operaciones.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-evolucion',
                 titulo: 'Evolución', texto: 'Lo que vale (la línea) frente a lo aportado (la discontinua). Elige 3 meses, 6 meses, 1 año o todo.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-aportaciones-tarjeta',

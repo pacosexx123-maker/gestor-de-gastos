@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=95"></script>
+    <script src="js/guia-ejemplo.js?v=96"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=95">
-    <link rel="manifest" href="manifest.json?v=95">
+    <link rel="stylesheet" href="css/style.css?v=96">
+    <link rel="manifest" href="manifest.json?v=96">
 </head>
 <body>
 
@@ -1763,6 +1763,56 @@
         </div>
     </div>
 
+    <!-- Modal ficha de un activo (inversiones.js): nombre, ISIN, color, tipo, cuenta, cartera, sus operaciones y eliminarlo -->
+    <div id="modal-activo" class="modal-overlay oculto">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <div>
+                    <b id="activo-titulo">Activo</b>
+                    <small id="activo-resumen" class="subtitulo-modal"></small>
+                </div>
+                <button id="btn-cerrar-activo" class="btn-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <form id="formulario-activo" novalidate>
+                <div class="grupo-input">
+                    <label for="activo-nombre">Nombre</label>
+                    <input type="text" id="activo-nombre" maxlength="60" autocomplete="off" placeholder="Nombre del fondo / acción">
+                </div>
+                <div class="grupo-input">
+                    <label for="activo-isin">ISIN <em class="opcional">(opcional)</em></label>
+                    <input type="text" id="activo-isin" placeholder="Ej. LU1598720172" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="activo-error-isin">
+                </div>
+                <p id="activo-error-isin" class="texto-error oculto" role="alert"></p>
+                <span class="grupo-etiqueta" id="etiqueta-activo-colores">Color</span>
+                <div id="activo-colores" class="grupo-colores" role="radiogroup" aria-labelledby="etiqueta-activo-colores"></div>
+                <div class="grupo-input">
+                    <label>Tipo</label>
+                    <select id="activo-tipo" class="select-oculto" tabindex="-1" aria-hidden="true">
+                        <option value="Fondo">Fondo</option>
+                        <option value="Acción">Acción</option>
+                        <option value="ETF">ETF</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                    <div class="chips" id="chips-activo-tipo" role="group" aria-label="Tipo de activo"></div>
+                </div>
+                <div class="grupo-input" id="grupo-activo-cuenta">
+                    <label>Cuenta</label>
+                    <select id="activo-cuenta" class="select-oculto" tabindex="-1" aria-hidden="true"></select>
+                    <div class="chips" id="chips-activo-cuenta" role="group" aria-label="Cuenta"></div>
+                </div>
+                <div class="grupo-input" id="grupo-activo-cartera">
+                    <label>Cartera</label>
+                    <select id="activo-cartera" class="select-oculto" tabindex="-1" aria-hidden="true"></select>
+                    <div class="chips" id="chips-activo-cartera" role="group" aria-label="Cartera"></div>
+                </div>
+                <button type="submit" id="btn-guardar-activo" class="btn-guardar">Guardar</button>
+            </form>
+            <span class="etiqueta-lista activo-etiqueta-operaciones" id="activo-num-operaciones">Operaciones</span>
+            <div id="activo-operaciones" class="activo-operaciones"></div>
+            <button type="button" id="btn-eliminar-activo" class="grupo-eliminar">Eliminar</button>
+        </div>
+    </div>
+
     <!-- Modal cuenta -->
     <div id="modal-cuenta" class="modal-overlay oculto">
         <div class="modal-contenido">
@@ -2243,6 +2293,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=95"></script>
+    <script type="module" src="js/main.js?v=96"></script>
 </body>
 </html>

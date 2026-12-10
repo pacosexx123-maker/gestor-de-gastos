@@ -7,9 +7,9 @@
 // Los colores de la tarjeta y los bloques salen de degradadoTarjeta (las mismas reglas de contraste que las
 // tarjetas de Gastos), contando además con el círculo decorativo: el texto blanco llega a 4,5:1 también encima de él.
 
-import { formatoEuros, formatoNumero, escaparHTML, modoDiscreto, IMPORTE_OCULTO, sumarMeses, diasDelMes } from './utils.js?v=95';
-import { degradadoTarjeta, colorDeVariable, contraste } from './iconos-grupo.js?v=95';
-import { rentabilidad, formatoRentabilidad, claseRentabilidad } from './valoraciones.js?v=95';
+import { formatoEuros, formatoNumero, escaparHTML, modoDiscreto, IMPORTE_OCULTO, sumarMeses, diasDelMes } from './utils.js?v=96';
+import { degradadoTarjeta, colorDeVariable, contraste } from './iconos-grupo.js?v=96';
+import { rentabilidad, formatoRentabilidad, claseRentabilidad } from './valoraciones.js?v=96';
 
 const $ = id => document.getElementById(id);
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -39,12 +39,21 @@ export function degradadoConBurbuja(color, burbuja) {
     return resultado;
 }
 
-// Pone --g-desde y --g-hasta a cada elemento con data-color-var (una variable de la paleta o de las series)
+// El atributo de color de un activo o cartera: data-color con su color propio (#rrggbb, el elegido en su ficha) o
+// data-color-var con la variable de su serie (var(--serie-n))
+export function atributoColor(color) {
+    if (/^#[0-9a-f]{6}$/i.test(color || '')) return `data-color="${color}"`;
+    const m = /var\((--[\w-]+)\)/.exec(color || '');
+    return `data-color-var="${m ? m[1] : '--serie-otros'}"`;
+}
+
+// Pone --g-desde y --g-hasta a cada elemento con data-color-var (una variable de la paleta o de las series) o data-color
 export function pintarColores(raiz) {
     const colores = new Map(); // cada variable se lee una sola vez
     const color = v => { if (!colores.has(v)) colores.set(v, colorDeVariable(v)); return colores.get(v); };
-    raiz.querySelectorAll('[data-color-var]').forEach(el => {
-        const { desde, hasta } = degradadoConBurbuja(color(el.getAttribute('data-color-var')), parseFloat(el.getAttribute('data-burbuja')) || 0);
+    raiz.querySelectorAll('[data-color-var], [data-color]').forEach(el => {
+        const propio = el.getAttribute('data-color');
+        const { desde, hasta } = degradadoConBurbuja(propio || color(el.getAttribute('data-color-var')), parseFloat(el.getAttribute('data-burbuja')) || 0);
         el.style.setProperty('--g-desde', desde);
         el.style.setProperty('--g-hasta', hasta);
     });
@@ -196,7 +205,6 @@ export function bloquesReparto(grupos) {
     return { bloques, otros: pequenos };
 }
 
-const variableDe = color => { const m = /var\((--[\w-]+)\)/.exec(color || ''); return m ? m[1] : '--serie-otros'; };
 const porcentaje = p => `${formatoNumero(p, p > 0 && p < 1 ? 1 : 0)} %`;
 
 function htmlBloque(b, flex) {
@@ -204,7 +212,7 @@ function htmlBloque(b, flex) {
     const destino = b.otros ? 'data-otros="1" aria-expanded="false" aria-controls="inv-otros-lista"' : `data-ir="${escaparHTML(b.clave)}"`;
     const largo = formatoEuros(b.peso), corto = eurosAbreviados(b.peso);
     const accion = b.otros ? 'ver los activos agrupados' : 'ir a su fila en la lista';
-    return `<button type="button" class="inv-bloque" ${destino} data-color-var="${variableDe(b.color)}" data-burbuja="0.1" style="flex: ${flex} 1 0"
+    return `<button type="button" class="inv-bloque" ${destino} ${atributoColor(b.color)} data-burbuja="0.1" style="flex: ${flex} 1 0"
             aria-label="${nombre}: ${porcentaje(b.pct)} de tu cartera, ${escaparHTML(largo)}${b.r ? `, ${escaparHTML(textoCambio(b.r))}` : ''}. Tocar para ${accion}">
         <span class="inv-bloque-burbuja" aria-hidden="true"></span>
         <span class="inv-bloque-arriba" aria-hidden="true">
@@ -267,7 +275,7 @@ export function pintarReparto(contenedor, grupos, irA) {
     contenedor.innerHTML = htmlMapa(bloques) + (otros.length ? `<div id="inv-otros-lista" class="inv-otros oculto">${otros.map(b => {
         const r = rentabilidad(b.g.total, b.g.valor);
         return `<button type="button" class="inv-otros-fila" data-ir="${escaparHTML(b.g.clave)}">
-            <span class="inv-fila-color" data-color-var="${variableDe(b.g.color)}" aria-hidden="true"></span>
+            <span class="inv-fila-color" ${atributoColor(b.g.color)} aria-hidden="true"></span>
             <span class="inv-otros-nombre">${escaparHTML(b.g.nombre)}</span>
             <span class="inv-otros-pct">${porcentaje(b.pct)}</span>
             <span class="inv-otros-valor">${formatoEuros(b.peso)}${r ? ` <small class="rentabilidad-${claseRentabilidad(r)}">${escaparHTML(textoCambio(r))}</small>` : ''}</span>

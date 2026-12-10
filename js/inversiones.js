@@ -3,26 +3,26 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES, avisarPista
-} from './utils.js?v=95';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=95';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=95';
-import { pintarTarjetaPrincipal, pintarReparto, pintarEvolucion, pintarAportaciones, pintarColores, textoCambio } from './inversiones-vista.js?v=95';
+} from './utils.js?v=96';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=96';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera, obtenerCarteras, ponerActivoEnCartera, cambiarClaveEnCarteras } from './carteras.js?v=96';
+import { pintarTarjetaPrincipal, pintarReparto, pintarEvolucion, pintarAportaciones, pintarColores, textoCambio, atributoColor } from './inversiones-vista.js?v=96';
 import {
-    iniciarValoraciones, abrirValorActual, valorActual, precioActual,
+    iniciarValoraciones, abrirValorActual, valorActual, precioActual, cambiarClaveValoracion,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=95';
-import { leerDato, guardarDato } from './datos.js?v=95';
-import { crearRecurrente } from './recurrentes.js?v=95';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=95';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=95';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=95';
+} from './valoraciones.js?v=96';
+import { leerDato, guardarDato } from './datos.js?v=96';
+import { crearRecurrente, obtenerRecurrentes, actualizarRecurrente } from './recurrentes.js?v=96';
+import { COLORES_GRUPO } from './grupos.js?v=96';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=96';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=96';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=96';
 import {
     movimientoVinculado, prepararVinculo, quitarVinculo, sincronizarDesdeOperacion, cuentas as cuentasVinculo, cuentaPorId as cuentaVinculoPorId, cuentaPrincipal, totalOperacion
-} from './vinculos-inversion.js?v=95';
-import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=95';
-import { cuentaDeOperacion } from './patrimonio.js?v=95';
+} from './vinculos-inversion.js?v=96';
+import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=96';
+import { cuentaDeOperacion } from './patrimonio.js?v=96';
 
-const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
 const SERIES_DISPONIBLES = 8;
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -123,43 +123,6 @@ export function reemplazarInversiones(lista) {
     inversiones = lista;
     guardarInversionesEnMemoria(inversiones);
     renderizarInversiones();
-}
-
-// Cambia el nombre de un activo en todas sus aportaciones
-function renombrarActivo(clave, nuevoNombre) {
-    const nombre = nuevoNombre.trim();
-    if (!nombre) return;
-    inversiones.forEach(inv => { if (claveActivo(inv) === clave) inv.nombre = nombre; });
-    guardarInversionesEnMemoria(inversiones);
-    renderizarInversiones();
-    ayudas.mostrarToast('Nombre actualizado');
-}
-
-function activarEdicionNombre(boton) {
-    const fila = boton.closest('.inv-fila');
-    const etiqueta = fila.querySelector('.inv-fila-nombre-texto');
-    const clave = boton.getAttribute('data-clave');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'input-nombre-activo';
-    input.value = etiqueta.classList.contains('sin-nombre') ? '' : etiqueta.textContent;
-    input.placeholder = 'Nombre del fondo / acción';
-    etiqueta.replaceWith(input);
-    boton.classList.add('oculto');
-    input.focus();
-
-    let terminado = false;
-    const terminar = guardar => {
-        if (terminado) return;
-        terminado = true;
-        if (guardar && input.value.trim()) renombrarActivo(clave, input.value);
-        else renderizarInversiones();
-    };
-    input.addEventListener('keydown', e => {
-        if (e.key === 'Enter') terminar(true);
-        if (e.key === 'Escape') terminar(false);
-    });
-    input.addEventListener('blur', () => terminar(true));
 }
 
 export function anadirInversiones(lista) {
@@ -333,6 +296,8 @@ export function renderizarInversiones() {
     pintarEvolucion(document.getElementById('grafico-evolucion-cartera'), puntos, obtenerFechaHoy());
     pintarColores(document.getElementById('seccion-inversiones'));
     pintarAportaciones(inversiones.filter(inv => !esVenta(inv)).map(inv => ({ fecha: inv.fecha, nombre: inv.nombre, importe: calcularTotalInversion(inv) })), obtenerFechaHoy());
+    // La ficha de un activo, abierta o debajo del formulario de una de sus operaciones
+    if (ficha && !modalActivo.classList.contains('oculto')) pintarOperacionesFicha();
     if (ayudas.alCambiar) ayudas.alCambiar();
 }
 
@@ -402,6 +367,11 @@ function construirGruposDistribucion(resumen, total) {
         : primeraFecha[g.clave] || '';
     [...grupos].sort((a, b) => fechaGrupo(a).localeCompare(fechaGrupo(b)) || a.clave.localeCompare(b.clave))
         .forEach((g, indice) => { g.color = indice < SERIES_DISPONIBLES ? `var(--serie-${indice + 1})` : 'var(--serie-otros)'; });
+    // El color elegido en la ficha del activo manda (en una cartera, el de cada activo solo en su fila)
+    grupos.forEach(g => {
+        if (!g.esCartera) g.color = colorPropio(g.clave) || g.color;
+        else g.hijos.forEach(h => { h.colorPropio = colorPropio(h.clave); });
+    });
 
     grupos.forEach(g => {
         g.porcentaje = total > 0 ? (g.total / total) * 100 : 0;
@@ -440,7 +410,6 @@ function botonValor(clave, coste, valor) {
             <b>${formatoEuros(r.valor)}</b><small>${escaparHTML(textoCambio(r))}</small></button>`;
 }
 
-const variableColor = color => { const m = /var\((--[\w-]+)\)/.exec(color || ''); return m ? m[1] : '--serie-otros'; };
 
 function filaActivo(activo, color, esHijo = false) {
     activosValorables[activo.clave] = { clave: activo.clave, nombre: activo.nombre, coste: activo.total, participaciones: activo.participaciones, esCartera: false };
@@ -448,14 +417,15 @@ function filaActivo(activo, color, esHijo = false) {
     const sinNombre = !activo.nombre || activo.nombre === activo.isin;
     return `
         <div class="inv-fila ${esHijo ? 'inv-fila-hija' : ''}" ${esHijo ? '' : `data-fila-clave="${escaparHTML(activo.clave)}"`}>
-            <span class="inv-fila-color" data-color-var="${variableColor(color)}" aria-hidden="true"></span>
-            <div class="inv-fila-texto">
-                <div class="inv-fila-nombre">
-                    <b class="inv-fila-nombre-texto ${sinNombre ? 'sin-nombre' : ''}">${sinNombre ? 'Sin nombre' : escaparHTML(activo.nombre)}</b>
-                    <button type="button" class="btn-editar btn-renombrar-activo" data-clave="${escaparHTML(activo.clave)}" aria-label="Cambiar nombre" title="Cambiar nombre">${ICONO_EDITAR}</button>
-                </div>
-                <small>${escaparHTML(textoCuenta([activo.clave]))} · aportado ${formatoEuros(activo.total)}</small>
-            </div>
+            <button type="button" class="inv-fila-abrir" data-activo="${escaparHTML(activo.clave)}" title="Ver y editar">
+                <span class="inv-fila-color" ${atributoColor(color)} aria-hidden="true"></span>
+                <span class="inv-fila-texto">
+                    <span class="inv-fila-nombre">
+                        <b class="inv-fila-nombre-texto ${sinNombre ? 'sin-nombre' : ''}">${sinNombre ? 'Sin nombre' : escaparHTML(activo.nombre)}</b>
+                    </span>
+                    <small>${escaparHTML(textoCuenta([activo.clave]))} · aportado ${formatoEuros(activo.total)}</small>
+                </span>
+            </button>
             ${botonValor(activo.clave, activo.total, activo.valor)}
         </div>`;
 }
@@ -463,18 +433,17 @@ function filaActivo(activo, color, esHijo = false) {
 function filaCartera(grupo) {
     activosValorables[grupo.clave] = { clave: grupo.clave, nombre: grupo.nombre, coste: grupo.total, participaciones: 0, esCartera: true };
     const abierta = carterasAbiertas.has(grupo.id);
-    const hijos = [...grupo.hijos].sort((a, b) => b.total - a.total).map(h => filaActivo(h, grupo.color, true)).join('');
+    const hijos = [...grupo.hijos].sort((a, b) => b.total - a.total).map(h => filaActivo(h, h.colorPropio || grupo.color, true)).join('');
     const n = grupo.hijos.length;
     return `
         <div class="inv-fila-grupo fila-cartera ${abierta ? 'abierta' : ''}" data-cartera="${grupo.id}">
-            <div class="inv-fila" data-fila-clave="${escaparHTML(grupo.clave)}">
-                <span class="inv-fila-color" data-color-var="${variableColor(grupo.color)}" aria-hidden="true"></span>
+            <div class="inv-fila" data-fila-clave="${escaparHTML(grupo.clave)}" data-editar-cartera="${grupo.id}">
+                <span class="inv-fila-color" ${atributoColor(grupo.color)} aria-hidden="true"></span>
                 <div class="inv-fila-texto">
                     <div class="inv-fila-nombre">
                         <button type="button" class="btn-desplegar-cartera" data-cartera="${grupo.id}" aria-expanded="${abierta}" title="Ver los activos de la cartera">
                             <b class="inv-fila-nombre-texto">${escaparHTML(grupo.nombre)}</b>${ICONO_DESPLEGAR}
                         </button>
-                        <button type="button" class="btn-editar btn-editar-cartera-dist" data-cartera="${grupo.id}" aria-label="Editar cartera" title="Editar cartera">${ICONO_EDITAR}</button>
                     </div>
                     <small>Cartera de ${n} ${n === 1 ? 'activo' : 'activos'} · ${escaparHTML(textoCuenta(grupo.hijos.map(h => h.clave)))} · aportado ${formatoEuros(grupo.total)}</small>
                 </div>
@@ -494,6 +463,247 @@ function irAActivo(clave) {
     void fila.offsetWidth;
     fila.classList.add('destacada');
     setTimeout(() => fila.classList.remove('destacada'), 1800);
+}
+
+// --- FICHA DE UN ACTIVO ---
+// Al tocar (o mantener pulsada) su fila: nombre, ISIN, color, tipo, cuenta y cartera; debajo, sus operaciones y
+// Eliminar. Todo se guarda en sus operaciones (el color, en 'color' de cada una), así va en la copia de seguridad.
+
+const modalActivo = document.getElementById('modal-activo');
+const inputNombreActivo = document.getElementById('activo-nombre');
+const inputIsinActivo = document.getElementById('activo-isin');
+const errorIsinActivo = document.getElementById('activo-error-isin');
+const selectTipoActivo = document.getElementById('activo-tipo');
+const selectCuentaActivo = document.getElementById('activo-cuenta');
+const selectCarteraActivo = document.getElementById('activo-cartera');
+const pintarTipoActivo = chipsDesdeSelect(selectTipoActivo, document.getElementById('chips-activo-tipo'));
+const pintarCuentaActivo = chipsDesdeSelect(selectCuentaActivo, document.getElementById('chips-activo-cuenta'));
+const pintarCarteraActivo = chipsDesdeSelect(selectCarteraActivo, document.getElementById('chips-activo-cartera'));
+let ficha = null; // { clave, color, cuenta, cartera, isin } mientras está abierta (los valores al abrirla)
+
+// El color elegido para un activo: el de su operación más reciente que lo tenga
+function colorPropio(clave) {
+    let elegido = null, fecha = '';
+    inversiones.forEach(op => {
+        if (claveActivo(op) === clave && /^#[0-9a-f]{6}$/i.test(op.color || '') && (op.fecha || '') >= fecha) { elegido = op.color; fecha = op.fecha || ''; }
+    });
+    return elegido;
+}
+
+// ISIN: 2 letras de país, 9 letras o números y un dígito de control (algoritmo de Luhn sobre las letras pasadas a números)
+export function isinValido(isin) {
+    if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(isin)) return false;
+    const digitos = isin.split('').map(c => (/[A-Z]/.test(c) ? String(c.charCodeAt(0) - 55) : c)).join('');
+    let suma = 0;
+    for (let i = digitos.length - 1, doble = false; i >= 0; i--, doble = !doble) {
+        let d = Number(digitos[i]);
+        if (doble) { d *= 2; if (d > 9) d -= 9; }
+        suma += d;
+    }
+    return suma % 10 === 0;
+}
+
+const operacionesDe = clave => inversiones.map((inv, indice) => ({ inv, indice })).filter(({ inv }) => claveActivo(inv) === clave);
+
+function pintarColoresFicha() {
+    document.getElementById('activo-colores').innerHTML = COLORES_GRUPO.map((c, i) => {
+        const activo = c === ficha.color;
+        return `<button type="button" class="grupo-color-opcion${activo ? ' activo' : ''}" data-activo-color="${c}" style="--color:${c}" role="radio" aria-checked="${activo}" aria-label="Color ${i + 1}"></button>`;
+    }).join('');
+}
+
+// Lo que cambia con las operaciones (también al volver de editar una): el resumen y la lista de operaciones
+function pintarOperacionesFicha() {
+    const ops = operacionesDe(ficha.clave);
+    if (!ops.length) { ficha = null; ayudas.cerrarModal(modalActivo); return; }
+    const posicion = calcularPosiciones(inversiones).find(p => p.clave === ficha.clave);
+    document.getElementById('activo-resumen').textContent = posicion && !posicion.cerrada
+        ? `Aportado ${formatoEurosVisible(posicion.total)}` : 'Posición cerrada';
+    document.getElementById('activo-num-operaciones').textContent = `${ops.length} ${ops.length === 1 ? 'operación' : 'operaciones'}`;
+    const realizadoPorIndice = {};
+    calcularPosiciones(inversiones, realizadoPorIndice);
+    const lista = document.getElementById('activo-operaciones');
+    lista.innerHTML = ops.sort((a, b) => (b.inv.fecha || '').localeCompare(a.inv.fecha || '') || b.indice - a.indice)
+        .map(({ inv, indice }) => `<div class="activo-op-dia"><small class="activo-op-fecha">${escaparHTML(formatoFechaES(inv.fecha || ''))}</small>${filaOperacion(inv, indice, realizadoPorIndice[indice])}</div>`).join('');
+    conectarFilasDeslizables(lista, {
+        alTocar: indice => { ayudas.cerrarModal(modalActivo); abrirFormularioInversion({ indice }); },
+        alAccion: (accion, indice) => { if (accion === 'eliminar') eliminarOperacion(indice); }
+    });
+}
+
+export function abrirFichaActivo(clave) {
+    const ops = operacionesDe(clave);
+    if (!ops.length) return;
+    const ultima = [...ops].sort((a, b) => (b.inv.fecha || '').localeCompare(a.inv.fecha || ''))[0].inv;
+    const sinNombre = !ultima.nombre || ultima.nombre === ultima.isin;
+    const cartera = carteraDeActivo(clave);
+    ficha = { clave, color: colorPropio(clave), cuenta: cuentaDeActivo(clave), cartera: cartera ? cartera.id : '', isin: normalizarIsin(ultima.isin) };
+    document.getElementById('activo-titulo').textContent = sinNombre ? 'Sin nombre' : ultima.nombre;
+    inputNombreActivo.value = sinNombre ? '' : ultima.nombre;
+    inputIsinActivo.value = ficha.isin;
+    errorIsinActivo.classList.add('oculto');
+    inputIsinActivo.removeAttribute('aria-invalid');
+    selectTipoActivo.value = ['Fondo', 'Acción', 'ETF', 'Otro'].includes(ultima.tipo) ? ultima.tipo : 'Otro';
+    pintarTipoActivo();
+    const hayCuentas = cuentasParaInversion().length > 0;
+    document.getElementById('grupo-activo-cuenta').classList.toggle('oculto', !hayCuentas);
+    selectCuentaActivo.innerHTML = opcionesCuenta();
+    elegirCuenta(selectCuentaActivo, ficha.cuenta);
+    ficha.cuenta = selectCuentaActivo.value;
+    pintarCuentaActivo();
+    const carteras = obtenerCarteras();
+    document.getElementById('grupo-activo-cartera').classList.toggle('oculto', !carteras.length);
+    selectCarteraActivo.innerHTML = carteras.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nombre)}</option>`).join('') + '<option value="">Ninguna</option>';
+    selectCarteraActivo.value = ficha.cartera;
+    pintarCarteraActivo();
+    pintarColoresFicha();
+    pintarOperacionesFicha();
+    ayudas.abrirModal(modalActivo);
+}
+
+function errorIsin(texto) {
+    errorIsinActivo.textContent = texto;
+    errorIsinActivo.classList.remove('oculto');
+    inputIsinActivo.setAttribute('aria-invalid', 'true');
+    inputIsinActivo.focus();
+}
+
+function guardarFicha() {
+    if (!ficha) return;
+    const nombre = inputNombreActivo.value.trim();
+    const isin = normalizarIsin(inputIsinActivo.value);
+    if (isin && isin !== ficha.isin && !isinValido(isin)) {
+        return errorIsin(isin.length !== 12
+            ? `El ISIN tiene 12 caracteres (este tiene ${isin.length}). Ej. LU1598720172.`
+            : 'Ese ISIN no es válido: revisa que esté bien copiado (2 letras de país, 9 letras o números y un dígito de control).');
+    }
+    const vieja = ficha.clave;
+    const ops = operacionesDe(vieja).map(o => o.inv);
+    const ultima = ops[ops.length - 1];
+    const nombreFinal = nombre || (ultima.nombre !== ultima.isin ? ultima.nombre : '') || '';
+    const nueva = claveActivo({ isin, nombre: nombreFinal });
+    // Si con el cambio pasara a ser otro activo que ya tienes, se juntarían: no se permite
+    if (nueva !== vieja && inversiones.some(op => claveActivo(op) === nueva)) {
+        if (isin && isin !== ficha.isin) return errorIsin('Ya tienes otro activo con ese ISIN.');
+        alert('Ya tienes otro activo con ese nombre. Ponle un nombre distinto o su ISIN.');
+        return inputNombreActivo.focus();
+    }
+    const cuentaNueva = selectCuentaActivo.value;
+    const cambiaCuenta = cuentasParaInversion().length > 0 && cuentaNueva !== ficha.cuenta;
+    ops.forEach(op => {
+        if (nombreFinal) op.nombre = nombreFinal;
+        if (isin) op.isin = isin; else delete op.isin;
+        op.tipo = selectTipoActivo.value;
+        if (ficha.color) op.color = ficha.color; else delete op.color;
+        if (cambiaCuenta) { if (cuentaNueva) op.cuentaId = cuentaNueva; else delete op.cuentaId; }
+        if (movimientoVinculado(op)) sincronizarDesdeOperacion(op);
+    });
+    if (nueva !== vieja) {
+        cambiarClaveValoracion(vieja, nueva);
+        cambiarClaveEnCarteras(vieja, nueva);
+    }
+    // Las aportaciones periódicas siguen siendo de este activo
+    obtenerRecurrentes().filter(r => r.ambito === 'inversion' && r.datos && claveActivo(r.datos) === vieja).forEach(r => {
+        const datos = { nombre: nombreFinal || r.datos.nombre, tipo: selectTipoActivo.value };
+        if (isin) datos.isin = isin;
+        actualizarRecurrente(r.id, { datos });
+        if (!isin) { delete r.datos.isin; actualizarRecurrente(r.id, {}); }
+    });
+    if (selectCarteraActivo.value !== ficha.cartera) ponerActivoEnCartera(nueva, selectCarteraActivo.value);
+    guardarInversionesEnMemoria(inversiones);
+    ficha = null;
+    ayudas.cerrarModal(modalActivo);
+    renderizarInversiones();
+    avisarVinculos();
+    ayudas.mostrarToast('Activo actualizado');
+}
+
+// Eliminar el activo: todas sus operaciones (con deshacer)
+function eliminarActivo() {
+    if (!ficha) return;
+    const ops = operacionesDe(ficha.clave);
+    const nombre = document.getElementById('activo-titulo').textContent;
+    if (!confirm(`¿Eliminar "${nombre}" y ${ops.length === 1 ? 'su operación' : `sus ${ops.length} operaciones`}?`)) return;
+    const vinculadas = ops.filter(({ inv }) => movimientoVinculado(inv));
+    const borrar = vinculadas.length > 0 && confirm(`${vinculadas.length === 1 ? 'Una operación cuenta' : `${vinculadas.length} operaciones cuentan`} como salida en Gastos.
+
+¿Eliminar también ${vinculadas.length === 1 ? 'ese movimiento' : 'esos movimientos'}?
+
+Aceptar: se eliminan.
+Cancelar: se quedan en Gastos, como dinero pendiente de asignar.`);
+    const antes = inversiones.slice();
+    const quitar = new Set(ops.map(o => o.indice));
+    inversiones = inversiones.filter((_, i) => !quitar.has(i));
+    const movimientos = borrar ? vinculadas.map(({ inv }) => quitarVinculo({ ...inv }, { borrarMovimiento: true })).filter(Boolean) : [];
+    guardarInversionesEnMemoria(inversiones);
+    ficha = null;
+    ayudas.cerrarModal(modalActivo);
+    renderizarInversiones();
+    avisarVinculos();
+    ayudas.mostrarToast(`${nombre} eliminado`, {
+        deshacer: () => {
+            inversiones = antes;
+            guardarInversionesEnMemoria(inversiones);
+            if (movimientos.length && ayudas.anadirMovimientos) ayudas.anadirMovimientos(movimientos);
+            renderizarInversiones();
+            avisarVinculos();
+        }
+    });
+}
+
+// Tocar o mantener pulsada la fila de un activo abre su ficha (la de una cartera, su edición); el valor, aparte
+function conectarFilasActivos() {
+    let temporizador = null, inicio = null, abiertaPorPulsacion = false;
+    const destino = el => el.closest('.inv-fila-valor, .btn-desplegar-cartera') ? null : el.closest('.inv-fila-abrir, [data-editar-cartera]');
+    const abrir = el => {
+        if (el.hasAttribute('data-activo')) abrirFichaActivo(el.getAttribute('data-activo'));
+        else abrirEdicionCartera(el.getAttribute('data-editar-cartera'));
+    };
+    const cancelar = () => { clearTimeout(temporizador); temporizador = null; };
+    // Con el dedo llegan eventos táctiles y de puntero (según el navegador, unos u otros o los dos): cualquiera vale
+    const empezar = (e, x, y) => {
+        const el = destino(e.target);
+        abiertaPorPulsacion = false;
+        cancelar();
+        if (!el) return;
+        inicio = { x, y };
+        temporizador = setTimeout(() => { temporizador = null; abiertaPorPulsacion = true; abrir(el); }, 500);
+    };
+    const mover = (x, y) => { if (temporizador && inicio && Math.hypot(x - inicio.x, y - inicio.y) > 10) cancelar(); };
+    listaActivos.addEventListener('touchstart', e => { const t = e.touches[0]; if (t) empezar(e, t.clientX, t.clientY); }, { passive: true });
+    listaActivos.addEventListener('pointerdown', e => { if (!temporizador) empezar(e, e.clientX, e.clientY); });
+    listaActivos.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) mover(t.clientX, t.clientY); }, { passive: true });
+    listaActivos.addEventListener('pointermove', e => mover(e.clientX, e.clientY));
+    ['touchend', 'touchcancel', 'pointerup', 'pointercancel'].forEach(tipo => listaActivos.addEventListener(tipo, cancelar));
+    listaActivos.addEventListener('contextmenu', e => { if (destino(e.target)) e.preventDefault(); });
+    listaActivos.addEventListener('click', e => {
+        const el = destino(e.target);
+        if (!el) return;
+        if (abiertaPorPulsacion) { abiertaPorPulsacion = false; return; } // ya se abrió al mantenerla pulsada
+        abrir(el);
+    });
+}
+
+function iniciarFichaActivo() {
+    conectarFilasActivos();
+    document.getElementById('formulario-activo').addEventListener('submit', e => { e.preventDefault(); guardarFicha(); });
+    document.getElementById('btn-eliminar-activo').addEventListener('click', eliminarActivo);
+    document.getElementById('btn-cerrar-activo').addEventListener('click', () => { ficha = null; ayudas.cerrarModal(modalActivo); });
+    modalActivo.addEventListener('click', e => { if (e.target === modalActivo) { ficha = null; ayudas.cerrarModal(modalActivo); } });
+    document.getElementById('activo-colores').addEventListener('click', e => {
+        const b = e.target.closest('[data-activo-color]');
+        if (!b || !ficha) return;
+        const c = b.getAttribute('data-activo-color');
+        ficha.color = ficha.color === c ? null : c; // tocar el elegido lo quita (vuelve al color automático)
+        pintarColoresFicha();
+    });
+    inputIsinActivo.addEventListener('input', () => {
+        const posicion = inputIsinActivo.selectionStart;
+        inputIsinActivo.value = normalizarIsin(inputIsinActivo.value);
+        inputIsinActivo.setSelectionRange(posicion, posicion);
+        errorIsinActivo.classList.add('oculto');
+        inputIsinActivo.removeAttribute('aria-invalid');
+    });
 }
 
 function renderizarDistribucion(resumen, total, grupos) {
@@ -519,9 +729,6 @@ function renderizarDistribucion(resumen, total, grupos) {
         btn.addEventListener('click', () => abrirValorActual(activosValorables[btn.getAttribute('data-clave')]));
     });
 
-    listaActivos.querySelectorAll('.btn-renombrar-activo').forEach(btn => {
-        btn.addEventListener('click', () => activarEdicionNombre(btn));
-    });
     listaActivos.querySelectorAll('.btn-desplegar-cartera').forEach(btn => {
         btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-cartera');
@@ -532,9 +739,6 @@ function renderizarDistribucion(resumen, total, grupos) {
             fila.querySelector('.cartera-hijos').classList.toggle('oculto', !abierta);
             btn.setAttribute('aria-expanded', abierta);
         });
-    });
-    listaActivos.querySelectorAll('.btn-editar-cartera-dist').forEach(btn => {
-        btn.addEventListener('click', () => abrirEdicionCartera(btn.getAttribute('data-cartera')));
     });
 }
 
@@ -1154,6 +1358,7 @@ export function iniciarInversiones(funcionesAyuda) {
             if (anterior.recurrenteId) datosInversion.recurrenteId = anterior.recurrenteId;
             if (anterior.desdePendiente) datosInversion.desdePendiente = anterior.desdePendiente; // sigue siendo el dinero de ese movimiento
             if (anterior.movimientoId) datosInversion.movimientoId = anterior.movimientoId;
+            if (anterior.color && claveActivo(anterior) === claveActivo(datosInversion)) datosInversion.color = anterior.color; // el de su ficha
             inversiones[indiceEditando] = datosInversion;
             if (aplicarSalida(datosInversion, anterior) === false) {
                 inversiones[indiceEditando] = anterior;
@@ -1200,5 +1405,6 @@ export function iniciarInversiones(funcionesAyuda) {
     document.getElementById('btn-cerrar-inversion').addEventListener('click', cerrarFormularioInversion);
     modalInversion.addEventListener('click', (e) => { if (e.target === modalInversion) cerrarFormularioInversion(); });
 
+    iniciarFichaActivo();
     renderizarInversiones();
 }

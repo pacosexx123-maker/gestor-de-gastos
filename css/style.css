@@ -1510,9 +1510,6 @@ input:focus, select:focus {
 
 /* Nombre de activo editable en "Distribución por activo" */
 .activo-nombre.sin-nombre { color: var(--texto-terciario); font-style: italic; font-weight: 500; }
-.btn-renombrar-activo { width: 26px; height: 26px; margin-left: -4px; }
-.btn-renombrar-activo svg { width: 14px; height: 14px; }
-.input-nombre-activo { height: 34px; font-size: 14px; flex: 1 1 180px; min-width: 0; }
 
 /* Transición al cambiar de sección (deslizando o con la barra inferior) */
 .app-contenedor { overflow-x: hidden; }
@@ -1797,7 +1794,6 @@ input:focus, select:focus {
 .activo-hijo .activo-info { gap: 2px 6px; }
 .activo-hijo .pildora { display: none; }
 .activo-hijo .texto-isin { flex-basis: 100%; }
-.activo-hijo .btn-renombrar-activo { width: 22px; height: 22px; margin-left: -2px; }
 
 /* =========================================================
    Ajustes
@@ -5003,7 +4999,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     justify-content: flex-start; border-radius: 10px; color: var(--r-texto-2); text-align: left;
 }
 .inv-fila .btn-desplegar-cartera:hover { background: transparent; }
-.inv-fila .input-nombre-activo { flex: 1; min-width: 0; min-height: 40px; }
+/* Toda la fila (cuadrado, nombre y cuenta) abre la ficha del activo, al tocarla o mantenerla pulsada */
+.inv-fila-abrir {
+    flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; margin: 0; padding: 0;
+    border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.inv-fila-abrir:hover { background: none; }
+.inv-fila-abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.inv-fila-abrir .inv-fila-texto { display: block; }
+[data-editar-cartera] { cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .inv-fila-valor {
     flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px;
     max-width: 48%; min-height: 44px; padding: 2px 0 2px 6px; border: 0; background: none; color: var(--r-texto); text-align: right; cursor: pointer;
@@ -5017,6 +5022,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .inv-fila-hija .inv-fila-color { width: 22px; height: 22px; border-radius: 7px; }
 .inv-fila-hija .inv-fila-nombre-texto, .inv-fila-hija .inv-fila-valor b { font-size: 14px; }
 .inv-lista-pie { padding-top: 10px; }
+/* Ficha de un activo */
+#modal-activo .grupo-colores { margin-bottom: 16px; }
+#modal-activo #btn-guardar-activo { width: 100%; margin-top: 4px; }
+.activo-etiqueta-operaciones { display: block; margin-top: 22px; }
+.activo-operaciones { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.activo-op-fecha { display: block; margin: 4px 0 2px; font-size: 12.5px; font-weight: 700; color: var(--texto-secundario); }
+#btn-eliminar-activo { display: block; min-height: 44px; margin: 6px auto 0; }
 .inv-lista-pie .btn-secundario { min-height: 44px; }
 
 /* Evolución */

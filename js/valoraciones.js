@@ -8,8 +8,8 @@
 //   'rentabilidad' -> % de rentabilidad (valor = invertido × (1 + %/100)); se guarda el %,
 //                     así las aportaciones nuevas no aparecen como pérdida
 
-import { guardarTexto } from './datos.js?v=95';
-import { formatoNumero, formatoEuros, formatoEurosVisible, formatoDecimalVariable, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=95';
+import { guardarTexto } from './datos.js?v=96';
+import { formatoNumero, formatoEuros, formatoEurosVisible, formatoDecimalVariable, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=96';
 
 const modalValor = document.getElementById('modal-valor');
 const tituloValor = document.getElementById('valor-titulo');
@@ -45,6 +45,14 @@ export function obtenerValoraciones() {
 
 export function reemplazarValoraciones(datos) {
     valoraciones = datos && typeof datos === 'object' && !Array.isArray(datos) ? datos : {};
+    guardarTexto('valoraciones', JSON.stringify(valoraciones));
+}
+
+// La clave del activo (ISIN o nombre) ha cambiado: su valor actual la sigue. No repinta.
+export function cambiarClaveValoracion(vieja, nueva) {
+    if (!valoraciones[vieja] || valoraciones[nueva]) return;
+    valoraciones[nueva] = valoraciones[vieja];
+    delete valoraciones[vieja];
     guardarTexto('valoraciones', JSON.stringify(valoraciones));
 }
 

@@ -5,9 +5,9 @@
 // cuentaId: la cuenta de tipo Inversión donde está (para el patrimonio). Las operaciones con su propia cuenta
 // mandan sobre la de la cartera; sin ninguna de las dos, sus activos quedan sin cuenta (patrimonio.js).
 
-import { guardarTexto, leerDato } from './datos.js?v=95';
-import { formatoEuros } from './utils.js?v=95';
-import { tipoCuenta } from './patrimonio.js?v=95';
+import { guardarTexto, leerDato } from './datos.js?v=96';
+import { formatoEuros } from './utils.js?v=96';
+import { tipoCuenta } from './patrimonio.js?v=96';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -50,6 +50,25 @@ export function reemplazarCarteras(lista) {
 
 export function carteraDeActivo(clave) {
     return carteras.find(c => (c.activos || []).includes(clave)) || null;
+}
+
+// Ficha del activo (inversiones.js): lo pasa a otra cartera (id) o lo saca de la suya (''). No repinta.
+export function ponerActivoEnCartera(clave, id) {
+    carteras.forEach(c => { c.activos = (c.activos || []).filter(k => k !== clave); });
+    const destino = carteras.find(c => c.id === id);
+    if (destino) destino.activos.push(clave);
+    guardarTexto('carteras', JSON.stringify(carteras));
+}
+
+// Su clave (ISIN o nombre) ha cambiado: sigue en su cartera. No repinta.
+export function cambiarClaveEnCarteras(vieja, nueva) {
+    let cambiada = false;
+    carteras.forEach(c => {
+        if (!(c.activos || []).includes(vieja)) return;
+        c.activos = [...new Set(c.activos.map(k => (k === vieja ? nueva : k)))];
+        cambiada = true;
+    });
+    if (cambiada) guardarTexto('carteras', JSON.stringify(carteras));
 }
 
 // --- MODAL ---

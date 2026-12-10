@@ -28,7 +28,7 @@ js("""(() => {
   c.push({ id: 'c4', nombre: 'Tarjeta transporte', saldoInicial: 40, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 40, fecha: '2026-07-01', paraGastos: true, paraInversiones: false, uso: 'independiente', tarjetaGastos: false });
   // Cuenta de las inversiones (cuentas-inversion.js): las del segundo activo, en Banco; el resto, por su cartera
   const inv = JSON.parse(localStorage.getItem('inversiones'));
-  inv.forEach(op => { if (op.isin === 'ES0000000002') op.cuentaId = 'c1'; });
+  inv.forEach(op => { if (op.isin === 'ES0000000002') { op.cuentaId = 'c1'; op.color = '#6a47b8'; } }); // y su color elegido en la ficha
   localStorage.setItem('inversiones', JSON.stringify(inv));
   localStorage.setItem('cuentas', JSON.stringify(c));
   g.lista.push({ id: 'cuenta-c3', nombre: 'Tarjeta restaurante', color: '#b88a1e', icono: 'regalo', limite: 150, limiteDesde: '2026-10', orden: g.lista.length, cuenta: 'c3' });
