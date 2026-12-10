@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#f2f5f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <title>Gestor de Gastos</title>
-    <script src="js/guia-ejemplo.js?v=90"></script>
+    <script src="js/guia-ejemplo.js?v=91"></script>
     <script>
         try {
             var raiz = document.documentElement;
@@ -53,8 +53,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=90">
-    <link rel="manifest" href="manifest.json?v=90">
+    <link rel="stylesheet" href="css/style.css?v=91">
+    <link rel="manifest" href="manifest.json?v=91">
 </head>
 <body>
 
@@ -310,6 +310,8 @@
 
         <!-- Dinero apartado con "Inversión" en el formulario que aún no se ha asignado (pendiente-inversion.js) -->
         <section id="inv-pendiente" class="inv-pendiente oculto" aria-live="polite"></section>
+        <!-- Inversiones que no están en ninguna cuenta (cuentas-inversion.js) -->
+        <section id="inv-sin-cuenta" class="inv-pendiente plegado oculto" aria-live="polite"></section>
 
         <section class="contenedor-totales">
             <div class="tarjeta-total tarjeta-principal bg-invertido">
@@ -1582,6 +1584,11 @@
                     <input type="checkbox" id="inv-recurrente">
                     <span>Aportación periódica <em>(se apuntará cada mes el mismo día y por el mismo importe; al importar la orden real, la sustituye)</em></span>
                 </label>
+                <div class="grupo-input" id="grupo-inv-cuenta">
+                    <label for="inv-cuenta">Cuenta</label>
+                    <select id="inv-cuenta"></select>
+                    <p class="texto-ayuda texto-ayuda-form">Donde está la inversión: su valor cuenta en el patrimonio dentro de esa cuenta.</p>
+                </div>
                 <!-- Vínculo con Gastos (vinculos-inversion.js): el movimiento de tipo Inversión que resta del periodo -->
                 <div id="grupo-inv-salida" class="inv-salida oculto">
                     <div class="ajuste-fila">
@@ -1614,10 +1621,40 @@
                 </button>
             </div>
             <p class="texto-ayuda">Revisa las órdenes antes de añadirlas. Solo vienen marcadas las finalizadas que aún no habías importado. Si un ISIN es nuevo, escribe el nombre del fondo una vez: a partir de ahí se reconocerá solo.</p>
+            <div class="grupo-input importar-cuenta" id="importar-cuenta-bloque">
+                <label for="importar-cuenta">Cuenta de las órdenes</label>
+                <select id="importar-cuenta"></select>
+                <p class="texto-ayuda texto-ayuda-form">Para todas; abajo puedes cambiar la de alguna. Sin cuenta, quedan sin asignar.</p>
+            </div>
             <div id="lista-ordenes-importar" class="lista-ordenes"></div>
             <div class="pie-modal">
                 <button type="button" id="btn-confirmar-importacion" class="btn-guardar">Importar órdenes</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal para asignar cuenta a las inversiones sin cuenta (cuentas-inversion.js) -->
+    <div id="modal-sin-cuenta" class="modal-overlay oculto">
+        <div class="modal-contenido">
+            <div class="cabecera-modal">
+                <div>
+                    <b>Asignar cuenta</b>
+                    <small id="sin-cuenta-resumen" class="subtitulo-modal"></small>
+                </div>
+                <button id="btn-cerrar-sin-cuenta" class="btn-cerrar" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <p class="texto-ayuda">Elige en qué cuenta está cada inversión: su valor contará en el patrimonio dentro de esa cuenta.</p>
+            <div class="grupo-input sin-cuenta-todas">
+                <label for="sin-cuenta-todas">Todas a la misma cuenta</label>
+                <div class="sin-cuenta-todas-fila">
+                    <select id="sin-cuenta-todas"></select>
+                    <button type="button" id="btn-sin-cuenta-todas" class="btn-secundario">Asignar</button>
+                </div>
+            </div>
+            <span class="grupo-etiqueta">Una a una</span>
+            <div id="sin-cuenta-lista" class="sin-cuenta-lista"></div>
         </div>
     </div>
 
@@ -1814,6 +1851,12 @@
                         <button type="button" data-valor="independiente" aria-pressed="false">Saldo independiente</button>
                     </div>
                     <p id="cuenta-uso-ayuda" class="texto-ayuda texto-ayuda-form oculto">Tendrá su propio grupo y sus gastos e ingresos no cuentan en tus grupos generales, tu ahorro ni tus límites. Ideal para tarjetas restaurante o de empresa.</p>
+                    <div id="cuenta-tarjeta-bloque" class="grupo-limite-tarjeta oculto">
+                        <div class="grupo-limite-cabecera">
+                            <span class="ajuste-texto"><b id="etiqueta-cuenta-tarjeta">Mostrar tarjeta en Gastos</b><small>Su grupo, con lo que sale de la cuenta en cada periodo</small></span>
+                            <label class="interruptor"><input type="checkbox" id="cuenta-tarjeta-gastos" aria-labelledby="etiqueta-cuenta-tarjeta"><span></span></label>
+                        </div>
+                    </div>
                 </div>
                 <button type="submit" class="btn-guardar">Guardar cuenta</button>
                 <button type="button" id="btn-eliminar-cuenta" class="r-enlace r-enlace-peligro r-enlace-centrado oculto">Eliminar cuenta</button>
@@ -2228,6 +2271,6 @@
             });
         })();
     </script>
-    <script type="module" src="js/main.js?v=90"></script>
+    <script type="module" src="js/main.js?v=91"></script>
 </body>
 </html>

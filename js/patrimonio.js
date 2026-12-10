@@ -4,20 +4,21 @@
 //   color: uno de COLORES_CUENTA · tipo: 'corriente' | 'ahorro' | 'efectivo' | 'inversion' | 'independiente'
 //   enPatrimonio: false para no contarla (por defecto cuenta, salvo las de saldo independiente)
 // Las de "Saldo independiente" son siempre de tipo Independiente.
-// Las carteras de Inversiones llevan cuentaId (una cuenta de tipo Inversión). Las que no la tienen, y los activos
-// sueltos, van a la primera cuenta de tipo Inversión. Si no hay ninguna, salen aparte como "Inversiones".
-// Una cuenta de inversión vale lo que tiene en efectivo (su saldo) más lo que valen sus inversiones (con el
-// último precio; lo no valorado cuenta por lo invertido).
+// Cada operación de Inversiones puede llevar cuentaId (la cuenta donde está, cualquiera). Si no la tiene, vale la
+// de su cartera (cuentaId de la cartera); si tampoco, está "sin cuenta" y sale aparte como "Inversiones" (y en
+// Inversiones hay un aviso para asignarla). Una cuenta vale lo que tiene en efectivo (su saldo) más lo que valen
+// las inversiones que tiene (con el último precio; lo no valorado cuenta por lo invertido). Un activo con
+// operaciones en varias cuentas se reparte entre ellas según lo invertido en cada una: cuenta una sola vez.
 //
 // El patrimonio es la suma de las cuentas incluidas (y de lo que no está en ninguna cuenta). No depende del
 // periodo elegido. Cada mes se guarda una foto del total ('patrimonioMensual': { 'AAAA-MM': total }, la última
 // vista de ese mes, que queda como la del último día); los meses sin foto se reconstruyen con los movimientos.
 
-import { leerDato, guardarDato, ahorradoObjetivo } from './datos.js?v=90';
-import { formatoNumero, modoDiscreto, IMPORTE_OCULTO, escaparHTML, obtenerFechaHoy, calcularPosiciones } from './utils.js?v=90';
-import { obtenerInversiones, obtenerHistoricoValor } from './inversiones.js?v=90';
-import { obtenerCarteras, carteraDeActivo } from './carteras.js?v=90';
-import { valorActual, fechaValoracion } from './valoraciones.js?v=90';
+import { leerDato, guardarDato, ahorradoObjetivo } from './datos.js?v=91';
+import { formatoNumero, modoDiscreto, IMPORTE_OCULTO, escaparHTML, obtenerFechaHoy, calcularPosiciones, claveActivo } from './utils.js?v=91';
+import { obtenerInversiones, obtenerHistoricoValor } from './inversiones.js?v=91';
+import { obtenerCarteras, carteraDeActivo } from './carteras.js?v=91';
+import { valorActual, fechaValoracion } from './valoraciones.js?v=91';
 
 export const COLORES_CUENTA = [
     { color: '#1f4e99', nombre: 'Azul' }, { color: '#2f7d5b', nombre: 'Verde' }, { color: '#5b3fa3', nombre: 'Morado' },
@@ -80,10 +81,45 @@ export function cuentasDeInversion() {
     return (fuentes ? fuentes.cuentas() : []).filter(c => tipoCuenta(c) === 'inversion');
 }
 
-// La cuenta de una cartera: la suya si sigue siendo de inversión; si no, la primera de inversión
+// La cuenta de una cartera: la suya, si existe (sin ella, sus activos quedan sin cuenta)
+const listaCuentas = () => { const l = fuentes ? fuentes.cuentas() : leerDato('cuentas'); return Array.isArray(l) ? l.filter(c => c && c.id) : []; };
 export function cuentaDeCartera(cartera) {
-    const lista = cuentasDeInversion();
-    return (cartera && lista.find(c => c.id === cartera.cuentaId)) || lista[0] || null;
+    return (cartera && cartera.cuentaId && listaCuentas().find(c => c.id === cartera.cuentaId)) || null;
+}
+
+// El id de la cuenta de una operación ('' si no tiene ninguna): la suya o la de su cartera
+export function cuentaDeOperacion(op, cuentas = listaCuentas()) {
+    if (op && op.cuentaId && cuentas.some(c => c.id === op.cuentaId)) return op.cuentaId;
+    const cartera = op ? carteraDeActivo(claveActivo(op)) : null;
+    return cartera && cartera.cuentaId && cuentas.some(c => c.id === cartera.cuentaId) ? cartera.cuentaId : '';
+}
+
+// Cómo se reparte cada activo abierto entre cuentas: Map(clave -> [{ id, peso }]) con pesos que suman 1
+// (según lo invertido que queda en cada cuenta; si no se puede saber, todo a la cuenta de su última operación)
+function repartoPorCuenta(lista) {
+    const cuentas = listaCuentas();
+    const porCuenta = new Map();
+    const ultima = new Map();
+    lista.forEach(op => {
+        const id = cuentaDeOperacion(op, cuentas);
+        if (!porCuenta.has(id)) porCuenta.set(id, []);
+        porCuenta.get(id).push(op);
+        ultima.set(claveActivo(op), id);
+    });
+    const pesos = new Map();
+    porCuenta.forEach((ops, id) => {
+        calcularPosiciones(ops).forEach(p => {
+            if (!(p.total > 0.005)) return;
+            if (!pesos.has(p.clave)) pesos.set(p.clave, []);
+            pesos.get(p.clave).push({ id, total: p.total });
+        });
+    });
+    const reparto = new Map();
+    pesos.forEach((partes, clave) => {
+        const suma = partes.reduce((s, x) => s + x.total, 0);
+        reparto.set(clave, partes.map(x => ({ id: x.id, peso: x.total / suma })));
+    });
+    return clave => reparto.get(clave) || [{ id: ultima.get(clave) || '', peso: 1 }];
 }
 
 // --- INVERSIONES DE CADA CUENTA ---
@@ -96,7 +132,21 @@ function inversionesPorCuenta() {
         if (!porCuenta.has(id)) porCuenta.set(id, { valor: 0, invertido: 0, filas: [] });
         return porCuenta.get(id);
     };
-    const posiciones = calcularPosiciones(obtenerInversiones()).filter(p => !p.cerrada && p.total > 0.005);
+    // Suma a cada cuenta su parte (una fila por nombre en cada cuenta)
+    const repartir = (partes, nombre, valor, invertido) => {
+        const filas = new Map();
+        partes.forEach(({ id, peso }) => {
+            const destino = de(id);
+            destino.valor += valor * peso;
+            destino.invertido += invertido * peso;
+            const fila = filas.get(id) || { nombre, valor: 0 };
+            if (!filas.has(id)) { filas.set(id, fila); destino.filas.push(fila); }
+            fila.valor += valor * peso;
+        });
+    };
+    const lista = obtenerInversiones();
+    const repartoDe = repartoPorCuenta(lista);
+    const posiciones = calcularPosiciones(lista).filter(p => !p.cerrada && p.total > 0.005);
     const porCartera = new Map();
     posiciones.forEach(p => {
         const cartera = carteraDeActivo(p.clave);
@@ -106,11 +156,7 @@ function inversionesPorCuenta() {
             return;
         }
         const valor = valorActual(p.clave, p.participaciones, p.total);
-        const cuenta = cuentaDeCartera(null);
-        const destino = de(cuenta ? cuenta.id : '');
-        destino.valor += valor === null ? p.total : valor;
-        destino.invertido += p.total;
-        destino.filas.push({ nombre: p.nombre || p.isin || 'Sin nombre', valor: valor === null ? p.total : valor });
+        repartir(repartoDe(p.clave), p.nombre || p.isin || 'Sin nombre', valor === null ? p.total : valor, p.total);
     });
     porCartera.forEach(({ cartera, hijos }) => {
         const total = hijos.reduce((s, h) => s + h.total, 0);
@@ -120,11 +166,10 @@ function inversionesPorCuenta() {
             const valores = hijos.map(h => valorActual(h.clave, h.participaciones, h.total));
             valor = valores.every(v => v !== null) ? valores.reduce((s, v) => s + v, 0) : total;
         }
-        const cuenta = cuentaDeCartera(cartera);
-        const destino = de(cuenta ? cuenta.id : '');
-        destino.valor += valor;
-        destino.invertido += total;
-        destino.filas.push({ nombre: cartera.nombre, valor });
+        // Se reparte según lo invertido de cada activo en cada cuenta
+        const pesos = new Map();
+        hijos.forEach(h => repartoDe(h.clave).forEach(({ id, peso }) => pesos.set(id, (pesos.get(id) || 0) + h.total * peso)));
+        repartir([...pesos].map(([id, t]) => ({ id, peso: total > 0 ? t / total : 0 })), cartera.nombre, valor, total);
     });
     porCuenta.forEach(x => x.filas.sort((a, b) => b.valor - a.valor));
     return porCuenta;
@@ -148,12 +193,11 @@ function inversionesEnFecha(fecha) {
     const historico = (obtenerHistoricoValor() || []).filter(p => p && p.fecha && p.fecha <= fecha && numero(p.invertido) > 0 && p.valor !== null && p.valor !== undefined);
     const ultimo = historico.length ? historico.reduce((a, b) => (b.fecha > a.fecha ? b : a)) : null;
     const proporcion = ultimo ? numero(ultimo.valor) / numero(ultimo.invertido) : 1;
+    const repartoDe = repartoPorCuenta(lista);
     const porCuenta = new Map();
-    posiciones.forEach(p => {
-        const cuenta = cuentaDeCartera(carteraDeActivo(p.clave));
-        const id = cuenta ? cuenta.id : '';
-        porCuenta.set(id, (porCuenta.get(id) || 0) + p.total * proporcion);
-    });
+    posiciones.forEach(p => repartoDe(p.clave).forEach(({ id, peso }) => {
+        porCuenta.set(id, (porCuenta.get(id) || 0) + p.total * proporcion * peso);
+    }));
     return porCuenta;
 }
 
@@ -185,7 +229,7 @@ export function datosPatrimonio() {
     const inversiones = inversionesPorCuenta();
     const cuentas = fuentes.cuentas().map(c => datosCuenta(c, inversiones));
     const filas = cuentas.filter(d => d.incluida);
-    const sueltas = inversiones.get('') || null; // inversiones sin ninguna cuenta de inversión
+    const sueltas = inversiones.get('') || null; // inversiones sin cuenta
     const sinCuenta = objetivosSinCuenta().filter(o => ahorradoObjetivo(o, fuentes.movimientos()) > 0.005);
     const extra = [];
     if (sueltas && sueltas.valor > 0.005) extra.push({ id: 'inversiones', nombre: 'Inversiones', total: redondear(sueltas.valor), sub: sueltas.filas });

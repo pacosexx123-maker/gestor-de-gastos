@@ -2,18 +2,21 @@
 // Columnas reconocidas: Fecha de la orden, ISIN, Importe, Nº de participaciones, Estado
 // (y opcionalmente Nombre/Fondo y Precio/Valor liquidativo).
 
-import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=90';
-import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=90'; // vista previa: siempre visible
+import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=91';
+import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=91'; // vista previa: siempre visible
 import {
     obtenerInversiones, anadirInversiones, eliminarInversiones, buscarActivo, normalizarIsin, escaparHTML, formatoDecimal
-} from './inversiones.js?v=90';
-import { alImportarOperaciones } from './repaso-inversiones.js?v=90';
-import { sincronizarDesdeOperacion } from './vinculos-inversion.js?v=90';
+} from './inversiones.js?v=91';
+import { alImportarOperaciones } from './repaso-inversiones.js?v=91';
+import { sincronizarDesdeOperacion } from './vinculos-inversion.js?v=91';
+import { opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=91';
+import { claveActivo } from './utils.js?v=91';
 
 const modalImportar = document.getElementById('modal-importar-ordenes');
 const listaOrdenes = document.getElementById('lista-ordenes-importar');
 const resumenImportacion = document.getElementById('resumen-importacion');
 const btnConfirmar = document.getElementById('btn-confirmar-importacion');
+const selectCuentaTodas = document.getElementById('importar-cuenta');
 
 let ordenesPendientes = [];
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, formatoFechaES, alImportar, alCambiarVinculos (vienen de main.js)
@@ -159,6 +162,8 @@ async function leerOrdenes(archivo) {
             nombre: conocido ? conocido.nombre : String(columnas.nombre !== undefined ? fila[columnas.nombre] || '' : '').trim(),
             tipo: conocido ? conocido.tipo || 'Fondo' : 'Fondo',
             conocido: !!conocido,
+            // Un activo que ya se tiene en una cuenta va a esa misma cuenta (se puede cambiar)
+            cuentaId: conocido ? cuentaDeActivo(claveActivo(conocido)) : '',
             duplicada,
             sustituye: sustituye >= 0 ? sustituye : null,
             fechaSustituida: sustituye >= 0 ? existentes[sustituye].fecha : null,
@@ -178,6 +183,13 @@ function actualizarResumen() {
 }
 
 function renderizarVistaPrevia() {
+    const hayCuentas = cuentasParaInversion().length > 0;
+    const opciones = opcionesCuenta();
+    document.getElementById('importar-cuenta-bloque').classList.toggle('oculto', !hayCuentas);
+    selectCuentaTodas.innerHTML = opciones;
+    // Si todas van a la misma cuenta, se ve arriba
+    const ids = new Set(ordenesPendientes.map(o => o.cuentaId || ''));
+    elegirCuenta(selectCuentaTodas, ids.size === 1 ? [...ids][0] : '');
     listaOrdenes.innerHTML = ordenesPendientes.map((orden, i) => {
         const aviso = orden.duplicada ? 'Ya importada' : (!orden.finalizada ? 'No finalizada' : '');
         const avisoSustituye = orden.sustituye !== null ? `Sustituye la aportación periódica del ${formatoFechaES(orden.fechaSustituida)}` : '';
@@ -197,6 +209,7 @@ function renderizarVistaPrevia() {
                         ? `<span class="orden-nombre-conocido">${escaparHTML(orden.nombre)}</span>`
                         : `<input type="text" class="orden-nombre" data-isin="${escaparHTML(orden.isin)}" value="${escaparHTML(orden.nombre)}" placeholder="Nombre del fondo (nuevo ISIN)">`}
                     <small>${formatoDecimal(orden.participaciones, 6)} part. × ${formatoDecimal(orden.precio, 4)} € = <b>${formatoEuros(total)}</b></small>
+                    ${hayCuentas ? `<select class="orden-cuenta" data-i="${i}" aria-label="Cuenta de esta orden">${opciones}</select>` : ''}
                 </div>
             </div>`;
     }).join('');
@@ -208,6 +221,12 @@ function renderizarVistaPrevia() {
             check.closest('.orden-fila').classList.toggle('desmarcada', !check.checked);
             actualizarResumen();
         });
+    });
+
+    listaOrdenes.querySelectorAll('.orden-cuenta').forEach(select => {
+        const orden = ordenesPendientes[Number(select.getAttribute('data-i'))];
+        elegirCuenta(select, orden.cuentaId);
+        select.addEventListener('change', () => { orden.cuentaId = select.value; });
     });
 
     // Un ISIN nuevo puede aparecer en varias órdenes: el nombre se escribe una sola vez
@@ -248,12 +267,14 @@ function confirmarImportacion() {
             precio: o.precio,
             fecha: o.fecha
         };
+        if (o.cuentaId) nueva.cuentaId = o.cuentaId;
         // La orden real sustituye a una aportación periódica: si esta contaba como salida del ciclo, sigue contando
         const sustituida = o.sustituye !== null ? anteriores[o.sustituye] : null;
         if (sustituida && sustituida.movimientoId) {
             nueva.movimientoId = sustituida.movimientoId;
             nueva.desdePendiente = (sustituida.desdePendiente || []).map(e => ({ ...e }));
         }
+        if (sustituida && sustituida.cuentaId && !nueva.cuentaId) nueva.cuentaId = sustituida.cuentaId;
         return nueva;
     });
     if (sustituir.length) eliminarInversiones(sustituir);
@@ -300,6 +321,11 @@ export function iniciarImportacionOrdenes(funcionesAyuda) {
         if (archivo) importarDesdeFormularioInversion(archivo).finally(() => { inputArchivo.value = ''; });
     });
     btnConfirmar.addEventListener('click', confirmarImportacion);
+    // La cuenta de arriba es para todas las órdenes
+    selectCuentaTodas.addEventListener('change', () => {
+        ordenesPendientes.forEach(o => { o.cuentaId = selectCuentaTodas.value; });
+        listaOrdenes.querySelectorAll('.orden-cuenta').forEach(select => { elegirCuenta(select, selectCuentaTodas.value); });
+    });
     document.getElementById('btn-cerrar-importar').addEventListener('click', () => ayudas.cerrarModal(modalImportar));
     modalImportar.addEventListener('click', (e) => { if (e.target === modalImportar) ayudas.cerrarModal(modalImportar); });
 }

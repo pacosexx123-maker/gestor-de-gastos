@@ -2,12 +2,12 @@
 // para verlos como uno solo en "Distribución por activo".
 // Cada cartera guarda las claves de sus activos (ISIN o nombre), así las nuevas
 // aportaciones de esos fondos, también las importadas, entran solas en la cartera.
-// cuentaId: la cuenta de tipo Inversión donde está (para el patrimonio). Si no tiene o ya no vale, la primera
-// cuenta de inversión (patrimonio.js).
+// cuentaId: la cuenta de tipo Inversión donde está (para el patrimonio). Las operaciones con su propia cuenta
+// mandan sobre la de la cartera; sin ninguna de las dos, sus activos quedan sin cuenta (patrimonio.js).
 
-import { guardarTexto, leerDato } from './datos.js?v=90';
-import { formatoEuros } from './utils.js?v=90';
-import { tipoCuenta } from './patrimonio.js?v=90';
+import { guardarTexto, leerDato } from './datos.js?v=91';
+import { formatoEuros } from './utils.js?v=91';
+import { tipoCuenta } from './patrimonio.js?v=91';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_ELIMINAR = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -69,7 +69,7 @@ function mostrarLista() {
         const activos = resumen.filter(a => (cartera.activos || []).includes(a.clave));
         const total = activos.reduce((suma, a) => suma + a.total, 0);
         const inversion = cuentasDeInversion();
-        const cuenta = inversion.find(c => c.id === cartera.cuentaId) || inversion[0];
+        const cuenta = inversion.find(c => c.id === cartera.cuentaId);
         return `
             <div class="cartera-fila">
                 <div class="cartera-info">

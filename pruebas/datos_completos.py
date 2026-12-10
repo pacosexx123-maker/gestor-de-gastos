@@ -18,6 +18,12 @@ js("""(() => {
   c[1].color = '#5b3fa3'; c[1].tipo = 'inversion'; c[1].enPatrimonio = false;
   // Cuenta con saldo independiente (tarjeta restaurante) con su grupo, límite, una recarga y un gasto
   c.push({ id: 'c3', nombre: 'Tarjeta restaurante', saldoInicial: 0, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 0, fecha: '2026-07-01', paraGastos: true, paraInversiones: false, uso: 'independiente' });
+  // Otra independiente con su tarjeta de Gastos quitada (tarjetaGastos: false: no se vuelve a crear sola)
+  c.push({ id: 'c4', nombre: 'Tarjeta transporte', saldoInicial: 40, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 40, fecha: '2026-07-01', paraGastos: true, paraInversiones: false, uso: 'independiente', tarjetaGastos: false });
+  // Cuenta de las inversiones (cuentas-inversion.js): las del segundo activo, en Banco; el resto, por su cartera
+  const inv = JSON.parse(localStorage.getItem('inversiones'));
+  inv.forEach(op => { if (op.isin === 'ES0000000002') op.cuentaId = 'c1'; });
+  localStorage.setItem('inversiones', JSON.stringify(inv));
   localStorage.setItem('cuentas', JSON.stringify(c));
   g.lista.push({ id: 'cuenta-c3', nombre: 'Tarjeta restaurante', color: '#b88a1e', limite: 150, limiteDesde: '2026-10', orden: g.lista.length, cuenta: 'c3' });
   g.orden.splice(1, 0, 'cuenta-c3');

@@ -15,14 +15,14 @@
 // Lo visto (tutoriales y pistas) se guarda en 'tutorialesVistos' y 'pistasVistas'; 'mostrarPistas' = '0' las
 // apaga. Son preferencias: viajan en la copia de seguridad (CLAVES_APP en datos.js).
 
-import { CLAVES_APP, leerDato } from './datos.js?v=90';
-import { periodoActual, rangoPeriodo } from './periodos.js?v=90';
-import { obtenerMovimientos } from './gastos.js?v=90';
-import { obtenerDatosGrupos } from './grupos.js?v=90';
-import { obtenerInversiones } from './inversiones.js?v=90';
-import { obtenerDatosDivididos } from './divididos.js?v=90';
-import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=90';
-import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=90';
+import { CLAVES_APP, leerDato } from './datos.js?v=91';
+import { periodoActual, rangoPeriodo } from './periodos.js?v=91';
+import { obtenerMovimientos } from './gastos.js?v=91';
+import { obtenerDatosGrupos } from './grupos.js?v=91';
+import { obtenerInversiones } from './inversiones.js?v=91';
+import { obtenerDatosDivididos } from './divididos.js?v=91';
+import { abrirApartadoAjustes, apartadoAjustes } from './ajustes.js?v=91';
+import { TUTORIALES, tutorialPorId, datosDeEjemplo } from './tutoriales.js?v=91';
 
 const $ = id => document.getElementById(id);
 const SECCIONES = ['resumen', 'gastos', 'inversiones', 'archivos', 'ajustes'];

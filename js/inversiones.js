@@ -3,22 +3,24 @@ import {
     calcularTotalInversion, calcularResumenPorActivo, calcularPosiciones, claveActivo, tieneDetalleTitulos, esVenta,
     formatoNumero, formatoEuros, formatoPorcentaje, formatoDecimalVariable, escaparHTML as escaparTexto, leerImporte,
     sumarMeses, formatoFechaES
-} from './utils.js?v=90';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=90';
-import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=90';
-import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=90';
+} from './utils.js?v=91';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=91';
+import { iniciarCarteras, carteraDeActivo, abrirModalCarteras, abrirEdicionCartera } from './carteras.js?v=91';
+import { dibujarTarta, dibujarBarras, conectarInteraccion, agruparOtros, dibujarLineas } from './graficos.js?v=91';
 import {
     iniciarValoraciones, abrirValorActual, valorActual, precioActual,
     rentabilidad, formatoRentabilidad, claseRentabilidad
-} from './valoraciones.js?v=90';
-import { leerDato, guardarDato } from './datos.js?v=90';
-import { crearRecurrente } from './recurrentes.js?v=90';
-import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=90';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=90';
-import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=90';
+} from './valoraciones.js?v=91';
+import { leerDato, guardarDato } from './datos.js?v=91';
+import { crearRecurrente } from './recurrentes.js?v=91';
+import { atajosFecha, chipsDesdeSelect } from './selectores.js?v=91';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=91';
+import { etiquetaDia, enRangoDeMeses, formatoEurosVisible, formatoImporte, modoDiscreto, IMPORTE_OCULTO } from './utils.js?v=91';
 import {
     movimientoVinculado, prepararVinculo, quitarVinculo, sincronizarDesdeOperacion, cuentas as cuentasVinculo, cuentaPorId as cuentaVinculoPorId, cuentaPrincipal, totalOperacion
-} from './vinculos-inversion.js?v=90';
+} from './vinculos-inversion.js?v=91';
+import { iniciarCuentasInversion, pintarAvisoSinCuenta, opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=91';
+import { cuentaDeOperacion } from './patrimonio.js?v=91';
 
 const ICONO_EDITAR = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICONO_DESPLEGAR = '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
@@ -66,6 +68,8 @@ const inputImporteSolo = document.getElementById('inv-importe-solo');
 const bloqueDetalle = document.getElementById('bloque-detalle-importe');
 const bloqueSoloImporte = document.getElementById('bloque-solo-importe');
 const checkPeriodica = document.getElementById('inv-recurrente');
+const selectCuenta = document.getElementById('inv-cuenta');
+let cuentaTocada = false; // si ya se ha elegido la cuenta a mano, escribir el activo no la cambia
 
 let inversiones = cargarInversionesDesdeMemoria();
 let historicoValor = leerDato('historicoValor'); // [{ fecha, invertido, valor }]: un punto por día en que se ve la cartera valorada
@@ -278,6 +282,7 @@ export function abrirFormularioInversion(opciones = {}) {
     // Importar del bróker solo al añadir una operación nueva (no al editar ni al duplicar)
     document.getElementById('bloque-importar-ordenes').classList.toggle('oculto', !!origen || !!pendienteFormulario);
 
+    prepararCuenta(indice, origen);
     prepararSalida(indice !== null ? origen : null);
     fijarModoImporte((origen && !tieneDetalleTitulos(origen)) || pendienteFormulario ? 'total' : 'detalle');
     fijarOperacion(origen && esVenta(origen) ? 'venta' : 'compra');
@@ -293,6 +298,7 @@ function cerrarFormularioInversion() {
 }
 
 export function renderizarInversiones() {
+    pintarAvisoSinCuenta();
     const posiciones = calcularPosiciones(inversiones);
     const resumen = posiciones.filter(p => !p.cerrada).sort((a, b) => b.total - a.total);
     const totalInvertido = resumen.reduce((acumulado, activo) => acumulado + activo.total, 0);
@@ -626,6 +632,30 @@ Cancelar: se queda en Gastos, como dinero pendiente de asignar.`);
 // Gastos, Resumen y el dinero pendiente dependen de los vínculos
 function avisarVinculos() {
     if (ayudas.alCambiarVinculos) ayudas.alCambiarVinculos();
+}
+
+// --- CUENTA DE LA OPERACIÓN (dónde está la inversión, para el patrimonio) ---
+// Al editar o duplicar, la suya; en una nueva, la de la última operación con cuenta.
+
+function prepararCuenta(indice, origen) {
+    cuentaTocada = false;
+    const hay = cuentasParaInversion().length > 0;
+    document.getElementById('grupo-inv-cuenta').classList.toggle('oculto', !hay);
+    selectCuenta.innerHTML = opcionesCuenta();
+    let elegida = '';
+    if (origen) elegida = cuentaDeOperacion(origen);
+    else {
+        const ultima = [...inversiones].reverse().find(op => cuentaDeOperacion(op));
+        elegida = ultima ? cuentaDeOperacion(ultima) : '';
+    }
+    elegirCuenta(selectCuenta, elegida);
+}
+
+// Un activo que ya se tiene: su cuenta (si no se ha elegido otra a mano)
+function cuentaDelActivoEscrito(existente) {
+    if (cuentaTocada || indiceEditando !== null || !existente) return;
+    const id = cuentaDeActivo(claveActivo(existente));
+    if (id) elegirCuenta(selectCuenta, id);
 }
 
 // --- "CUENTA COMO SALIDA DE MI CICLO" ---
@@ -1084,6 +1114,7 @@ export function iniciarInversiones(funcionesAyuda) {
         if (existente.isin) inputIsin.value = existente.isin;
         selectTipo.value = existente.tipo || 'Fondo';
         pintarTipoInversion();
+        cuentaDelActivoEscrito(existente);
     });
 
     inputIsin.addEventListener('input', () => {
@@ -1095,6 +1126,7 @@ export function iniciarInversiones(funcionesAyuda) {
         inputNombre.value = existente.nombre || '';
         selectTipo.value = existente.tipo || 'Fondo';
         pintarTipoInversion();
+        cuentaDelActivoEscrito(existente);
     });
 
     formularioInversion.addEventListener('submit', (evento) => {
@@ -1111,6 +1143,7 @@ export function iniciarInversiones(funcionesAyuda) {
             fecha: inputFecha.value
         };
         if (operacion === 'venta') datosInversion.operacion = 'venta';
+        if (selectCuenta.value) datosInversion.cuentaId = selectCuenta.value;
         if (modoImporte === 'total') {
             const importe = leerImporte(inputImporteSolo.value);
             if (!(importe > 0)) return inputImporteSolo.focus();
@@ -1171,6 +1204,12 @@ export function iniciarInversiones(funcionesAyuda) {
     });
 
     checkSalida.addEventListener('change', pintarSalida);
+    selectCuenta.addEventListener('change', () => { cuentaTocada = true; });
+    iniciarCuentasInversion({
+        abrirModal: ayudas.abrirModal, cerrarModal: ayudas.cerrarModal, mostrarToast: ayudas.mostrarToast,
+        obtenerInversiones: () => inversiones,
+        alCambiar: () => { renderizarInversiones(); if (ayudas.alCambiar) ayudas.alCambiar(); }
+    });
     document.getElementById('btn-cerrar-inversion').addEventListener('click', cerrarFormularioInversion);
     modalInversion.addEventListener('click', (e) => { if (e.target === modalInversion) cerrarFormularioInversion(); });
 

@@ -51,8 +51,8 @@ js(f"""(() => {{ localStorage.clear();
   localStorage.setItem('inversiones', JSON.stringify([
     {{ nombre: 'Fondo mundial', isin: 'IE00B03HCZ61', tipo: 'Fondo', cantidad: 10, precio: 100, fecha: '{hace_meses(3)}', comision: 0 }},
     {{ nombre: 'Fondo emergentes', isin: 'IE00B4L5YC18', tipo: 'Fondo', cantidad: 5, precio: 100, fecha: '{hace_meses(2)}', comision: 0 }},
-    {{ nombre: 'Acción suelta', isin: 'US0378331005', tipo: 'Acción', cantidad: 2, precio: 150, fecha: '{hace_meses(1)}', comision: 0 }}]));
-  localStorage.setItem('carteras', JSON.stringify([{{ id: 'k1', nombre: 'Cartera indexada', activos: ['IE00B03HCZ61', 'IE00B4L5YC18'] }}]));
+    {{ nombre: 'Acción suelta', isin: 'US0378331005', tipo: 'Acción', cantidad: 2, precio: 150, fecha: '{hace_meses(1)}', comision: 0, cuentaId: 'c4' }}]));
+  localStorage.setItem('carteras', JSON.stringify([{{ id: 'k1', nombre: 'Cartera indexada', activos: ['IE00B03HCZ61', 'IE00B4L5YC18'], cuentaId: 'c4' }}]));
   localStorage.setItem('valoraciones', JSON.stringify({{
     'cartera:k1': {{ tipo: 'valor', valor: 1650, fecha: '{dia(3)}' }},
     'US0378331005': {{ tipo: 'precio', valor: 180, fecha: '{dia(2)}' }} }}));

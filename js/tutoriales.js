@@ -171,7 +171,7 @@ export const TUTORIALES = [
             { antes: h => { h.sinVentanas(); h.seccion('resumen'); }, el: '#btn-nueva-cuenta', accion: true,
                 titulo: 'Añadir una cuenta', texto: 'Pon su nombre y el saldo que tiene hoy, y elige dónde aparece al apuntar.' },
             { antes: h => { h.seccion('resumen'); h.ventana('modal-cuenta', '#btn-nueva-cuenta'); }, el: seccionDe('#cuenta-uso'),
-                titulo: 'Saldo independiente', texto: 'Para una tarjeta restaurante o de empresa: tiene su propio grupo y no cuenta en tu ahorro ni en tus límites.' }
+                titulo: 'Saldo independiente', texto: 'Para una tarjeta restaurante o de empresa: tiene su propio grupo y no cuenta en tu ahorro ni en tus límites. Si quitas su tarjeta de Gastos (⋯ › Eliminar), aquí puedes volver a mostrarla.' }
         ]
     },
     {
@@ -209,10 +209,12 @@ export const TUTORIALES = [
         pasos: [
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-pendiente',
                 titulo: 'Dinero pendiente de asignar', texto: 'Lo que apuntas como «Inversión» en Gastos espera aquí hasta que digas en qué lo has invertido.' },
+            { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#inv-sin-cuenta',
+                titulo: 'En qué cuenta está', texto: 'Las inversiones sin cuenta salen aparte en el patrimonio. Toca «Asignar» para ponerlas en su cuenta, una a una o todas a la vez.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '.contenedor-totales',
                 titulo: 'Tu cartera', texto: 'Lo invertido, lo que vale hoy y lo que has ganado o perdido.' },
             { antes: h => { h.sinVentanas(); h.seccion('inversiones'); }, el: '#btn-abrir-formulario',
-                titulo: 'Compras e importaciones', texto: 'Con + apuntas una compra o importas las órdenes del bróker. Las importadas se pueden vincular al dinero pendiente.' }
+                titulo: 'Compras e importaciones', texto: 'Con + apuntas una compra (con su cuenta) o importas las órdenes del bróker, eligiendo a qué cuenta van. Las importadas se pueden vincular al dinero pendiente.' }
         ]
     },
     {

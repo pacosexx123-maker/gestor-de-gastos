@@ -10,9 +10,9 @@
 // Por eso los cálculos de un periodo usan movimientosQueCuentan(): lo apuntado hasta hoy, y en los periodos
 // futuros (que aún no han empezado) todo lo previsto de ese periodo.
 
-import { periodoDeFecha, periodoActual, periodoDesplazado, rangoPeriodo, esModoNomina, categoriaNomina, sumarDias } from './periodos.js?v=90';
-import { obtenerRecurrentes } from './recurrentes.js?v=90';
-import { obtenerFechaHoy, diasDelMes, sumarMeses } from './utils.js?v=90';
+import { periodoDeFecha, periodoActual, periodoDesplazado, rangoPeriodo, esModoNomina, categoriaNomina, sumarDias } from './periodos.js?v=91';
+import { obtenerRecurrentes } from './recurrentes.js?v=91';
+import { obtenerFechaHoy, diasDelMes, sumarMeses } from './utils.js?v=91';
 
 export const PERIODOS_FUTUROS = 12;
 
