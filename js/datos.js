@@ -40,6 +40,23 @@ const POR_DEFECTO = {
     traspasos: []
 };
 
+// Versión de lo guardado: sube con cada escritura en localStorage (de cualquier parte de la app). Las pantallas
+// que se pintan al entrar (Resumen, Ajustes) la comparan para no volver a pintarse si nada ha cambiado.
+// No cuentan las claves de estado de la pantalla, que no cambian lo que se ve en ellas.
+let version = 0;
+const SIN_VERSION = new Set(['seccionActiva', 'vistaGastos']);
+try {
+    const proto = Storage.prototype;
+    ['setItem', 'removeItem', 'clear'].forEach(metodo => {
+        const original = proto[metodo];
+        proto[metodo] = function (clave, ...resto) {
+            if (metodo === 'clear' || !SIN_VERSION.has(String(clave))) version++;
+            return original.call(this, clave, ...resto);
+        };
+    });
+} catch (error) { /* sin almacenamiento */ }
+export const versionDatos = () => version;
+
 function copia(valor) {
     return JSON.parse(JSON.stringify(valor));
 }

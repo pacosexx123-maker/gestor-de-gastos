@@ -49,7 +49,7 @@ export function iniciarTecladoMovil() {
     }
     document.addEventListener('focusin', e => {
         if (!e.target.matches || !e.target.matches(CAMPOS)) return;
-        if (scrollAntes === null && document.body.classList.contains('body-fijo')) scrollAntes = window.scrollY;
+        if (scrollAntes === null && (document.body.classList.contains('body-fijo') || e.target.closest('.modal-overlay'))) scrollAntes = window.scrollY;
         setTimeout(actualizar, 0);
     });
     document.addEventListener('focusout', e => {

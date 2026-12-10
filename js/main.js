@@ -1,49 +1,49 @@
 // Arranque de la app: navegación entre pestañas, avisos, ventanas, importar datos
 // y conexión entre los módulos.
 
-import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=84';
-import { CLAVES_APP, clavesParaCopia } from './datos.js?v=84';
-import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=84';
-import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=84';
-import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=84';
+import { formatoFechaES, TRANSICION_DESLIZAR, DURACION_DESLIZAR, completaDeslizamiento } from './utils.js?v=85';
+import { CLAVES_APP, clavesParaCopia, versionDatos } from './datos.js?v=85';
+import { iniciarExportaciones, registrarExportacion } from './exportaciones.js?v=85';
+import { iniciarExportarExcel, renderizarExportarExcel } from './exportar-excel.js?v=85';
+import { marcarPestana, moverBarra, animarBarra } from './barra-navegacion.js?v=85';
 import {
     iniciarInversiones, abrirFormularioInversion, obtenerInversiones, reemplazarInversiones,
     anadirInversiones, obtenerHistoricoValor, reemplazarHistoricoValor, renderizarInversiones
-} from './inversiones.js?v=84';
-import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=84';
-import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=84';
-import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=84';
-import { obtenerReglas, reemplazarReglas } from './reglas.js?v=84';
-import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=84';
-import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=84';
-import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=84';
-import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=84';
+} from './inversiones.js?v=85';
+import { iniciarImportacionOrdenes, importarOrdenesDesdeArchivo, leerFilasArchivo, sonOrdenesDeBroker } from './importar-ordenes.js?v=85';
+import { iniciarRepasoInversiones, CLAVE_IMPORTAR } from './repaso-inversiones.js?v=85';
+import { iniciarImportacionBanco, importarBancoDesdeFilas } from './importar-banco.js?v=85';
+import { obtenerReglas, reemplazarReglas } from './reglas.js?v=85';
+import { iniciarCopiaSeguridad, esCopiaCifrada, pedirContrasenaYDescifrar } from './copia-seguridad.js?v=85';
+import { obtenerCarteras, reemplazarCarteras } from './carteras.js?v=85';
+import { obtenerValoraciones, reemplazarValoraciones } from './valoraciones.js?v=85';
+import { iniciarAjustes, renderizarAjustes, quitarAlTerminar, aplicarTema, aplicarPaleta, paletaDePreferencias, volverAlMenuAjustes } from './ajustes.js?v=85';
 import {
     iniciarGastos, abrirFormularioGasto, obtenerMovimientos, reemplazarMovimientos, anadirMovimientos, quitarMovimientosPorId, guardarYPintarMovimientos,
     renombrarCategoriaEnMovimientos, quitarApartadoDeMovimientos,
     obtenerPresupuestos, reemplazarPresupuestos, renderizarGastos, mostrarGastos, apartadoEnVista
-} from './gastos.js?v=84';
-import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=84';
-import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=84';
-import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=84';
-import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=84';
-import { iniciarBloqueo } from './bloqueo.js?v=84';
-import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=84';
-import { iniciarBienvenida } from './bienvenida.js?v=84';
-import { iniciarConfiguracionInicial, abrirConfiguracionInicial, appConDatos } from './configuracion-inicial.js?v=84';
-import { iniciarGuia } from './guia.js?v=84';
-import { iniciarCalendario } from './calendario.js?v=84';
-import { iniciarTecladoMovil } from './teclado-movil.js?v=84';
-import { iniciarIphone } from './iphone.js?v=84';
-import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=84';
-import { iniciarCombinadas } from './combinadas.js?v=84';
-import { iniciarTarjetasGastos } from './tarjetas-gastos.js?v=84';
-import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=84';
-import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=84';
-import { obtenerCategorias } from './configuracion.js?v=84';
-import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=84';
-import { recargarAjustesPeriodo } from './periodos.js?v=84';
-import { iniciarVinculos } from './vinculos-inversion.js?v=84';
+} from './gastos.js?v=85';
+import { iniciarConfiguracion, obtenerConfiguracion, reemplazarConfiguracion } from './configuracion.js?v=85';
+import { refrescarFormularioMovimiento } from './formulario-movimiento.js?v=85';
+import { iniciarRecurrentes, obtenerRecurrentes, reemplazarRecurrentes, renderizarRecurrentes } from './recurrentes.js?v=85';
+import { iniciarResumen, renderizarResumen, obtenerDatosResumen, reemplazarDatosResumen, anadirAportaciones, saldoCuenta } from './resumen.js?v=85';
+import { iniciarBloqueo } from './bloqueo.js?v=85';
+import { iniciarHistorialVentanas, alAbrirVentana, alCerrarVentana, recargarApp } from './historial-ventanas.js?v=85';
+import { iniciarBienvenida } from './bienvenida.js?v=85';
+import { iniciarConfiguracionInicial, abrirConfiguracionInicial, appConDatos } from './configuracion-inicial.js?v=85';
+import { iniciarGuia } from './guia.js?v=85';
+import { iniciarCalendario } from './calendario.js?v=85';
+import { iniciarTecladoMovil } from './teclado-movil.js?v=85';
+import { iniciarIphone } from './iphone.js?v=85';
+import { iniciarGrupos, obtenerDatosGrupos, reemplazarGrupos, renderizarPantallaGrupos, comprobarAvisosGrupos } from './grupos.js?v=85';
+import { iniciarCombinadas } from './combinadas.js?v=85';
+import { iniciarTarjetasGastos } from './tarjetas-gastos.js?v=85';
+import { iniciarTraspasos, obtenerTraspasos, reemplazarTraspasos } from './traspasos.js?v=85';
+import { iniciarDivididos, obtenerDatosDivididos, reemplazarDivididos, olvidarCobrados, pintarAjustesDivididos } from './divididos.js?v=85';
+import { obtenerCategorias } from './configuracion.js?v=85';
+import { iniciarPendienteInversion, refrescarPendiente } from './pendiente-inversion.js?v=85';
+import { recargarAjustesPeriodo } from './periodos.js?v=85';
+import { iniciarVinculos } from './vinculos-inversion.js?v=85';
 
 // --- AVISOS (con opción de deshacer) ---
 
@@ -229,8 +229,10 @@ function cambiarSeccion(seccion, opciones = {}) {
     seccionActiva = seccion;
     vaciarPila();
     // "Te deben": los ya cobrados del todo se ven ("Todo cobrado ✓") hasta salir de Resumen
-    if (anterior === 'resumen' && seccion !== 'resumen') intentar(olvidarCobrados);
-    try { localStorage.setItem('seccionActiva', seccion); } catch (error) { /* almacenamiento lleno */ }
+    if (anterior === 'resumen' && seccion !== 'resumen') intentar(() => { olvidarCobrados(); marcarResumenCambiado(); });
+    guardarDespues('seccionActiva', seccion); // fuera del toque: no retrasa el cambio de pestaña
+    // Arriba del todo antes de mostrar la pestaña nueva: así no hay que volver a colocar la página entera
+    if (window.scrollY !== 0) window.scrollTo(0, 0);
     SECCIONES.forEach(s => document.getElementById(`seccion-${s}`).classList.toggle('oculto', s !== seccion));
     document.body.classList.toggle('en-resumen', seccion === 'resumen'); // Resumen tiene su propio fondo
     document.body.classList.toggle('en-gastos', seccion === 'gastos'); // Gastos, el mismo
@@ -241,8 +243,8 @@ function cambiarSeccion(seccion, opciones = {}) {
     if (anterior !== seccion && !opciones.sinAnimacion) {
         const elemento = document.getElementById(`seccion-${seccion}`);
         const clase = SECCIONES.indexOf(seccion) > SECCIONES.indexOf(anterior) ? 'entrar-derecha' : 'entrar-izquierda';
+        // Estaba oculta: la animación empieza sola al mostrarla (sin forzar al navegador a medir la página)
         elemento.classList.remove('entrar-derecha', 'entrar-izquierda');
-        void elemento.offsetWidth;
         elemento.classList.add(clase);
         quitarAlTerminar(elemento, clase); // si se queda, la animación se repite al volver a mostrar la pestaña (p. ej. al deslizar)
     }
@@ -255,12 +257,54 @@ function cambiarSeccion(seccion, opciones = {}) {
     document.querySelector('.barra-navegacion').classList.toggle('sin-flotante', sinFlotante);
     btnFlotante.title = seccion === 'inversiones' ? 'Nueva inversión' : 'Nuevo movimiento';
     document.getElementById('texto-btn-flotante').textContent = btnFlotante.title;
-    if (seccion === 'ajustes') intentar(() => { renderizarAjustes(); renderizarRecurrentes(); });
-    if (seccion === 'resumen') intentar(renderizarResumen);
+    // Solo se vuelve a pintar si algo ha cambiado desde la última vez (si al deslizar ya se pintó, no se repite)
+    if (seccion === 'ajustes') intentar(pintarAjustesSiCambio);
+    if (seccion === 'resumen') intentar(pintarResumenSiCambio);
     if (seccion === 'archivos') intentar(renderizarExportarExcel);
     if (seccion === 'inversiones') intentar(refrescarPendiente); // y la pista del dinero pendiente, la primera vez
-    window.scrollTo(0, 0);
 }
+
+// Resumen y Ajustes se pintan al entrar, pero solo si cambió algo desde la última vez: los datos guardados
+// (versionDatos), el día, el modo discreto, el tema o la paleta.
+const firmaPantallas = () => {
+    const raiz = document.documentElement;
+    return [versionDatos(), new Date().toDateString(), raiz.classList.contains('discreto'), raiz.getAttribute('data-theme'),
+        raiz.getAttribute('data-paleta'), window.matchMedia('(prefers-color-scheme: dark)').matches].join('|');
+};
+let firmaResumen = '';
+let firmaAjustes = '';
+function marcarResumenCambiado() { firmaResumen = ''; }
+function pintarResumenSiCambio() {
+    const firma = firmaPantallas();
+    if (firma === firmaResumen) return;
+    renderizarResumen();
+    firmaResumen = firmaPantallas();
+}
+function pintarAjustesSiCambio() {
+    volverAlMenuAjustes();
+    const firma = firmaPantallas();
+    if (firma === firmaAjustes) return;
+    renderizarAjustes();
+    renderizarRecurrentes();
+    firmaAjustes = firmaPantallas();
+}
+
+// Escrituras que no corren prisa (la pestaña activa): se hacen cuando ha terminado la animación
+const escriturasPendientes = new Map();
+let temporizadorEscrituras = null;
+function escribirPendientes() {
+    clearTimeout(temporizadorEscrituras);
+    temporizadorEscrituras = null;
+    escriturasPendientes.forEach((valor, clave) => { try { localStorage.setItem(clave, valor); } catch (error) { /* almacenamiento lleno */ } });
+    escriturasPendientes.clear();
+}
+function guardarDespues(clave, valor) {
+    escriturasPendientes.set(clave, valor);
+    if (!temporizadorEscrituras) temporizadorEscrituras = setTimeout(escribirPendientes, 400);
+}
+// Si la app se cierra o pasa a segundo plano antes, se escribe ya
+window.addEventListener('pagehide', escribirPendientes);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') escribirPendientes(); });
 
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => cambiarSeccion(btn.getAttribute('data-seccion'))));
 
@@ -350,11 +394,13 @@ function prepararDeslizar(sentido) {
     deslizar.actual = document.getElementById(`seccion-${seccionActiva}`);
     deslizar.actual.classList.remove('entrar-derecha', 'entrar-izquierda');
     deslizar.actual.style.transition = 'none';
+    deslizar.actual.style.willChange = 'transform'; // en su propia capa mientras se arrastra: moverla no repinta
+    deslizar.ancho = window.innerWidth; // se mide una vez, no en cada movimiento del dedo
     deslizar.destino = SECCIONES[SECCIONES.indexOf(seccionActiva) + sentido] || null;
     if (!deslizar.destino) return; // primera o última pestaña: solo se estira un poco
 
-    if (deslizar.destino === 'ajustes') intentar(() => { volverAlMenuAjustes(); renderizarAjustes(); renderizarRecurrentes(); });
-    if (deslizar.destino === 'resumen') intentar(renderizarResumen);
+    if (deslizar.destino === 'ajustes') intentar(pintarAjustesSiCambio);
+    if (deslizar.destino === 'resumen') intentar(pintarResumenSiCambio);
     if (deslizar.destino === 'archivos') intentar(renderizarExportarExcel);
     const entrante = document.getElementById(`seccion-${deslizar.destino}`);
     const hueco = document.createComment('pestaña');
@@ -374,9 +420,9 @@ function prepararDeslizar(sentido) {
 function pintarDeslizar(dx) {
     const x = deslizar.destino ? dx : dx / 4; // sin pestaña al lado, resistencia
     deslizar.actual.style.transform = `translateX(${x}px)`;
-    if (deslizar.interior) deslizar.interior.style.transform = `translateX(${x + deslizar.sentido * window.innerWidth}px)`;
+    if (deslizar.interior) deslizar.interior.style.transform = `translateX(${x + deslizar.sentido * deslizar.ancho}px)`;
     // La píldora de la barra avanza a la vez que la pantalla
-    const avance = deslizar.destino ? Math.min(1, Math.abs(dx) / window.innerWidth) * deslizar.sentido : 0;
+    const avance = deslizar.destino ? Math.min(1, Math.abs(dx) / deslizar.ancho) * deslizar.sentido : 0;
     moverBarra(SECCIONES.indexOf(seccionActiva) + avance);
 }
 
@@ -389,6 +435,7 @@ function deshacerCapa(d, quedaVisible) {
     }
     d.actual.style.transform = '';
     d.actual.style.transition = '';
+    d.actual.style.willChange = '';
     Object.assign(d, { entrante: null, hueco: null, capa: null, interior: null });
 }
 
@@ -422,7 +469,11 @@ document.addEventListener('touchmove', e => {
         prepararDeslizar(sentido);
     }
     deslizar.dx = dx;
-    pintarDeslizar(dx);
+    // Se pinta una vez por fotograma (el dedo puede mandar varios movimientos en uno)
+    if (!deslizar.fotograma) {
+        const d = deslizar;
+        d.fotograma = requestAnimationFrame(() => { d.fotograma = 0; if (deslizar === d && !d.animando) pintarDeslizar(d.dx); });
+    }
     if (e.cancelable) e.preventDefault(); // que la página no haga scroll mientras se desliza de lado
 }, { passive: false });
 
@@ -430,6 +481,7 @@ function terminarDeslizar() {
     if (!deslizar || deslizar.animando) return;
     const d = deslizar;
     if (!d.horizontal) { deslizar = null; return; }
+    if (d.fotograma) { cancelAnimationFrame(d.fotograma); d.fotograma = 0; }
     d.animando = true;
     const ancho = window.innerWidth;
     const completar = !!d.destino && completaDeslizamiento(d.dx, Date.now() - d.tiempo, ancho);
@@ -457,6 +509,7 @@ const FORMATO_COPIA = 'gestor-gastos-copia';
 const VERSION_COPIA = 3;
 
 function obtenerDatosApp() {
+    escribirPendientes(); // que la copia lleve también lo que aún no se había escrito
     const { categorias, apartados } = obtenerConfiguracion();
     const almacen = {};
     clavesParaCopia().forEach(clave => { try { const v = localStorage.getItem(clave); if (v !== null) almacen[clave] = v; } catch (error) { /* sin acceso */ } });
@@ -498,6 +551,7 @@ function obtenerPreferencias() {
 }
 
 function restaurarPreferencias(preferencias) {
+    escribirPendientes();
     if (!preferencias || typeof preferencias !== 'object') {
         // Copias anteriores: se quedan las preferencias de este móvil, salvo el periodo, que vuelve a mes natural
         // y "Al importar inversiones", que vuelve a "Preguntar"
@@ -519,6 +573,7 @@ function restaurarPreferencias(preferencias) {
 // Copia de formato 3: se ponen todas las claves tal cual. Las de este dispositivo (PIN, contraseña recordada,
 // registro de Archivos) se conservan. Si algo falla al escribir (sin espacio), se deja todo como estaba.
 function restaurarAlmacen(almacen) {
+    escribirPendientes(); // si no, se escribiría después encima de lo restaurado
     const antes = {};
     Object.keys(localStorage).forEach(clave => { antes[clave] = localStorage.getItem(clave); });
     try {

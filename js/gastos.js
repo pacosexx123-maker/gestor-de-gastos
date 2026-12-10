@@ -2,37 +2,37 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=84';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=85';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=84';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=84';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=84';
-import { iniciarReglas } from './reglas.js?v=84';
-import { chipsDesdeSelect } from './selectores.js?v=84';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=84';
-import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=84';
-import { iconoCategoria } from './iconos-categoria.js?v=84';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=84';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=84';
+} from './utils.js?v=85';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=85';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=85';
+import { iniciarReglas } from './reglas.js?v=85';
+import { chipsDesdeSelect } from './selectores.js?v=85';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=85';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=85';
+import { iconoCategoria } from './iconos-categoria.js?v=85';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=85';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=85';
 import {
-    comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo,
+    comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo, gastoPorGrupoDeCadaPeriodo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadasDestacadas, combinadaPorId, obtenerCombinadas, moverTarjeta,
     gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=84';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=84';
-import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=84';
-import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=84';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=84';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=84';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=84';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=84';
+} from './grupos.js?v=85';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=85';
+import { htmlCombinadaCuadro, htmlCombinadaDestacada, abrirCombinada, ICONO_MAS } from './combinadas.js?v=85';
+import { abrirMenuTarjeta, abrirLimiteTarjeta } from './tarjetas-gastos.js?v=85';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=85';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=85';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=85';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=85';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=84';
+} from './periodos.js?v=85';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -561,7 +561,8 @@ function fechaLarga(fecha) {
     return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${d} de ${MESES_NOMBRE[mm - 1].toLowerCase()}${a !== new Date().getFullYear() ? ` de ${a}` : ''}`;
 }
 
-// filas: [{ m, indice }] de la más reciente a la más antigua, agrupadas por día con lo que suma cada día
+// filas: [{ m, indice }] de la más reciente a la más antigua, agrupadas por día con lo que suma cada día.
+// Devuelve el HTML de cada día por separado ({ html, filas }), para poder pintarlos por trozos.
 function listaPorDias(filas) {
     const dias = [];
     filas.forEach(fila => {
@@ -576,11 +577,45 @@ function listaPorDias(filas) {
             gastado > 0 ? `<span data-cifra="g:dia:${fecha}:gastado" data-valor="${gastado}">−${formatoEuros(gastado)}</span>` : '',
             ingresado > 0 ? `<span class="g-importe-ingreso" data-cifra="g:dia:${fecha}:ingresado" data-valor="${ingresado}">+${formatoEuros(ingresado)}</span>` : ''
         ].join('');
-        return `<div class="mov-dia">
+        return { filas: delDia.length, html: `<div class="mov-dia">
             <h4 class="mov-dia-titulo"><span>${tituloDia(fecha)}</span><span class="mov-dia-total">${totales}</span></h4>
             ${delDia.map(({ m, indice }) => filaMovimiento(m, indice)).join('')}
-        </div>`;
-    }).join('');
+        </div>` };
+    });
+}
+
+// Listas largas (todos los meses, búsquedas): se pinta enseguida lo que cabe en pantalla y algo más, y el resto
+// en trozos justo después, sin bloquear el toque. Cada trozo son días enteros.
+const FILAS_PRIMER_TROZO = 40;
+const FILAS_POR_TROZO = 80;
+let trozosPendientes = 0; // temporizador del siguiente trozo (se cancela si la lista se vuelve a pintar)
+
+function trocearDias(dias, limite) {
+    const trozo = [];
+    let filas = 0;
+    while (dias.length && (filas < limite || !trozo.length)) {
+        const dia = dias.shift();
+        trozo.push(dia.html);
+        filas += dia.filas;
+    }
+    return trozo.join('');
+}
+
+function pintarDiasPorTrozos(lista, dias) {
+    clearTimeout(trozosPendientes);
+    trozosPendientes = 0;
+    lista.innerHTML = trocearDias(dias, FILAS_PRIMER_TROZO);
+    conectarAcciones(lista);
+    const siguiente = () => {
+        trozosPendientes = 0;
+        if (!dias.length || !lista.isConnected) return;
+        const trozo = document.createElement('div');
+        trozo.innerHTML = trocearDias(dias, FILAS_POR_TROZO);
+        conectarAcciones(trozo);
+        lista.append(...trozo.childNodes);
+        if (dias.length) trozosPendientes = setTimeout(siguiente, 0);
+    };
+    if (dias.length) trozosPendientes = setTimeout(siguiente, 0);
 }
 
 function conectarAcciones(contenedor) {
@@ -714,10 +749,11 @@ function renderizarLista() {
     resumen.innerHTML = cuantos ? `<span>${cuantos}</span>${suma ? `<span class="g-resumen-suma">${suma}</span>` : ''}` : '';
     resumen.classList.toggle('oculto', !cuantos);
     const lista = $('lista-gastos');
-    lista.innerHTML = filtrados.length
-        ? listaPorDias(filtrados)
-        : `<p class="estado-vacio">${n === 0 ? 'No hay movimientos en este periodo' : 'Ningún movimiento coincide con el filtro'}</p>`;
-    conectarAcciones(lista);
+    if (filtrados.length) pintarDiasPorTrozos(lista, listaPorDias(filtrados));
+    else {
+        clearTimeout(trozosPendientes);
+        lista.innerHTML = `<p class="estado-vacio">${n === 0 ? 'No hay movimientos en este periodo' : 'Ningún movimiento coincide con el filtro'}</p>`;
+    }
     // Pista de la primera vez: deslizar un movimiento
     if (filtrados.length && !$('seccion-gastos').classList.contains('oculto')) avisarPista('deslizar', 700);
 }
@@ -851,12 +887,13 @@ function mensajeDoceMeses(meses) {
 
 function renderizarDoceMeses() {
     const fin = mesesVista[mesesVista.length - 1];
-    const meses = [];
-    for (let i = 11; i >= 0; i--) {
-        const mes = periodoDesplazado(fin, -i);
-        const porGrupo = gastoPorGrupo(movimientos, [mes]);
-        meses.push({ mes, porGrupo, total: Object.values(porGrupo).reduce((a, b) => a + b, 0) });
-    }
+    const claves = [];
+    for (let i = 11; i >= 0; i--) claves.push(periodoDesplazado(fin, -i));
+    const deCadaPeriodo = gastoPorGrupoDeCadaPeriodo(movimientos, claves);
+    const meses = claves.map(mes => {
+        const porGrupo = deCadaPeriodo[mes];
+        return { mes, porGrupo, total: Object.values(porGrupo).reduce((a, b) => a + b, 0) };
+    });
     const conDatos = meses.filter(m => m.total > 0);
     const contenedor = $('g-vista-meses');
     if (!conDatos.length) {

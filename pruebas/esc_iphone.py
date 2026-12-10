@@ -247,4 +247,40 @@ log('== 12. Otros detalles de iPhone')
 check('navigator.vibrate no da error', not any('vibrate' in e for e in errores + consola))
 check('100dvh en el formulario', js("CSS.supports('height', '100dvh')"))
 
+log('== 13. Rendimiento: lo optimizado sigue funcionando igual')
+js("localStorage.removeItem('tecladoImporte'); localStorage.setItem('seccionActiva', 'gastos')")  # el teclado del móvil
+recargar(); wait(1500); cerrar_avisos(); wait(300)
+cx, cy = ANCHO // 2, ALTO // 2
+check('el formulario cerrado (montado e invisible) no recibe toques',
+      not js(f"!!(document.elementFromPoint({cx}, {cy}) || document.body).closest('#contenedor-formulario')"), que_hay(cx, cy))
+tap('#selector-vista-gastos [data-vista="grupos"]'); wait(600)
+resumen_antes = js("(() => { const e = document.querySelector('#seccion-resumen [data-cifra]'); return e ? e.getAttribute('data-cifra') + '=' + e.getAttribute('data-valor') : null; })()")
+tap('#btn-abrir-formulario'); wait(700)
+check('el importe recibe el foco al abrir', activo() == 'mf-campo-importe', activo())
+teclear('25'); wait(200)
+tap('#btn-guardar-gasto'); wait(450)
+check('al guardar, una cifra a la vista cuenta y sale la diferencia',
+      js("!!document.querySelector('.cifra-contando') || !!document.querySelector('.cifra-diferencia')"))
+wait(1800)
+check('al terminar, cifras con su valor nuevo y sin restos de la animación',
+      js("!document.querySelector('.cifra-contando') && !document.querySelector('.cifra-diferencia')"))
+tap('.nav-item[data-seccion="resumen"]'); wait(700)
+resumen_despues = js("(() => { const e = document.querySelector('#seccion-resumen [data-cifra]'); return e ? e.getAttribute('data-cifra') + '=' + e.getAttribute('data-valor') : null; })()")
+check('Resumen se vuelve a pintar al entrar si cambió algo', resumen_antes != resumen_despues, f"{resumen_antes} → {resumen_despues}")
+js("document.querySelector('#seccion-resumen [data-cifra]').setAttribute('data-marca', '1')")
+tap('.nav-item[data-seccion="gastos"]'); wait(500)
+tap('.nav-item[data-seccion="resumen"]'); wait(700)
+check('y no se vuelve a pintar si no cambió nada', js("!!document.querySelector('#seccion-resumen [data-marca]')"))
+check('la pestaña activa se guarda (después de la animación)', ls('seccionActiva') == 'resumen', ls('seccionActiva'))
+# Lista larga: se pinta por trozos y acaba entera
+js("""(() => { const l = JSON.parse(localStorage.getItem('gastos') || '[]'); const hoy = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < 300; i++) l.push({ fecha: hoy, tipo: 'gasto', cantidad: 1 + i % 7, categoria: 'Comida', concepto: 'Prueba ' + i });
+  localStorage.setItem('gastos', JSON.stringify(l)); localStorage.setItem('vistaGastos', 'lista'); localStorage.setItem('seccionActiva', 'gastos'); })()""")
+recargar(); wait(1500); cerrar_avisos()
+total = js("JSON.parse(localStorage.getItem('gastos')).filter(m => m.fecha.slice(0, 7) === new Date().toISOString().slice(0, 7)).length")
+filas = js("document.querySelectorAll('#lista-gastos .mov').length")
+check('lista larga: todas las filas del periodo acaban pintadas', filas == total, f"{filas}/{total}")
+fila = js("(() => { const r = document.querySelector('#lista-gastos .mov:last-of-type'); return !!r; })()")
+check('lista larga: sin errores de JavaScript', not any('EXCEPCIÓN' in e for e in errores), errores[-3:])
+
 log(f"RESULTADO {MOTOR} {ANCHO}x{ALTO}: {sum(OK)}/{len(OK)} {'PASA' if all(OK) else 'FALLA'}")

@@ -2,8 +2,8 @@
 // propio navegador), aviso periódico y envío con el menú de compartir del móvil.
 // Los datos solo salen del dispositivo cifrados y por la app que elija el usuario.
 
-import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=84';
-import { bytesABase64, base64ABytes } from './excel.js?v=84';
+import { obtenerFechaHoy, descargarArchivo } from './utils.js?v=85';
+import { bytesABase64, base64ABytes } from './excel.js?v=85';
 
 const FORMATO_CIFRADO = 'gestor-gastos-cifrado';
 const ITERACIONES = 310000;

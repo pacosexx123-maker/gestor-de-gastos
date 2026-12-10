@@ -715,9 +715,6 @@ svg {
     top: 0;
     z-index: 100;
     background: var(--fondo-app);
-    background: color-mix(in srgb, var(--fondo-app) 85%, transparent);
-    backdrop-filter: saturate(180%) blur(12px);
-    -webkit-backdrop-filter: saturate(180%) blur(12px);
     border-bottom: 1px solid var(--borde);
 }
 
@@ -1208,8 +1205,6 @@ svg {
     position: fixed;
     inset: 0;
     background: var(--velo);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1345,7 +1340,7 @@ input:focus, select:focus {
     opacity: 0;
     visibility: hidden;
     white-space: nowrap;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: bottom 0.35s cubic-bezier(0.16, 1, 0.3, 1), top 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .toast.mostrar { bottom: 100px; opacity: 1; visibility: visible; }
 
@@ -1429,7 +1424,7 @@ input:focus, select:focus {
         padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
         max-height: 92vh;
         max-height: 92dvh;
-        animation: subirHoja 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: subirHoja 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .modal-ancho { padding: 0 0 env(safe-area-inset-bottom); }
     .modal-ancho .cabecera-modal { padding: 20px 16px 0; }
@@ -1521,8 +1516,8 @@ input:focus, select:focus {
 
 /* Transición al cambiar de sección (deslizando o con la barra inferior) */
 .app-contenedor { overflow-x: hidden; }
-.entrar-derecha { animation: entrarDerecha 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
-.entrar-izquierda { animation: entrarIzquierda 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+.entrar-derecha { animation: entrarDerecha 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.entrar-izquierda { animation: entrarIzquierda 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes entrarDerecha { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 @keyframes entrarIzquierda { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -3458,7 +3453,7 @@ body.en-resumen { background-color: var(--r-fondo); }
     color: var(--texto-principal);
     font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
     overflow: hidden;
-    animation: subirHoja 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: subirHoja 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .modal-overlay.cerrando .mf { transform: translateY(100%); transition: transform 0.2s ease; animation: none; }
 .mf button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
@@ -4689,3 +4684,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     background: var(--marca); color: var(--marca-texto); font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
 }
 @media (min-width: 601px) { .aviso-instalar { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+
+/* Rendimiento.
+   El formulario de movimiento se queda montado y medido aunque esté cerrado (invisible y sin recibir toques):
+   así se abre al instante. Sus animaciones de entrada se quitan mientras está cerrado para que empiecen al abrirlo. */
+#contenedor-formulario.oculto { display: flex !important; visibility: hidden; pointer-events: none; animation: none; }
+#contenedor-formulario.oculto .mf { animation: none; }

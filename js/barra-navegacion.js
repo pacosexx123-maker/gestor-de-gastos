@@ -3,7 +3,7 @@
 //
 // La posición es un número: 0 = primera pestaña, 1 = segunda, 1,5 = a medio camino entre las dos.
 
-const DURACION = 280; // la misma que tarda la pantalla en terminar de deslizarse
+const DURACION = 250; // la misma que tarda la pantalla en terminar de deslizarse
 
 const barra = document.querySelector('.barra-navegacion');
 const botones = Array.from(barra.querySelectorAll('.nav-item'));

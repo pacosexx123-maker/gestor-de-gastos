@@ -20,7 +20,7 @@
 //   de cobro aproximado de cada mes (o el último día del mes si no existe). Ese inicio aproximado se descarta si
 //   hay una nómina real a menos de 20 días: en cuanto se apunta la nómina, el ciclo se ajusta a su fecha.
 
-import { guardarTexto } from './datos.js?v=84';
+import { guardarTexto } from './datos.js?v=85';
 
 const DIAS_MINIMOS = 20;
 const DIA_COBRO_DEFECTO = 27;
@@ -31,10 +31,22 @@ let fuente = { movimientos: () => [], categoriasIngreso: () => [] };
 const oyentes = [];
 let cache = null; // { firma, ciclos: [{ clave, inicio, fin }], porClave: Map }
 
+// Los ajustes se leen muchísimas veces seguidas (una por movimiento al agrupar por periodos): se guardan
+// mientras dura la tarea en curso y se vuelven a leer en la siguiente (o al cambiarlos aquí).
+let lecturas = null;
 function leer(clave) {
-    try { return localStorage.getItem(clave); } catch (error) { return null; }
+    if (!lecturas) {
+        lecturas = new Map();
+        setTimeout(() => { lecturas = null; }, 0);
+    }
+    if (lecturas.has(clave)) return lecturas.get(clave);
+    let valor = null;
+    try { valor = localStorage.getItem(clave); } catch (error) { valor = null; }
+    lecturas.set(clave, valor);
+    return valor;
 }
 function escribir(clave, valor) {
+    lecturas = null;
     try {
         if (valor === null) localStorage.removeItem(clave); else guardarTexto(clave, String(valor));
     } catch (error) { /* sin acceso */ }
@@ -106,11 +118,13 @@ export const palabraPeriodo = () => (esModoNomina() ? 'ciclo' : 'mes');
 export function registrarFuentePeriodos(nueva) {
     fuente = { ...fuente, ...nueva };
     cache = null;
+    lecturas = null;
 }
 
 // Cuando cambian los movimientos (al guardar), los ciclos pueden moverse
 export function invalidarPeriodos() {
     cache = null;
+    lecturas = null;
 }
 
 export function alCambiarPeriodos(funcion) {
@@ -142,6 +156,7 @@ export function recargarAjustesPeriodo() {
 
 function avisarCambio(antes) {
     cache = null;
+    lecturas = null;
     oyentes.forEach(funcion => { try { funcion(antes); } catch (error) { console.error(error); } });
 }
 

@@ -37,7 +37,7 @@ for paleta in ['salvia', 'indigo', 'terracota', 'oceano', 'lavanda', 'grafito']:
         js("document.getElementById('aviso-instalar') && document.getElementById('aviso-instalar').remove()")
         js("document.getElementById('btn-abrir-formulario').click()"); wait(600)
         medir(FORM_VACIO, donde)
-        js("(() => { const c = document.getElementById('mf-campo-importe'); c.value = '1234'; c.dispatchEvent(new Event('input', { bubbles: true })); })()"); wait(200)
+        js("(() => { const c = document.getElementById('mf-campo-importe'); c.value = '1234'; c.dispatchEvent(new Event('input', { bubbles: true })); })()"); wait(400)  # Guardar cambia de color con una transición
         medir(FORM, donde)
         js("document.querySelector('.mf-tipo [data-tipo=\"ingreso\"]').click()"); wait(200)
         medir([['#mf-campo-importe', 4.5]], donde + ' ingreso')

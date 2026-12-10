@@ -1,4 +1,4 @@
-import { guardarTexto } from './datos.js?v=84';
+import { guardarTexto } from './datos.js?v=85';
 
 // --- FECHAS (siempre en hora local, no UTC) ---
 
@@ -180,8 +180,8 @@ export function formatoNumero(numero, decimales = 2) {
 
 // --- DESLIZAR CON EL DEDO ---
 // Lo comparten el cambio de pestaña (main.js) y la bienvenida (bienvenida.js), para que se sientan igual.
-export const TRANSICION_DESLIZAR = 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)';
-export const DURACION_DESLIZAR = 290; // ms, algo más que la transición
+export const TRANSICION_DESLIZAR = 'transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)';
+export const DURACION_DESLIZAR = 260; // ms, algo más que la transición
 
 // Al soltar: se pasa de pantalla si se ha deslizado más de un tercio del ancho o con un gesto rápido
 export function completaDeslizamiento(dx, milisegundos, ancho) {

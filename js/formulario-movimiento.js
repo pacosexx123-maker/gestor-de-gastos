@@ -11,22 +11,22 @@
 // saldo inicial de la cuenta, el movimiento suma o resta a su saldo (resumen.js calcula el saldo). Los movimientos y su historial los lleva gastos.js, que pasa las
 // funciones para leerlos, añadirlos, cambiarlos y borrarlos (iniciarFormularioMovimiento).
 
-import { abrirCalendario } from './calendario.js?v=84';
-import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=84';
-import { cerrarTecladoMovil } from './teclado-movil.js?v=84';
-import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=84';
-import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=84';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=84';
-import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=84';
-import { esCuentaIndependiente } from './cuentas-independientes.js?v=84';
-import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=84';
-import { buscarRegla, aprenderRegla } from './reglas.js?v=84';
-import { iconoCategoria } from './iconos-categoria.js?v=84';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=84';
+import { abrirCalendario } from './calendario.js?v=85';
+import { campoImporte, ponerImporte, pulsarTeclaImporte, formatoImporte } from './campo-importe.js?v=85';
+import { cerrarTecladoMovil } from './teclado-movil.js?v=85';
+import { leerDato, nuevoId, valeParaTipo } from './datos.js?v=85';
+import { obtenerFechaHoy, formatoNumero, escaparHTML, avisarPista } from './utils.js?v=85';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarCategoria, abrirConfiguracion } from './configuracion.js?v=85';
+import { pedirCategoriaNueva, grupoDeCuenta } from './grupos.js?v=85';
+import { esCuentaIndependiente } from './cuentas-independientes.js?v=85';
+import { crearRecurrente, eliminarRecurrente } from './recurrentes.js?v=85';
+import { buscarRegla, aprenderRegla } from './reglas.js?v=85';
+import { iconoCategoria } from './iconos-categoria.js?v=85';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=85';
 import {
     ICONO_PERSONAS, nombreOpcion, repartir, divisionDe, crearDivision, actualizarDivision, quitarDivision,
     confirmarCambioDivision, confirmarQuitarDivision, abrirPanelDividir, textoEliminarMovimiento
-} from './divididos.js?v=84';
+} from './divididos.js?v=85';
 
 const CIERRE = 220; // lo que tarda la ventana en bajar: los totales se animan después
 
@@ -722,12 +722,19 @@ export function abrirFormularioMovimiento(opciones = {}) {
     pantalla.classList.toggle('teclado-app', deLaApp);
     campo().readOnly = deLaApp;
     campo().tabIndex = deLaApp ? -1 : 0;
-    pintarTodo();
+    // El formulario está siempre montado (invisible): se coloca arriba antes de mostrarlo
     $('mf-desplazable').scrollTop = 0;
-    if (ventana.classList.contains('oculto')) ayudas.abrirModal(ventana);
-    if (opciones.enfocar && !deLaApp && indiceEditando === null && !document.documentElement.classList.contains('con-guia')) {
+    const cerrada = ventana.classList.contains('oculto');
+    const enfocar = opciones.enfocar && !deLaApp && indiceEditando === null && !document.documentElement.classList.contains('con-guia');
+    // El foco, nada más mostrarlo: así el navegador solo tiene que medir el formulario (que ya estaba medido) y no
+    // la página entera tras repintarlo. Todo pasa en el mismo toque, así que no llega a verse el contenido anterior.
+    if (enfocar && cerrada) {
+        ventana.classList.remove('oculto');
         campo().focus({ preventScroll: true });
     }
+    pintarTodo();
+    if (cerrada) ayudas.abrirModal(ventana);
+    if (enfocar && document.activeElement !== campo()) campo().focus({ preventScroll: true });
 }
 
 // Si cambian las categorías o los apartados con el formulario abierto (p. ej. desde "Editar y ordenar")
