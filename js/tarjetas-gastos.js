@@ -1,16 +1,17 @@
 // Editar las tarjetas de Gastos > Grupos desde ahí mismo: grupos, tarjetas combinadas y grupos de cuentas
 // independientes. El botón "⋯" (o mantener pulsada sin arrastrar) abre un menú con Editar, Límite (poner, cambiar
 // o quitar, en un panel pequeño), Tamaño (Pequeño / Ancho) y Eliminar (no en Inversión). Eliminar la tarjeta de una
-// cuenta independiente no borra la cuenta ni sus movimientos, y se recupera desde Editar cuenta.
+// cuenta independiente no borra la cuenta ni sus movimientos, y se recupera desde Editar cuenta. La de un apartado
+// (Hogar) tiene Editar (nombre, icono y límite), Límite y Tamaño; no se elimina desde aquí.
 // Tocar la tarjeta lleva a la Lista.
 
-import { leerImporte } from './utils.js?v=92';
-import { esModoNomina } from './periodos.js?v=92';
+import { leerImporte } from './utils.js?v=93';
+import { esModoNomina } from './periodos.js?v=93';
 import {
     grupoPorId, combinadaPorId, formulaCombinada, abrirGrupo, fijarLimiteGrupo, puedeEliminarGrupo, eurosCortos,
-    tamanoTarjeta, fijarTamanoTarjeta
-} from './grupos.js?v=92';
-import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=92';
+    tamanoTarjeta, fijarTamanoTarjeta, tarjetaApartado, fijarLimiteApartado
+} from './grupos.js?v=93';
+import { abrirCombinada, pedirEliminarCombinada, fijarLimiteCombinada } from './combinadas.js?v=93';
 
 const ATAJOS = [50, 100, 150]; // como en el panel de los grupos y de las combinadas
 const $ = id => document.getElementById(id);
@@ -18,8 +19,10 @@ let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, alCambiar
 let enMenu = null;   // { id, opciones }
 let limite = null;   // { id, valor, otro }
 
-// La tarjeta: { tipo: 'grupo' | 'cuenta' | 'combinada', tarjeta }
+// La tarjeta: { tipo: 'grupo' | 'cuenta' | 'combinada' | 'apartado', tarjeta }
 function tarjetaPorId(id) {
+    const a = tarjetaApartado(id);
+    if (a) return { tipo: 'apartado', tarjeta: a };
     const g = grupoPorId(id);
     if (g) return { tipo: g.cuenta ? 'cuenta' : 'grupo', tarjeta: g };
     const c = combinadaPorId(id);
@@ -34,7 +37,8 @@ export function abrirMenuTarjeta(id, opciones = {}) {
     enMenu = { id, opciones };
     $('acciones-tarjeta-titulo').textContent = t.tarjeta.nombre;
     $('acciones-tarjeta-formula').textContent = t.tipo === 'combinada' ? formulaCombinada(t.tarjeta)
-        : t.tipo === 'cuenta' ? 'Grupo de una cuenta con saldo independiente' : 'Grupo de gasto';
+        : t.tipo === 'cuenta' ? 'Grupo de una cuenta con saldo independiente'
+        : t.tipo === 'apartado' ? 'Apartado: gasto que va aparte' : 'Grupo de gasto';
     const eliminar = t.tipo === 'combinada' || t.tipo === 'cuenta' || (t.tipo === 'grupo' && puedeEliminarGrupo(id));
     $('btn-accion-eliminar').classList.toggle('oculto', !eliminar);
     const limite = t.tarjeta.limite > 0 ? t.tarjeta.limite : null;
@@ -86,7 +90,7 @@ export function abrirLimiteTarjeta(id) {
     const actual = t.tarjeta.limite > 0 ? t.tarjeta.limite : null;
     limite = { id, valor: actual || ATAJOS[1], otro: !!actual && !ATAJOS.includes(actual), tenia: !!actual };
     $('limite-tarjeta-titulo').textContent = `Límite de ${t.tarjeta.nombre}`;
-    $('limite-tarjeta-texto').textContent = `${esModoNomina() ? 'Por ciclo' : 'Al mes'}${actual ? ` · ahora, ${eurosCortos(actual, true)}` : ' · ahora no tiene'}. Te avisamos al llegar al 80 %.`;
+    $('limite-tarjeta-texto').textContent = `${esModoNomina() ? 'Por ciclo' : 'Al mes'}${actual ? ` · ahora, ${eurosCortos(actual, true)}` : ' · ahora no tiene'}.${t.tipo === 'apartado' ? '' : ' Te avisamos al llegar al 80 %.'}`;
     $('limite-tarjeta-otro').value = limite.otro ? String(actual).replace('.', ',') : '';
     $('btn-quitar-limite-tarjeta').classList.toggle('oculto', !actual);
     pintarLimite();
@@ -112,6 +116,7 @@ function guardarLimite(valor) {
     const t = tarjetaPorId(limite.id);
     if (!t) return;
     if (t.tipo === 'combinada') fijarLimiteCombinada(t.tarjeta.id, valor);
+    else if (t.tipo === 'apartado') { fijarLimiteApartado(t.tarjeta.id, valor); ayudas.alCambiar(); }
     else { fijarLimiteGrupo(t.tarjeta.id, valor); ayudas.alCambiar(); }
     ayudas.cerrarModal($('modal-limite-tarjeta'));
     ayudas.mostrarToast(valor ? `Límite de ${t.tarjeta.nombre}: ${eurosCortos(valor, true)}` : `${t.tarjeta.nombre}, sin límite`);

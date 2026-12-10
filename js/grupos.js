@@ -18,14 +18,18 @@
 // Todos los movimientos de la cuenta van a su grupo. No tienen categorías, no entran en las combinadas ni en
 // lo general (obtenerGrupos solo da los generales); sí tienen color, límite, aviso del 80 % y orden.
 
-import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=92';
-import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=92';
-import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=92';
-import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=92';
-import { ICONOS_GRUPO, iconoPorDefecto, iconoValido, htmlIcono } from './iconos-grupo.js?v=92';
+import { leerDato, guardarDato, guardarTexto, nuevoId } from './datos.js?v=93';
+import { escaparHTML, formatoNumero, modoDiscreto, IMPORTE_OCULTO, leerImporte } from './utils.js?v=93';
+import { periodoDeFecha, periodoActual, periodoDesplazado, fechaCambioCiclo, palabraPeriodo, esModoNomina, alCambiarPeriodos } from './periodos.js?v=93';
+import { esPersonal, cuentaIndependienteDe, cuentasIndependientes } from './cuentas-independientes.js?v=93';
+import { ICONOS_GRUPO, iconoPorDefecto, iconoValido, htmlIcono } from './iconos-grupo.js?v=93';
+import { obtenerApartados, apartadoPorId, actualizarApartado } from './configuracion.js?v=93';
 
 export const COLORES_GRUPO = ['#1d5c3f', '#5aa784', '#c4572f', '#1d6a8a', '#6a47b8', '#b88a1e'];
 export const ID_INVERSION = 'inversion';
+// Las tarjetas de los apartados (Hogar) van en la misma cuadrícula: su id en "orden" y "anchas" es 'apartado-' + id
+export const PREFIJO_APARTADO = 'apartado-';
+const esIdApartado = id => String(id).startsWith(PREFIJO_APARTADO);
 export const ICONO_CARTERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></svg>';
 const ID_DIA = 'dia';
 
@@ -77,7 +81,7 @@ function limpiarCombinadas(valor, ids) {
 // Orden de la vista Grupos: los que falten van al final (los grupos en su orden), sin repetir ni ids que ya no existan
 function limpiarOrden(orden, lista, combinadas) {
     const validos = new Set([...lista.map(g => g.id), ...combinadas.map(c => c.id)]);
-    const resultado = [...new Set((Array.isArray(orden) ? orden : []).map(String))].filter(id => validos.has(id));
+    const resultado = [...new Set((Array.isArray(orden) ? orden : []).map(String))].filter(id => validos.has(id) || esIdApartado(id));
     lista.forEach(g => { if (!resultado.includes(g.id)) resultado.push(g.id); });
     combinadas.forEach(c => { if (!resultado.includes(c.id)) resultado.push(c.id); });
     return resultado;
@@ -107,7 +111,7 @@ function limpiar(valor, categoriasGasto) {
     // estaban en "Destacar arriba" (copias y datos de antes) pasan a ser anchas.
     const validas = new Set([...lista.map(g => g.id), ...combinadas.map(c => c.id)]);
     const anchas = [...new Set([...(Array.isArray(valor.anchas) ? valor.anchas.map(String) : []),
-        ...combinadas.filter(c => c.destacar).map(c => c.id)])].filter(id => validas.has(id));
+        ...combinadas.filter(c => c.destacar).map(c => c.id)])].filter(id => validas.has(id) || esIdApartado(id));
     combinadas.forEach(c => { c.destacar = false; });
     return { lista, categorias, aviso80: valor.aviso80 !== false, sobrante: valor.sobrante === 'acumula' ? 'acumula' : 'pierde',
         combinadas, orden: limpiarOrden(valor.orden, lista, combinadas), anchas };
@@ -231,14 +235,52 @@ export function gastoDeTarjeta(tarjeta, movimientos, meses, porGrupo = null) {
 }
 
 // Las tarjetas de la vista Grupos en su orden: [{ tipo: 'grupo' | 'cuenta' | 'combinada', tarjeta, ancha }]
+// Orden en que se ven las tarjetas en la cuadrícula de 2 columnas: si una ancha llega cuando una pequeña está sola en
+// su fila, la siguiente pequeña sube a rellenar el hueco y la ancha va detrás (las pequeñas no cambian su orden entre
+// ellas). Las tarjetas se pintan en este orden, así el orden de la página es el que se ve (y arrastrar funciona igual).
+export function ordenVisual(lista, esAncha) {
+    const fuera = [], esperando = [];
+    let sola = null;
+    lista.forEach(x => {
+        if (esAncha(x)) { if (sola) esperando.push(x); else fuera.push(x); return; }
+        if (!sola) { sola = x; return; }
+        fuera.push(sola, x, ...esperando);
+        sola = null; esperando.length = 0;
+    });
+    if (sola) fuera.push(sola);
+    return [...fuera, ...esperando];
+}
+
+// La tarjeta de un apartado: { id: 'apartado-hogar', apartado: 'hogar', nombre, icono, limite, limiteDesde, acumulado }
+export function tarjetaApartado(id) {
+    const a = esIdApartado(id) ? apartadoPorId(String(id).slice(PREFIJO_APARTADO.length)) : null;
+    if (!a) return null;
+    const t = { id: PREFIJO_APARTADO + a.id, apartado: a.id, nombre: a.nombre, acumulado: !!a.acumulado,
+        limite: a.limite > 0 ? a.limite : null, limiteDesde: a.limiteDesde || '' };
+    t.icono = iconoValido(a.icono) ? a.icono : iconoPorDefecto(t);
+    return t;
+}
+const idsApartados = () => obtenerApartados().map(a => PREFIJO_APARTADO + a.id);
+
 export function tarjetasEnOrden() {
-    return datos.orden.map(id => {
+    const apartados = idsApartados();
+    const ids = [...datos.orden.filter(id => !esIdApartado(id) || apartados.includes(id)), ...apartados.filter(id => !datos.orden.includes(id))];
+    return ordenVisual(ids.map(id => {
         const ancha = datos.anchas.includes(id);
         const g = grupoPorId(id);
         if (g) return { tipo: g.cuenta ? 'cuenta' : 'grupo', tarjeta: g, ancha };
         const c = combinadaPorId(id);
-        return c ? { tipo: 'combinada', tarjeta: c, ancha } : null;
-    }).filter(Boolean);
+        if (c) return { tipo: 'combinada', tarjeta: c, ancha };
+        const a = tarjetaApartado(id);
+        return a ? { tipo: 'apartado', tarjeta: a, ancha } : null;
+    }).filter(Boolean), x => x.ancha);
+}
+
+// El límite de un apartado, por periodo (sin lo sobrante de antes); null lo quita
+export function fijarLimiteApartado(id, limite) {
+    const t = tarjetaApartado(id);
+    if (!t) return;
+    actualizarApartado(t.apartado, { limite: limite || null, limiteDesde: limite ? periodoActual() : '' });
 }
 
 // Tamaño de una tarjeta: 'ancho' (las 2 columnas) o 'pequeno' (un cuadrado de la cuadrícula)
@@ -251,7 +293,7 @@ export function fijarTamanoTarjeta(id, tamano) {
 
 // Pone las tarjetas en este orden (el que queda tras arrastrar una). Los que falten siguen detrás.
 export function fijarOrdenTarjetas(ids) {
-    const validos = new Set(datos.orden);
+    const validos = new Set([...datos.orden, ...idsApartados()]);
     const orden = [...new Set(ids)].filter(id => validos.has(id));
     datos.orden.forEach(id => { if (!orden.includes(id)) orden.push(id); });
     datos.orden = orden;
@@ -593,7 +635,8 @@ let edicion = null; // { id (o null si es nuevo), nombre, color, conLimite, limi
 
 // borrar: abre directamente la pregunta de a qué grupo pasan sus categorías (Eliminar desde Gastos)
 export function abrirGrupo(id = null, { borrar = false } = {}) {
-    const g = id ? grupoPorId(id) : null;
+    const apartado = id ? tarjetaApartado(id) : null;
+    const g = apartado || (id ? grupoPorId(id) : null);
     const usados = new Set(datos.lista.map(x => x.color));
     edicion = {
         id: g ? g.id : null,
@@ -608,11 +651,16 @@ export function abrirGrupo(id = null, { borrar = false } = {}) {
         borrando: borrar && !!g && puedeEliminarGrupo(g.id)
     };
     edicion.cuenta = !!(g && g.cuenta);
-    $('titulo-modal-grupo').textContent = g ? 'Editar grupo' : 'Nuevo grupo';
+    // Un apartado (Hogar): nombre, icono y límite; sin color (el suyo), categorías ni eliminar
+    edicion.apartado = apartado ? apartado.apartado : null;
+    if (apartado) Object.assign(edicion, { categorias: new Set(), propias: new Set(), borrando: false });
+    $('titulo-modal-grupo').textContent = apartado ? 'Editar apartado' : g ? 'Editar grupo' : 'Nuevo grupo';
+    $('etiqueta-grupo-colores').classList.toggle('oculto', !!apartado);
+    $('grupo-colores').classList.toggle('oculto', !!apartado);
     $('grupo-nombre').value = edicion.nombre;
     // El de una cuenta independiente lleva el nombre de la cuenta y todos sus movimientos: sin categorías ni eliminar
     $('grupo-nombre').readOnly = edicion.cuenta;
-    $('grupo-bloque-categorias').classList.toggle('oculto', edicion.cuenta);
+    $('grupo-bloque-categorias').classList.toggle('oculto', edicion.cuenta || !!apartado);
     $('grupo-nota-cuenta').classList.toggle('oculto', !edicion.cuenta);
     $('grupo-limite-otro').value = edicion.otro ? String(edicion.limite).replace('.', ',') : '';
     pintarPanel();
@@ -649,7 +697,7 @@ function pintarPanel() {
         </button>`;
     }).join('') || '<p class="texto-ayuda">Aún no tienes categorías de gasto.</p>';
 
-    const puedeBorrar = edicion.id && !edicion.cuenta && obtenerGrupos().length > 1 && edicion.id !== ID_INVERSION;
+    const puedeBorrar = edicion.id && !edicion.cuenta && !edicion.apartado && obtenerGrupos().length > 1 && edicion.id !== ID_INVERSION;
     $('btn-eliminar-grupo').classList.toggle('oculto', !puedeBorrar || edicion.borrando);
     $('grupo-borrar').classList.toggle('oculto', !edicion.borrando);
     if (edicion.borrando) {
@@ -681,6 +729,15 @@ function guardarGrupo() {
     const limite = leerLimite();
     if (!nombre) return $('grupo-nombre').focus();
     if (Number.isNaN(limite)) return $('grupo-limite-otro').focus();
+    if (edicion.apartado) {
+        const antes = tarjetaApartado(edicion.id);
+        const cambioLimite = (limite || null) !== (antes.limite || null);
+        actualizarApartado(edicion.apartado, { nombre, icono: edicion.icono, limite: limite || null,
+            limiteDesde: cambioLimite ? (limite ? periodoActual() : '') : antes.limiteDesde });
+        ayudas.cerrarModal(modalGrupo);
+        ayudas.alCambiar();
+        return ayudas.mostrarToast('Apartado guardado');
+    }
     let grupo = edicion.id ? grupoPorId(edicion.id) : null;
     const mes = periodoActual();
     if (!grupo) {

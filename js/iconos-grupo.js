@@ -28,6 +28,7 @@ const ICONO_COMBINADA = 'M12 3a9 9 0 1 0 9 9h-9zM15 2.5A8 8 0 0 1 21.5 9H15z';
 // Icono por defecto: el de los grupos de siempre, la cartera en los de cuentas y "otros" en los demás
 const POR_DEFECTO = { fijos: 'casa', dia: 'monedero', caprichos: 'bolsa', inversion: 'grafica' };
 export function iconoPorDefecto(g) {
+    if (g && g.apartado) return g.apartado === 'hogar' ? 'hogar' : 'otros'; // los apartados: Hogar, su icono de hogar
     return g && g.cuenta ? 'cartera' : (POR_DEFECTO[g && g.id] || 'otros');
 }
 export const iconoValido = icono => Object.prototype.hasOwnProperty.call(ICONOS_GRUPO, icono);
@@ -77,6 +78,19 @@ export function degradadoTarjeta(color) {
     const resultado = { desde: aHex(desde), hasta: aHex(hasta) };
     cache.set(hex, resultado);
     return resultado;
+}
+
+// Un color de la paleta (una variable CSS como --r-acento) en #rrggbb, tal como se ve ahora (paleta y tema)
+export function colorDeVariable(variable) {
+    const i = document.createElement('i');
+    i.style.cssText = `position:absolute;visibility:hidden;color:var(${variable})`;
+    document.body.appendChild(i);
+    const texto = getComputedStyle(i).color;
+    i.remove();
+    const m = (texto.match(/[\d.]+/g) || []).map(Number);
+    if (m.length < 3) return '';
+    const escala = texto.startsWith('color(') ? 255 : 1; // color(srgb r g b) va de 0 a 1
+    return aHex(m.slice(0, 3).map(v => v * escala));
 }
 
 export function estiloTarjeta(color) {

@@ -2,44 +2,42 @@
 // (gastos que van aparte, como "Hogar"), y cuatro vistas: Lista con filtros, Calendario, 12 meses y Categorías,
 // y los movimientos que crea, cambia o borra el formulario (formulario-movimiento.js), con deshacer.
 
-import { leerDato, guardarDato, nuevoId } from './datos.js?v=92';
+import { leerDato, guardarDato, nuevoId } from './datos.js?v=93';
 import {
     obtenerFechaHoy, obtenerMesActual, sumarMeses, formatoFechaES,
     formatoNumero, formatoEuros, formatoEurosVisible, escaparHTML, modoDiscreto
-} from './utils.js?v=92';
-import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=92';
-import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=92';
-import { iniciarReglas } from './reglas.js?v=92';
-import { chipsDesdeSelect } from './selectores.js?v=92';
-import { conectarFilasDeslizables } from './filas-deslizables.js?v=92';
-import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=92';
-import { iconoCategoria } from './iconos-categoria.js?v=92';
-import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=92';
-import { capturarCifras, animarCifras } from './animar-cifras.js?v=92';
+} from './utils.js?v=93';
+import { agruparPorMes, ordenarPorFecha, Hoja, ref, nombreHojaMes, COLORES_GRAFICO, COLOR_OTROS } from './excel.js?v=93';
+import { obtenerCategorias, obtenerApartados, apartadoPorId, asegurarApartado } from './configuracion.js?v=93';
+import { iniciarReglas } from './reglas.js?v=93';
+import { chipsDesdeSelect } from './selectores.js?v=93';
+import { conectarFilasDeslizables } from './filas-deslizables.js?v=93';
+import { etiquetaDia, enRangoDeMeses, avisarPista } from './utils.js?v=93';
+import { iconoCategoria } from './iconos-categoria.js?v=93';
+import { iniciarFormularioMovimiento, abrirFormularioMovimiento } from './formulario-movimiento.js?v=93';
+import { capturarCifras, animarCifras } from './animar-cifras.js?v=93';
 import {
     comprobarAvisosGrupos, obtenerGrupos, grupoPorId, grupoDeCategoria, grupoDeMovimiento, esSalidaPersonal, gastoPorGrupo, gastoPorGrupoDeCadaPeriodo,
     limiteDePeriodo, eurosCortos, tarjetasEnOrden, combinadaPorId, obtenerCombinadas, fijarOrdenTarjetas,
-    gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite
-} from './grupos.js?v=92';
-import { htmlIconoFondo, estiloTarjeta } from './iconos-grupo.js?v=92';
-import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=92';
-import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=92';
-import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=92';
-import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=92';
-import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=92';
-import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=92';
-import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=92';
+    gruposDeCuentas, ICONO_CARTERA, htmlBotonMenuTarjeta, htmlPieLimite, ordenVisual
+} from './grupos.js?v=93';
+import { htmlIconoFondo, estiloTarjeta, colorDeVariable, degradadoTarjeta } from './iconos-grupo.js?v=93';
+import { esIndependiente, esPersonal, cuentaIndependienteDe, saldoDeCuenta, cuentasIndependientes } from './cuentas-independientes.js?v=93';
+import { htmlCombinadaCuadro, abrirCombinada, ICONO_MAS } from './combinadas.js?v=93';
+import { abrirMenuTarjeta } from './tarjetas-gastos.js?v=93';
+import { asignadoDe, operacionesDe, quitarOperacionesDe, nombresOperaciones, refrescarPendiente } from './pendiente-inversion.js?v=93';
+import { soltarOperacionesDe, sincronizarDesdeMovimiento } from './vinculos-inversion.js?v=93';
+import { etiquetaLista, textoEliminarMovimiento, quitarDivision } from './divididos.js?v=93';
+import { obtenerInversiones, reemplazarInversiones } from './inversiones.js?v=93';
 import {
     periodoDeFecha, periodoActual, periodoDesplazado, periodosSeguidos, rangoPeriodo, existePeriodo, diasVividos,
     nombrePeriodo, textoRango, textoRangoDe, cortoMesDeClave, esModoNomina, palabraPeriodo, sumarDias,
     registrarFuentePeriodos, invalidarPeriodos, alCambiarPeriodos
-} from './periodos.js?v=92';
+} from './periodos.js?v=93';
 
 const ICONO = {
     eliminar: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
     duplicar: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-    hogar: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
-    apartado: '<svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
     editar: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     flecha: '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>',
     repetir: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>'
@@ -49,7 +47,7 @@ const COLORES_APARTADO = [
     ['var(--activos)', 'var(--activos-suave)'], ['var(--ultima)', 'var(--ultima-suave)']
 ];
 
-import { periodoMaximo, esPeriodoFuturo, esPrevisto, movimientosQueCuentan, previstosDe } from './previsiones.js?v=92';
+import { periodoMaximo, esPeriodoFuturo, esPrevisto, movimientosQueCuentan, previstosDe } from './previsiones.js?v=93';
 
 const $ = id => document.getElementById(id);
 const inputMes = $('selector-mes-activo');
@@ -383,13 +381,33 @@ function renderizarGrupos() {
         </div>`;
     };
 
-    // Grupos, combinadas y grupos de cuentas mezclados, en el orden y con el tamaño guardados
+    // Apartado (Hogar): lo que muestra (acumulado o del periodo) y, si tiene límite, lo gastado en el periodo frente a él
+    const tarjetaApartado = (a, ancha) => {
+        const valor = gastoApartado({ id: a.apartado, acumulado: a.acumulado });
+        const delPeriodo = a.acumulado ? gastoApartado({ id: a.apartado, acumulado: false }) : valor;
+        const limite = a.limite > 0 ? a.limite * mesesVista.length : null;
+        const pasado = !!limite && delPeriodo > limite + 0.005;
+        const pie = limite && a.acumulado ? `En el periodo: ${textoLimite(delPeriodo, limite, pasado).replace(/^Te /, 'te ')}` : textoLimite(delPeriodo, limite, pasado);
+        const color = colorApartado(a.apartado).match(/^var\((--[\w-]+)\)$/);
+        return `<div class="g-grupo g-grupo-apartado${ancha ? ' g-ancha' : ''}${pasado ? ' pasado' : ''}"${color ? ` data-color-var="${color[1]}"` : ''} style="${estiloTarjeta(color ? colorDeVariable(color[1]) : '')}" data-tarjeta="${escaparHTML(a.id)}">
+            ${htmlIconoFondo(a)}
+            <button type="button" class="g-tarjeta-tocar" data-ir-apartado="${escaparHTML(a.apartado)}" aria-label="${escaparHTML(`${a.nombre}: ${eurosCortos(valor)}${a.acumulado ? ' acumulado' : ''}.${pie ? ` ${pie}.` : ''} Ver sus movimientos. Mantén pulsada para moverla`)}"></button>
+            <span class="g-grupo-nombre"><span>${escaparHTML(a.nombre)}</span></span>
+            <b class="g-grupo-importe" data-cifra="g:apartado:${escaparHTML(a.apartado)}" data-valor="${valor}">${eurosCortos(valor)}</b>
+            <small class="g-grupo-saldo">${a.acumulado ? 'Acumulado' : 'En el periodo'}</small>
+            ${barraLimite(a, delPeriodo, limite, pasado)}
+            ${htmlPieLimite(pie)}
+            ${htmlBotonMenuTarjeta(a.id, a.nombre)}
+        </div>`;
+    };
+
+    // Grupos, combinadas, grupos de cuentas y apartados mezclados, en el orden y con el tamaño guardados
     const contexto = { movimientos: cuentan, meses: mesesVista, porGrupo, salidas };
     const cuadricula = tarjetasEnOrden().map(({ tipo, tarjeta, ancha }) => tipo === 'grupo' ? tarjetaGrupo(tarjeta, ancha)
-        : tipo === 'cuenta' ? tarjetaCuenta(tarjeta, ancha) : htmlCombinadaCuadro(tarjeta, contexto, ancha)).join('');
-    const apartados = obtenerApartados();
+        : tipo === 'cuenta' ? tarjetaCuenta(tarjeta, ancha) : tipo === 'apartado' ? tarjetaApartado(tarjeta, ancha)
+        : htmlCombinadaCuadro(tarjeta, contexto, ancha)).join('');
     $('g-vista-grupos').innerHTML = `
-        <section class="g-tarjeta g-sobra${todoFuturo() ? ' g-sobra-prevista' : ''}">
+        <section class="g-tarjeta g-sobra${todoFuturo() ? ' g-sobra-prevista' : ''}" data-color-var="--r-acento" style="${estiloTarjeta(colorDeVariable('--r-acento'))}">
             ${todoFuturo() ? `<p class="g-sobra-de">${ingresos > 0 ? `De ${eurosCortos(ingresos)} de ingresos previstos` : 'Sin ingresos previstos'}</p>
             <p class="g-sobra-linea"><span>Previsión:</span> <b class="g-sobra-cifra${sobra < -0.005 ? ' negativa' : ''}" data-cifra="g:sobra" data-valor="${sobra}">${sobra < -0.005 ? '−' : ''}${eurosCortos(Math.abs(sobra))}</b></p>`
             : `<p class="g-sobra-de">${ingresos > 0 ? `De tus ${eurosCortos(ingresos)} de ingresos` : 'Sin ingresos en este periodo'}</p>
@@ -401,15 +419,6 @@ function renderizarGrupos() {
             </div>
         </section>
         <div class="g-grupos">${cuadricula}</div>
-        ${apartados.length ? `<div class="g-apartados" role="group" aria-label="Apartados">${apartados.map(a => {
-            const valor = gastoApartado(a);
-            return `
-            <button type="button" class="g-apartado" data-ir-apartado="${escaparHTML(a.id)}" style="--color-apartado:${colorApartado(a.id)}">
-                <span class="g-apartado-nombre"><span class="g-apartado-icono" aria-hidden="true">${a.id === 'hogar' ? ICONO.hogar : ICONO.apartado}</span><span>${escaparHTML(a.nombre)}</span></span>
-                <b data-cifra="g:apartado:${escaparHTML(a.id)}" data-valor="${valor}">${eurosCortos(valor)}</b>
-                <small class="g-apartado-pie">${a.acumulado ? 'Acumulado' : 'En el periodo'}</small>
-            </button>`;
-        }).join('')}</div>` : ''}
         <button type="button" class="g-nueva-combinada" data-nueva-combinada>+ Tarjeta combinada</button>`;
     // Pista de la primera vez: mover las tarjetas y su menú (no se ve a simple vista)
     avisarPista('tarjetas', 1200); // si Gastos no se ve, espera a que se abra (guia.js)
@@ -464,16 +473,31 @@ function conectarOrdenTarjetas() {
         const ahora = performance.now();
         if (ahora - p.ultimoHueco < ESPERA_TRAS_HUECO) return;
         const tarjetas = [...p.cuadricula.querySelectorAll('[data-tarjeta]')];
+        // Dónde está cada tarjeta, sin la transición que la lleva a su sitio (si no, la que se acaba de apartar se
+        // "tocaría" otra vez en su sitio de antes y la cogida volvería atrás)
         const otra = tarjetas.find(t => {
             if (t === p.tarjeta) return false;
             const r = t.getBoundingClientRect();
-            return p.dedoX >= r.left && p.dedoX <= r.right && p.dedoY >= r.top && p.dedoY <= r.bottom;
+            const m = getComputedStyle(t).transform;
+            const { m41: dx, m42: dy } = m && m !== 'none' ? new DOMMatrixReadOnly(m) : { m41: 0, m42: 0 };
+            return p.dedoX >= r.left - dx && p.dedoX <= r.right - dx && p.dedoY >= r.top - dy && p.dedoY <= r.bottom - dy;
         });
         if (!otra) return;
-        const desde = tarjetas.indexOf(p.tarjeta), hasta = tarjetas.indexOf(otra);
-        moverConTransicion(tarjetas.filter(t => t !== p.tarjeta), () => {
-            if (hasta > desde) otra.after(p.tarjeta); else otra.before(p.tarjeta);
-        });
+        // Las tarjetas están pintadas en el orden en que se ven (ordenVisual). Se busca el sitio más cercano al de la
+        // otra en el que la cogida quede de verdad antes (al subir) o después (al bajar) de ella: así una ancha llega
+        // arriba del todo aunque una pequeña suba a rellenar su hueco, y una pequeña pasa al otro lado de una ancha.
+        const ancha = t => t.classList.contains('g-ancha');
+        const sube = tarjetas.indexOf(otra) < tarjetas.indexOf(p.tarjeta);
+        const resto = tarjetas.filter(t => t !== p.tarjeta), donde = resto.indexOf(otra);
+        let nuevo = null;
+        for (let k = sube ? donde : donde + 1; sube ? k >= 0 : k <= resto.length; k += sube ? -1 : 1) {
+            const prueba = [...resto];
+            prueba.splice(k, 0, p.tarjeta);
+            const visto = ordenVisual(prueba, ancha);
+            if (sube ? visto.indexOf(p.tarjeta) < visto.indexOf(otra) : visto.indexOf(p.tarjeta) > visto.indexOf(otra)) { nuevo = visto; break; }
+        }
+        if (!nuevo || nuevo.every((t, i) => t === tarjetas[i])) return;
+        moverConTransicion(resto, () => nuevo.forEach(t => p.cuadricula.appendChild(t)));
         p.ultimoHueco = ahora;
         p.movido = true;
     };
@@ -1664,6 +1688,15 @@ export function iniciarGastos(funcionesAyuda) {
         if (e.target.closest('[data-nueva-combinada]')) abrirCombinada(null, { meses: [...mesesVista] });
     });
     conectarOrdenTarjetas();
+    // Las tarjetas con un color de la paleta (la principal, con el acento, y la de Hogar) cambian con la paleta y el tema
+    const recolorear = () => document.querySelectorAll('#g-vista-grupos [data-color-var]').forEach(el => {
+        const { desde, hasta } = degradadoTarjeta(colorDeVariable(el.getAttribute('data-color-var')));
+        el.style.setProperty('--g-desde', desde);
+        el.style.setProperty('--g-hasta', hasta);
+    });
+    new MutationObserver(recolorear).observe(document.documentElement, { attributes: true, attributeFilter: ['data-paleta', 'data-theme'] });
+    const oscuro = window.matchMedia('(prefers-color-scheme: dark)');
+    if (oscuro.addEventListener) oscuro.addEventListener('change', recolorear);
 
     // Buscar
     $('btn-buscar-gastos').addEventListener('click', () => {

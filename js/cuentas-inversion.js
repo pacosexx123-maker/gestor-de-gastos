@@ -3,9 +3,9 @@
 // Una inversión es un activo abierto (o una cartera de activos): al asignarla se pone cuentaId en sus operaciones
 // que aún no tienen cuenta. Se puede elegir cualquier cuenta (primero las que aparecen en Inversiones).
 
-import { leerDato, usosCuenta } from './datos.js?v=92';
-import { calcularPosiciones, claveActivo, escaparHTML, guardarInversionesEnMemoria, formatoEurosVisible } from './utils.js?v=92';
-import { cuentaDeOperacion } from './patrimonio.js?v=92';
+import { leerDato, usosCuenta } from './datos.js?v=93';
+import { calcularPosiciones, claveActivo, escaparHTML, guardarInversionesEnMemoria, formatoEurosVisible } from './utils.js?v=93';
+import { cuentaDeOperacion } from './patrimonio.js?v=93';
 
 const $ = id => document.getElementById(id);
 const ICONO = '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';

@@ -2,15 +2,15 @@
 // Columnas reconocidas: Fecha de la orden, ISIN, Importe, Nº de participaciones, Estado
 // (y opcionalmente Nombre/Fondo y Precio/Valor liquidativo).
 
-import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=92';
-import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=92'; // vista previa: siempre visible
+import { leerPrimeraHojaExcel, excelAFecha } from './excel.js?v=93';
+import { formatoEurosVisible as formatoEuros, tieneDetalleTitulos, formatoFechaES, esVenta } from './utils.js?v=93'; // vista previa: siempre visible
 import {
     obtenerInversiones, anadirInversiones, eliminarInversiones, buscarActivo, normalizarIsin, escaparHTML, formatoDecimal
-} from './inversiones.js?v=92';
-import { alImportarOperaciones } from './repaso-inversiones.js?v=92';
-import { sincronizarDesdeOperacion } from './vinculos-inversion.js?v=92';
-import { opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=92';
-import { claveActivo } from './utils.js?v=92';
+} from './inversiones.js?v=93';
+import { alImportarOperaciones } from './repaso-inversiones.js?v=93';
+import { sincronizarDesdeOperacion } from './vinculos-inversion.js?v=93';
+import { opcionesCuenta, elegirCuenta, cuentasParaInversion, cuentaDeActivo } from './cuentas-inversion.js?v=93';
+import { claveActivo } from './utils.js?v=93';
 
 const modalImportar = document.getElementById('modal-importar-ordenes');
 const listaOrdenes = document.getElementById('lista-ordenes-importar');

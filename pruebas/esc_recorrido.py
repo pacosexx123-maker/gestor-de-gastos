@@ -43,7 +43,7 @@ def resumen():
     tap('[data-evo="todo"]'); wait(400)
     return {'cuentas': texto('#lista-cuentas'), 'objetivos': texto('#lista-objetivos'), 'todo': texto('#r-evo-total')}, texto('#r-ahorro-cifra')
 def hogar():
-    return js("(() => { const t = [...document.querySelectorAll('#g-vista-grupos *')].find(e => e.children.length === 0 && e.textContent.trim() === 'Hogar'); const c = t && t.closest('[class*=\"tarjeta\"], article, button'); return c ? c.innerText.replace(/\s+/g, ' ').trim() : null; })()")
+    return js("(() => { const t = [...document.querySelectorAll('#g-vista-grupos *')].find(e => e.children.length === 0 && e.textContent.trim() === 'Hogar'); const c = t && t.closest('[data-tarjeta], [class*=\"tarjeta\"], article, button'); return c ? c.innerText.replace(/\s+/g, ' ').trim() : null; })()")
 def poner_modo(modo):
     js(f"localStorage.setItem('cicloCuentas', '{modo}')" if modo == 'nomina' else "localStorage.removeItem('cicloCuentas')")
     recargar(); wait(500); cerrar_ventanas()

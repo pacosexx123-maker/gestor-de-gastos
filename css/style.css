@@ -4840,3 +4840,24 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .g-grupos .g-grupo.g-ancha::after { height: 34px; }
 .g-grupos .g-grupo.g-ancha:has(.g-grupo-pista, .comb-pista)::after { height: 0; margin-top: -10px; }
 .g-grupos .g-grupo.g-ancha .g-grupo-pie, .g-grupos .g-grupo.g-ancha .g-comb-pie { min-height: 40px; padding-right: 64px; }
+
+/* Tarjeta principal de Gastos > Grupos ("te sobran"): degradado con el acento de la paleta (--g-desde/--g-hasta,
+   calculados en gastos.js con el mismo contraste que las demás), texto blanco y un círculo decorativo */
+.g-sobra[data-color-var] {
+    position: relative; isolation: isolate; overflow: hidden; color: var(--g-tinta);
+    background: linear-gradient(140deg, var(--g-desde, #1d6a8a), var(--g-hasta, #12425a));
+}
+.g-sobra[data-color-var]::before {
+    content: ''; position: absolute; z-index: -1; top: -70px; right: -50px; width: 190px; height: 190px; border-radius: 50%;
+    background: rgb(255 255 255 / 0.08); pointer-events: none;
+}
+:root[data-theme="dark"] .g-sobra[data-color-var] { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-sobra[data-color-var] { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); } }
+.g-sobra[data-color-var] .g-sobra-de, .g-sobra[data-color-var] .g-sobra-linea span { color: var(--g-tinta-2); }
+.g-sobra[data-color-var] .g-sobra-cifra { color: var(--g-tinta); }
+.g-sobra[data-color-var] .g-sobra-cifra.negativa { color: var(--g-coral); }
+.g-sobra[data-color-var].g-sobra-prevista { outline: 1.5px dashed rgb(255 255 255 / 0.6); outline-offset: -6px; }
+/* Barra de reparto: cada tramo separado por una línea fina blanca; lo que sobra, más claro */
+.g-sobra[data-color-var] .g-reparto { gap: 0; background: var(--g-pista); }
+.g-sobra[data-color-var] .g-reparto i + i { box-shadow: inset 1.5px 0 0 var(--g-tinta); }
+.g-sobra[data-color-var] .g-reparto .g-tramo-sobra { background: rgb(255 255 255 / 0.45); }

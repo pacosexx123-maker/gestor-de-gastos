@@ -10,6 +10,11 @@ js("""(() => {
   g.anchas = [g.lista[0].id]; // tamaño Ancho (la combinada cb1, destacada como antes, pasa a ancha al abrir)
   g.lista[0].limite = 900; g.lista[0].limiteDesde = '2026-08-01';
   g.lista[0].icono = 'avion'; g.lista[1].icono = 'mascota'; // icono elegido (iconos-grupo.js)
+  // Hogar en la cuadrícula: ancho, segunda posición, con icono y límite propios (en 'apartados')
+  g.orden.splice(1, 0, 'apartado-hogar'); g.anchas.push('apartado-hogar');
+  const ap = JSON.parse(localStorage.getItem('apartados'));
+  Object.assign(ap[0], { icono: 'regalo', limite: 300, limiteDesde: '2026-11' });
+  localStorage.setItem('apartados', JSON.stringify(ap));
   localStorage.setItem('grupos', JSON.stringify(g));
   const c = JSON.parse(localStorage.getItem('cuentas'));
   c.push({ id: 'c2', nombre: 'MyInvestor', saldoInicial: 500, fechaSaldoInicial: '2026-07-01', incluidoAlFijar: 0, saldo: 500, fecha: '2026-07-01', paraGastos: false, paraInversiones: true });

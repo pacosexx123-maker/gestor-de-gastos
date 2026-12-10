@@ -3,14 +3,14 @@
 // y en Resumen, el panel para crearlas o editarlas y la sección de Ajustes. El menú de cada tarjeta de Gastos
 // (Editar, Límite, Tamaño, Eliminar) está en tarjetas-gastos.js.
 
-import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=92';
-import { periodoActual, esModoNomina } from './periodos.js?v=92';
+import { escaparHTML, leerImporte, avisarPista } from './utils.js?v=93';
+import { periodoActual, esModoNomina } from './periodos.js?v=93';
 import {
     obtenerGrupos, obtenerCombinadas, combinadaPorId, gruposDeCombinada, formulaCombinada, gastoDeTarjeta, gastoPorGrupo,
     limiteDePeriodo, guardarCombinada, eliminarCombinada, eurosCortos, obtenerDatosGrupos, alPintarPantallaGrupos,
     htmlBotonMenuTarjeta, htmlPieLimite, tamanoTarjeta
-} from './grupos.js?v=92';
-import { htmlIconoFondo, estiloTarjeta } from './iconos-grupo.js?v=92';
+} from './grupos.js?v=93';
+import { htmlIconoFondo, estiloTarjeta } from './iconos-grupo.js?v=93';
 
 let ayudas = {}; // abrirModal, cerrarModal, mostrarToast, obtenerMovimientos, alCambiar
 const $ = id => document.getElementById(id);
